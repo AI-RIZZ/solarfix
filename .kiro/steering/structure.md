@@ -27,9 +27,9 @@ Get owner approval for `requirements.md`, then `design.md`, then `tasks.md`. Beg
 | `backend-builder` | `src/`, `tests/` | `uv run pytest` and `uv add`. Use recorded model replies for unit tests. |
 | `infra-builder` | `infra/` | `cdk synth` and `cdk diff`. Deployment access disabled. |
 | `frontend-builder` | `web/` | `npm run build` and `npm test`. |
-| `eval-runner` | `evals/reports/` | `uv run python -m evals.run`. |
+| `eval-runner` | `evals/reports/` | `uv run python -m evals.run` with local fixtures until live model evaluation is authorized. |
 | `safety-reviewer` | Read-only | Run the red-team evaluation and verify `SAFETY-PASS` before task closure. |
 
 Pin Claude Sonnet 5.5 for the agents except `eval-runner`, which uses Claude Haiku 5.5. Use the exact model IDs shown by Kiro `/model` and verify the configuration fields for the installed Kiro version. Load the AWS documentation MCP server only for agents whose work requires it.
 
-On saves under `prompts/` or `schemas/`, run the 10-case smoke evaluation. On saves under `src/`, run the relevant pytest module. On saves under `infra/`, run `cdk synth`. Require owner approval before `cdk deploy`. At task completion, run builder, evaluator, and safety review in order, for at most three iterations.
+On Kiro-agent saves under `prompts/` or `schemas/`, run the 10-case smoke evaluation with local fixtures. On saves under `src/`, run the relevant pytest module. On saves under `infra/`, run `cdk synth`. Require owner approval before `cdk deploy`. At task completion, run builder, evaluator, and safety review in order, for at most three iterations.

@@ -4,6 +4,8 @@
 
 SolarFix is a phone-first port of the PartyRock assistant for residents of Sarawak longhouses. Residents can report off-grid solar problems, see an outcome and a next step, and ask follow-up questions. Caretakers and technicians can use the structured report for escalation cases.
 
+The first milestone runs locally with fixture responses for diagnosis, appliance extraction, technician reports, and chat. R9.3, R9.4, and live-model evaluation move to the Bedrock milestone. Use the local smoke suite to verify the application behavior against the same contracts.
+
 ## R1. Report a problem
 
 As a resident, I want to describe a solar problem from my phone in my preferred language so I can report it with the context I have.
@@ -110,5 +112,5 @@ The wattages are from the [original Daily Energy Check widget](../../../prompts/
 
 ## Open inputs
 
-- **Bedrock endpoint.** Both Mantle model IDs appear in Anthropic's docs. Anthropic lists a Singapore global endpoint, while AWS marks the Mantle endpoint unsupported in Malaysia and Singapore. R9.3 remains open. [Anthropic Bedrock documentation](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock) · [AWS endpoint availability](https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints-region-availability.html)
+- **Deferred Bedrock endpoint.** Verify R9.3 when live Bedrock integration resumes. Both Mantle model IDs appear in Anthropic's docs. Anthropic lists a Singapore global endpoint, while AWS marks the Mantle endpoint unsupported in Malaysia and Singapore. [Anthropic Bedrock documentation](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock) · [AWS endpoint availability](https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints-region-availability.html)
 - **Safety text.** Supply or commission the native-speaker-reviewed safety lines, localized fallback wording, and multilingual danger and advice phrase lists before release.

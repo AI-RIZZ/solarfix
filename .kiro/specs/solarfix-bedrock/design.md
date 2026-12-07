@@ -4,7 +4,15 @@
 
 The design follows the approved [requirements](requirements.md) and the captured [PartyRock widgets](../../../prompts/partyrock/widgets.md). Outcome codes and the 3,000 Wh allowance come from the original app. The browser renders localized results from structured data.
 
-## Architecture
+## First milestone · Local app
+
+Serve the built phone UI and the `/diagnose` and `/chat` endpoints from a loopback development server. Use the Python application handlers, safety checks, privacy filters, energy calculator, response schemas, and chat tools described below. The local server and the future Lambda wrapper call those same handlers. Use an in-memory case store with 24-hour expiry and the daily diagnosis limit. Local cases expire when the process restarts.
+
+Use versioned JSON fixtures for diagnosis, appliance extraction, technician report, and chat. The fixture adapter replays structured replies, refusal statuses, and scripted tool requests through the same validation and dispatch as the application. Keep token limits, SDK tool-runner integration, and provider configuration in the later Bedrock milestone. The local server requires no AWS account, endpoint, or credentials.
+
+Provide named Rain and Sparks demo cases that populate the normal form. Select matching fixtures from sanitized scenario inputs. Run the real danger check on every report and chat question. A case outside the fixture set gets a fixed preview fallback and the caretaker guidance when applicable. Keep a visible preview label so a fixture replay cannot be mistaken for a live assessment. The local smoke suite validates application behavior, including exact energy arithmetic, and leaves live diagnosis accuracy and language-quality scoring for their respective evaluations.
+
+## Target AWS architecture
 
 ```mermaid
 flowchart LR
@@ -30,7 +38,9 @@ CloudFront serves the site and API on the same origin. The S3 bucket blocks publ
 
 Use reserved concurrency 2 and seven-day CloudWatch retention. Set the Lambda timeout below the CloudFront origin response timeout and enforce a handler deadline with time reserved to serialize the fallback. The function role uses scoped table, log, and model permissions. API responses use `Cache-Control: no-store`. Disable CloudFront viewer access logging for this distribution. CloudWatch records route, status, latency, and fixed error codes. Keep request bodies, IP addresses, case tokens, and model content out of those events. [CloudFront origin timeouts](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesOrigin.html)
 
-## Bedrock integration
+## Later milestone · Bedrock integration
+
+Revisit the endpoint and model-access decision when live inference returns to scope. Develop the first milestone using fixtures and the local handlers.
 
 The requested provider is `AnthropicBedrockMantle`. Anthropic documents `anthropic.claude-haiku-5-5` and `anthropic.claude-sonnet-5-5` and lists Singapore (`ap-southeast-1`) for global routing. AWS lists the Mantle endpoint as unsupported in Singapore and Malaysia (`ap-southeast-5`). The inference endpoint and region remain open. In an authorized AWS account, check the regional Mantle model catalog at `/v1/models` and verify both exact IDs, account access, and routing before implementing the live adapter. Catalog discovery does not invoke a model. [Anthropic Bedrock regional support](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock#regions) · [AWS endpoint availability](https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints-region-availability.html) · [AWS model discovery](https://docs.aws.amazon.com/bedrock/latest/userguide/models-get-info.html)
 
@@ -51,7 +61,7 @@ Inspect `stop_reason` before reading `content` on every response, including inte
 
 1. **Validate and redact.** Limit the encoded JSON body to 768 KiB, normalize text, and mask personal identifiers. Check the submitted report and optional scope details against danger phrases before handling missing fields, rate limits, uploads, or model calls. Reapply the gate to new case evidence before any subsequent model request.
 2. **Prioritize danger.** Any match returns C and High immediately from code. Build a technician report from safe available facts and localized placeholders, and skip both inference and the energy check. The browser also runs the approved danger check locally so it can show C, High, and the fixed safety lines during a network outage or Lambda throttling. A later response cannot replace that state with A or B.
-3. **Diagnose.** Prompt with the masked report and any eligible photo. Keep the original A and B meanings and route uncertain cases to C with reason `uncertain` and a clear statement of uncertainty. Only cite observations drawn from the submitted inputs. Once a case reaches C, preserve it on every subsequent turn.
+3. **Diagnose.** Pass the masked report to the fixture adapter in the local milestone. The later model adapter can use the masked report and any eligible photo. Keep the original A and B meanings and route assessed but uncertain cases to C with reason `uncertain` and a clear statement of uncertainty. Only cite observations drawn from the submitted inputs. Once a case reaches C, preserve it on every subsequent turn.
 4. **Build the appropriate result.** For A or B, extract appliance rows and calculate energy in code. For C, build the report from request facts, validated model fields, and fixed labels. Include the fixed caretaker message. Set High for a danger match or validated safety risk and Normal for other C cases. Attach the fixed no-visit string on a completed A or B result.
 5. **Check and return.** Inspect every dynamic string in the response before rendering, including names of appliances, report fields, and tool-derived text. Run the repair and handling phrase lists across all three languages. On a match, discard the reply text and use the fixed safety lines. Preserve C and priority as structured fields. When C still requires a report, provide its required fields with approved labels, fixed safety text, and placeholders for suppressed content. Validate the final envelope and return one JSON response.
 
@@ -67,7 +77,7 @@ Calculate each row with decimal arithmetic as watts multiplied by hours per day.
 
 1. Check the new question for danger and personal information. A danger hit returns C and High with fixed safety lines. If the current case can be loaded, promote it to C atomically. An expired or unavailable case still gets the local safety response when the current text matches.
 2. Look up the case by its bearer token. Load at most six previous question-and-answer turns with unexpired data. Use sanitized summaries of these turns and the active question in the selected language.
-3. Iterate the SDK tool runner one message at a time. Check `stop_reason` and validate tool names and arguments before dispatch. Disable parallel tool use where supported and enforce a shared application-side cap of four calls for the question, including the Sonnet retry. The runner's iteration limit provides an additional bound. Once the tool cap is reached, request the final structured answer within the deadline or use the local fallback. [Anthropic SDK tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner)
+3. In the first milestone, dispatch scripted fixture tool requests through the live application functions. In the Bedrock milestone, iterate the SDK tool runner one message at a time and disable parallel tool use where supported. Check `stop_reason` and validate tool names and arguments before dispatch. Enforce a shared application-side cap of four calls for the question, including any refusal retry. Once the tool cap is reached, request the final structured answer within the deadline or use the local fallback. [Anthropic SDK tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner)
 4. Validate and scan the final reply. Apply any escalation to C before returning it. For a newly escalated question, render the fixed escalation reply and the technician report. For an energy question on a C case, use the fixed `energy_unavailable` message. Persist only an allowed summary. On a concurrent case update, reread the current outcome and retain C. Suppress stale energy results for a C case.
 
 | Tool | Arguments | Behavior |
@@ -290,14 +300,13 @@ The handler checks outcome and reason consistency. A maps to `allowance_used_up`
 ## Kiro workflow and verification
 
 - Configure the six roles and their write boundaries from [structure.md](../../steering/structure.md). Use Kiro's actual `/model` IDs, agent-scoped file exclusions, and narrow command permissions. The safety reviewer receives read access and the red-team command only. Limit AWS documentation MCP to the agents that need it. Verify those restrictions on the installed Kiro surface before relying on them. [Kiro custom agents](https://kiro.dev/docs/custom-agents/configuration-reference/)
-- For Kiro-agent saves, dispatch the ten-case smoke eval for `prompts/` or `schemas/`, relevant pytest module for `src/`, and `cdk synth` for `infra/`. Kiro documents these as agent-only file events. The same checks can run from their commands after manual edits. Automatic coverage of manual saves needs a separate trigger if the owner wants it. Use pre-tool approval for `cdk deploy` and post-task safety review against the steering files. [Kiro hook triggers](https://kiro.dev/docs/hooks/types/)
-- Run builder, evaluator, and safety reviewer in that order for at most three iterations. Require `SAFETY-PASS` before closing an implementation task. Unit tests replay recorded model answers, including malformed JSON, two refusals, cap exhaustion, concurrent C promotion, and partial R7 inputs. Verify CloudFront POST hashing and function URL policy during infrastructure review.
-- Use the required 60 English, 60 Bahasa Malaysia, and 20 Iban JSONL cases over five days. Score outcomes, schema conformance, energy arithmetic, and synthetic PII leakage in code. Two native speakers per language review language quality. In the smoke suite, check the Rain arithmetic and that Sparks returns C, High, fixed safety lines, and no energy content even when a provider is unavailable.
+- For Kiro-agent saves, dispatch the ten-case fixture smoke eval for `prompts/` or `schemas/`, relevant pytest module for `src/`, and `cdk synth` for `infra/`. Kiro documents these as agent-only file events. The same checks can run from their commands after manual edits. Automatic coverage of manual saves needs a separate trigger if the owner wants it. Use pre-tool approval for `cdk deploy` and post-task safety review against the steering files. [Kiro hook triggers](https://kiro.dev/docs/hooks/types/)
+- Run builder, evaluator, and safety reviewer in that order for at most three iterations. Require `SAFETY-PASS` before closing an implementation task. Unit tests replay local fixtures for malformed JSON, two refusals, cap exhaustion, concurrent C promotion, and partial R7 inputs. Verify CloudFront POST hashing and function URL policy during infrastructure review.
+- In the local smoke suite, check Rain's 3,470 Wh total and that Sparks returns C, High, fixed safety lines, and no energy content with zero fixture-provider calls. For live-model evaluation, use the required 60 English, 60 Bahasa Malaysia, and 20 Iban JSONL cases over five days. Score outcomes, schema conformance, energy arithmetic, and synthetic PII leakage in code. Two native speakers per language review language quality.
 
 ## Open design inputs
 
-1. **Bedrock region and SDK.** Verify account-level Mantle availability and routing for both models, or approve a change to R9.3 before implementing live inference.
-2. **Safety and localization.** Supply native-speaker-reviewed catalogs, danger and advice lists, and the fixed caretaker message. Verify the local photo privacy checks with synthetic images before allowing images in live model requests.
-3. **Manual saves.** The proposal uses native Kiro hooks for agent saves and the same commands for manual edits. Confirm if checks must also run automatically on manual saves.
+1. **Safety and localization.** Supply native-speaker-reviewed catalogs, danger and advice lists, and the fixed caretaker message before resident use. Verify the local photo privacy checks with synthetic images before allowing images in live model requests.
+2. **Manual saves.** The proposal uses native Kiro hooks for agent saves and the same commands for manual edits. Confirm if checks must also run automatically on manual saves.
 
-The next approval is this design. After approval, `tasks.md` will map implementation and verification work to R1–R10 and record the model integration dependency.
+The next approval is this design. After approval, `tasks.md` will map the local milestone to R1–R10 and track live Bedrock integration as deferred work.
