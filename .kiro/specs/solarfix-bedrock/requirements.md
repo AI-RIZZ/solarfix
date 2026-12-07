@@ -1,6 +1,6 @@
 # SolarFix on Bedrock requirements
 
-**Status** · Draft for owner approval
+**Status** · Approved for design
 
 SolarFix is a phone-first port of the PartyRock assistant for residents of Sarawak longhouses. Residents can report off-grid solar problems, see an outcome and a next step, and ask follow-up questions. Caretakers and technicians can use the structured report for escalation cases.
 
@@ -25,7 +25,7 @@ As a resident, I want to know whether the system is behaving normally or needs a
    - `B WORKING NORMALLY low battery from lack of sun`
    - `C LIKELY FAULT technician needed`
 4. **WHILE** a case has outcome C, **THE SYSTEM SHALL** preserve C if a subsequent model call returns a lower outcome. The model may escalate a case to C.
-5. **WHEN** the available evidence is too unclear to classify a case as A or B and further clarification is unavailable or does not resolve it, **THE SYSTEM SHALL** return C, explain that the cause is uncertain, and direct the resident to the trained caretaker using the fixed wording. This draft criterion proposes how to handle cases PartyRock assigned to D.
+5. **WHEN** the available evidence is too unclear to classify a case as A or B and further clarification is unavailable or does not resolve it, **THE SYSTEM SHALL** return C, explain that the cause is uncertain, and direct the resident to the trained caretaker using the fixed wording. This covers cases PartyRock assigned to D.
 
 ## R3. Show a safe reply
 
@@ -108,8 +108,7 @@ The wattages are from the [original Daily Energy Check widget](../../../prompts/
 | TV | 80 | 4 | 320 |
 | LED light | 10 | 5 | 50 |
 
-## Open decisions and inputs
+## Open inputs
 
-- **Unclear cases.** The original PartyRock prompt defines `D UNCLEAR technician needed`. The brief specifies three outcomes. Approve the draft R2.5 mapping to C with explicit uncertainty, or revise the outcome set to include D.
 - **Bedrock endpoint.** Both Mantle model IDs appear in Anthropic's docs. Anthropic lists a Singapore global endpoint, while AWS marks the Mantle endpoint unsupported in Malaysia and Singapore. R9.3 remains open. [Anthropic Bedrock documentation](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock) · [AWS endpoint availability](https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints-region-availability.html)
 - **Safety text.** Supply or commission the native-speaker-reviewed safety lines, localized fallback wording, and multilingual danger and advice phrase lists before release.

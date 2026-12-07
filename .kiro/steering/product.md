@@ -12,6 +12,6 @@ Preserve these outcome definitions from the [original PartyRock Diagnosis prompt
 - `B WORKING NORMALLY low battery from lack of sun`
 - `C LIKELY FAULT technician needed`
 
-The PartyRock prompt also defines `D UNCLEAR technician needed`. The Bedrock draft proposes routing these cases to C with an explicit statement that the cause is uncertain. See the [requirements draft](../specs/solarfix-bedrock/requirements.md#open-decisions-and-inputs) for that approval decision.
+The PartyRock prompt also defines `D UNCLEAR technician needed`. Route those cases to C with an explicit statement that the cause is uncertain. See [requirement R2](../specs/solarfix-bedrock/requirements.md#r2-classify-the-problem-and-act-on-danger).
 
 For A and B, show the Daily Energy Check against the 3,000 Wh daily allowance and the fixed English message `No technician visit needed` or its localized equivalent. For C, show a technician report and omit the energy check. Ask SolarFix answers follow-up questions within the same safety and privacy rules.
