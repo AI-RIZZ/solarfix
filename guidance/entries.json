@@ -1,0 +1,5 @@
+[
+  { "topics": ["assessment", "diagnosis", "penilaian", "bateri"], "key": "chat_guidance" },
+  { "topics": ["daily", "energy", "allowance", "watt", "tenaga", "karan"], "key": "chat_guidance" },
+  { "topics": ["technician", "caretaker", "juruteknik", "penjaga"], "key": "chat_visit" }
+]

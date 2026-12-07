@@ -1,0 +1,18 @@
+{
+  "name": "backend-builder",
+  "description": "Implement SolarFix's Python handlers and fixture-based tests.",
+  "prompt": "Edit src/ and tests/ only. Keep diagnosis safety checks independent of inference. Use the local fixture provider in tests and preserve validated API contracts. Add dependencies in the src project.",
+  "model": "claude-sonnet-5.5",
+  "tools": ["read", "write", "shell"],
+  "includeMcpJson": false,
+  "includePowers": false,
+  "resources": ["file://.kiro/steering/**/*.md"],
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "exclude": ["src/**", "tests/**"], "effect": "deny" },
+      { "capability": "fs_write", "match": ["src/**", "tests/**"], "effect": "allow" },
+      { "capability": "shell", "exclude": ["uv run --project src python -m pytest tests", "uv add --project src *", "node .kiro/scripts/verify.mjs pytest"], "effect": "deny" },
+      { "capability": "shell", "match": ["uv run --project src python -m pytest tests", "uv add --project src *", "node .kiro/scripts/verify.mjs pytest"], "effect": "allow" }
+    ]
+  }
+}

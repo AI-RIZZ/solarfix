@@ -1,0 +1,87 @@
+from copy import deepcopy
+from dataclasses import dataclass
+
+from solarfix.contracts import read_json
+from solarfix.safety import phrase_text
+
+LANGUAGES = ("en", "ms", "iba")
+DEMO = read_json("web/content/demos.json")
+CATALOGS = {lang: read_json(f"web/content/i18n/{lang}.json") for lang in LANGUAGES}
+REPLIES = read_json("prompts/fixtures/replies.json")
+GUIDANCE = read_json("guidance/entries.json")
+TOPICS = {
+    "energy": ("energy", "allowance", "wh", "appliance", "appliances", "tenaga", "watt", "peruntukan", "karan"),
+    "visit": ("technician", "caretaker", "juruteknik", "penjaga"),
+    "diagnosis": ("why", "diagnosis", "battery", "light", "lights", "mengapa", "kenapa", "bateri", "lampu", "laban"),
+}
+
+
+@dataclass(frozen=True)
+class Reply:
+    stop_reason: str
+    content: object
+
+
+def match_demo(report: dict) -> str | None:
+    for scenario, example in DEMO.items():
+        for locale in LANGUAGES:
+            if locale not in example:
+                continue
+            symptoms, usage = example[locale]
+            if (phrase_text(report["symptoms"]) == phrase_text(symptoms)
+                    and phrase_text(report["weather_usage"]) == phrase_text(usage)
+                    and report["scope"] == example["scope"]):
+                return scenario
+    return None
+
+
+def chat_topic(question: str) -> str:
+    words = phrase_text(question)
+    for topic, terms in TOPICS.items():
+        if any(phrase_text(term) in words for term in terms):
+            return topic
+    return "other"
+
+
+class FixtureProvider:
+    def reply(self, step: str, *, scenario: str, language: str, attempt: int,
+              topic: str = "other", history=(), tool_results=(), appliances=()) -> Reply:
+        if step != "chat":
+            content = deepcopy(REPLIES[scenario][step])
+            if step == "diagnosis":
+                translations = content["explanation"]
+                content["explanation"] = translations.get(language, translations["en"])
+            return Reply("end_turn", content)
+
+        if not tool_results:
+            calls = {
+                "energy": ("energy_calc", {"appliances": list(appliances)}),
+                "diagnosis": ("get_case", {}),
+                "visit": ("get_case", {}),
+                "other": ("search_guidance", {"query": "assessment"}),
+            }
+            name, arguments = calls[topic]
+            return Reply("tool_use", [{"name": name, "arguments": arguments}])
+
+        translation = CATALOGS[language]
+        result = tool_results[-1]
+        message = translation["chat_guidance"]
+        if topic == "energy":
+            if result.get("status") == "energy_unavailable":
+                message = translation["energy_unavailable"]
+            elif result["total_wh"] is None:
+                message = translation["energy_incomplete"]
+            else:
+                message = translation["chat_energy_result"].format(
+                    total=f"{result['total_wh']:,.0f}",
+                    percentage=result["percentage"], allowance=f"{result['allowance_wh']:,}",
+                )
+        elif result.get("outcome") == "C":
+            message = translation["chat_visit"]
+        elif topic == "visit":
+            message = translation["no_visit"]
+        elif topic == "diagnosis" and scenario == "rain":
+            message = translation["chat_rain_reason"]
+        elif topic == "other" and result["passages"]:
+            message = result["passages"][0]
+        return Reply("end_turn", {"reply": message, "escalate_to_c": False, "topic": topic, "concerns": []})

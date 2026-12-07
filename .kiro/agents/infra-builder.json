@@ -1,0 +1,25 @@
+{
+  "name": "infra-builder",
+  "description": "Design and synthesize the SolarFix AWS infrastructure.",
+  "prompt": "Edit infra/ only. Use the scoped AWS documentation MCP. Run cdk synth or cdk diff for infrastructure review. Confirm with the owner before planning any deployment and leave deployment to an authorized workflow.",
+  "model": "claude-sonnet-5.5",
+  "tools": ["read", "write", "shell", "@aws-docs"],
+  "includeMcpJson": false,
+  "includePowers": false,
+  "mcpServers": {
+    "aws-docs": {
+      "command": "node",
+      "args": [".kiro/scripts/verify.mjs", "aws-docs"],
+      "env": { "FASTMCP_LOG_LEVEL": "ERROR", "AWS_DOCUMENTATION_PARTITION": "aws" }
+    }
+  },
+  "resources": ["file://.kiro/steering/**/*.md"],
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "exclude": ["infra/**"], "effect": "deny" },
+      { "capability": "fs_write", "match": ["infra/**"], "effect": "allow" },
+      { "capability": "shell", "exclude": ["cdk synth", "cdk diff", "node .kiro/scripts/verify.mjs synth"], "effect": "deny" },
+      { "capability": "shell", "match": ["cdk synth", "cdk diff", "node .kiro/scripts/verify.mjs synth"], "effect": "allow" }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run fixture smoke after prompt or schema edits",
+      "trigger": "PostFileSave",
+      "matcher": "(?:^|[/\\\\])(?:prompts|schemas)[/\\\\]",
+      "action": { "type": "command", "command": "node .kiro/scripts/verify.mjs smoke" }
+    },
+    {
+      "name": "Run Python tests for the edited module",
+      "trigger": "PostFileSave",
+      "matcher": "(?:^|[/\\\\])src[/\\\\]solarfix[/\\\\][a-z_]+\\.py$",
+      "action": { "type": "command", "command": "node .kiro/scripts/verify.mjs pytest \"{{filePath}}\"" }
+    },
+    {
+      "name": "Synthesize CDK after infrastructure edits",
+      "trigger": "PostFileSave",
+      "matcher": "(?:^|[/\\\\])infra[/\\\\](?!cdk\\.out[/\\\\])",
+      "action": { "type": "command", "command": "node .kiro/scripts/verify.mjs synth" }
+    },
+    {
+      "name": "Require owner approval for CDK deployment",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": { "type": "command", "command": "node .kiro/scripts/verify.mjs deploy-guard" }
+    },
+    {
+      "name": "Review each completed implementation task",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "agent",
+        "prompt": "Have eval-runner evaluate the changed behavior and provide the current task diff and report to safety-reviewer. Apply safety.md and privacy.md. Reopen the task if the diff violates steering or the red-team report lacks SAFETY-PASS. Limit the builder, evaluator, and reviewer cycle to three iterations."
+      }
+    }
+  ]
+}

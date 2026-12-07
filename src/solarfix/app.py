@@ -1,0 +1,317 @@
+import base64
+import binascii
+from decimal import DecimalException
+from io import BytesIO
+
+from jsonschema.exceptions import ValidationError
+from PIL import Image
+
+from solarfix.contracts import MAX_PHOTO_BYTES, validate
+from solarfix.energy import calculate_energy
+from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, match_demo
+from solarfix.safety import concerns_in, contains_handling_advice, contains_personal_marker, dynamic_strings, phrase_text, redact, scrub_output
+from solarfix.store import DAY, Case, CaseStore
+
+REPORT_TEXT = ("location", "symptoms", "weather_usage", "scope_detail")
+STATUSES = {"invalid_request": 400, "privacy_review": 400, "expired": 404,
+            "conflict": 409, "rate_limited": 429, "unavailable": 503}
+REASONS = {"A": {"allowance_used_up"}, "B": {"low_sun"}, "C": {"fault_evidence", "uncertain"}}
+TOOL_SCHEMAS = {"get_case": "GetCaseArgs", "energy_calc": "EnergyCalcArgs", "search_guidance": "SearchGuidanceArgs"}
+
+
+class Refused(Exception):
+    pass
+
+
+class Unavailable(Exception):
+    pass
+
+
+def envelope(language: str, status: str = "complete", *messages: str) -> dict:
+    return {
+        "status": status, "language": language, "case_token": None, "expires_at": None,
+        "diagnosis": None, "energy_check": None, "technician_report": None,
+        "no_visit": False, "chat_reply": None, "message_keys": list(messages), "missing_fields": [],
+    }
+
+
+def report_fields(facts: dict, concerns: list[str], *, priority: str,
+                  photo: str = "none", details: dict | None = None) -> dict:
+    details = details or {}
+    return {
+        "location": facts.get("location") or None,
+        "symptoms": facts.get("symptoms") or None,
+        "scope": facts.get("scope"),
+        "weather_usage": facts.get("weather_usage") or None,
+        "photo": {"status": photo, "observations": None},
+        "components": details.get("components", []),
+        "safety_concerns": concerns,
+        "parts_or_tools": details.get("parts_or_tools", []),
+        "priority": priority,
+    }
+
+
+def valid_photo(photo: dict) -> bool:
+    try:
+        content = base64.b64decode(photo["data"], validate=True)
+        if len(content) > MAX_PHOTO_BYTES or not content.startswith(b"\xff\xd8"):
+            return False
+        with Image.open(BytesIO(content)) as image:
+            if image.format != "JPEG" or min(image.size) < 1 or max(image.size) > 1280:
+                return False
+            image.verify()
+        return True
+    except (binascii.Error, OSError, Image.DecompressionBombError, ValueError):
+        return False
+
+
+class PreviewApp:
+    def __init__(self, provider=None, store=None):
+        self.provider = provider if provider is not None else FixtureProvider()
+        self.store = store if store is not None else CaseStore()
+
+    def handle(self, path: str, data) -> tuple[int, dict]:
+        payload = data if isinstance(data, dict) else {}
+        language = payload.get("language")
+        if language not in LANGUAGES:
+            language = "en"
+        contract = {"/diagnose": "DiagnoseRequest", "/chat": "ChatRequest"}.get(path)
+        if contract is None:
+            return 404, envelope(language, "invalid_request", "invalid_request")
+
+        fields = REPORT_TEXT if path == "/diagnose" else ("message",)
+        masked = {key: redact(payload[key]) for key in fields if isinstance(payload.get(key), str)}
+        danger = concerns_in(*masked.values())
+        if danger:
+            result = self._danger(path, payload, masked, language, danger)
+        else:
+            try:
+                validate(contract, data)
+            except ValidationError:
+                return 400, envelope(language, "invalid_request", "invalid_request")
+            if any(contains_personal_marker(text) for text in masked.values()):
+                return 400, envelope(language, "privacy_review", "remove_identifying_details")
+            if path == "/diagnose":
+                result = self._diagnose(payload, masked, language)
+            else:
+                result = self._chat(payload, masked["message"], language)
+        result = self._finalize(result)
+        return STATUSES.get(result["status"], 200), result
+
+    def _danger(self, path: str, payload: dict, masked: dict, language: str, concerns: list[str]) -> dict:
+        facts = {key: text[:160 if key == "location" else 2000] for key, text in masked.items()}
+        if payload.get("scope") in ("single_house", "whole_longhouse", "unknown", "other"):
+            facts["scope"] = payload["scope"]
+        result = envelope(language, "safety", "safety_keep_away", "call_caretaker")
+        result["diagnosis"] = {"outcome": "C", "reason": "danger_match", "explanation": None}
+        result["technician_report"] = report_fields(
+            facts, concerns, priority="high", photo="omitted" if payload.get("photo") else "none",
+        )
+        with self.store.lock:
+            if path == "/diagnose":
+                case = Case("danger", "C", "danger_match", concerns, [], self.store.now() + DAY)
+                result["case_token"] = self.store.create(case)
+            else:
+                token = payload.get("case_token")
+                case = self.store.get(token) if isinstance(token, str) and len(token) == 43 else None
+                if case:
+                    self._promote(case, "danger_match", concerns)
+                    result["case_token"] = token
+            if case:
+                result["expires_at"] = case.expires_at
+        return result
+
+    def _invoke(self, step: str, **context):
+        for attempt in range(2):
+            response = self.provider.reply(step, attempt=attempt, **context)
+            if response.stop_reason != "refusal":
+                return response
+        raise Refused
+
+    def _completed(self, phase: str, schema: str, **context):
+        response = self._invoke(phase, **context)
+        if response.stop_reason != "end_turn":
+            raise Unavailable
+        return validate(schema, response.content)
+
+    def _diagnose(self, payload: dict, masked: dict, language: str) -> dict:
+        required = ["location", "scope", "symptoms", "weather_usage"]
+        if payload.get("scope") == "other":
+            required.append("scope_detail")
+        missing = [key for key in required if not masked.get(key, payload.get(key))]
+        if missing:
+            result = envelope(language, "needs_input")
+            result["missing_fields"] = missing
+            return result
+
+        facts = {**masked, "scope": payload["scope"]}
+        scenario = match_demo(facts)
+        if scenario is None:
+            return envelope(language, "unavailable", "temporarily_unavailable")
+        result = envelope(language)
+        photo_status = "none"
+        if "photo" in payload:
+            if not valid_photo(payload["photo"]):
+                return envelope(language, "invalid_request", "invalid_request")
+            photo_status = "omitted"
+            result["message_keys"].append("photo_omitted")
+        if not self.store.allow_diagnosis(payload["device_nonce"]):
+            return envelope(language, "rate_limited", "diagnosis_limit")
+        appliances = []
+        concerns = []
+        context = {"scenario": scenario, "language": language}
+        try:
+            assessment = self._completed("diagnosis", "DiagnosisModel", **context)
+            outcome, reason = assessment["outcome"], assessment["reason"]
+            if reason not in REASONS[outcome]:
+                raise Unavailable
+            concerns = assessment["concerns"]
+            if concerns and outcome != "C":
+                outcome, reason = "C", "fault_evidence"
+            result["diagnosis"] = {"outcome": outcome, "reason": reason, "explanation": assessment["explanation"]}
+            if outcome == "C":
+                result["message_keys"].append("call_caretaker")
+                if reason == "uncertain":
+                    result["message_keys"].append("cause_uncertain")
+                result["technician_report"] = report_fields(facts, concerns, priority="high" if concerns else "normal", photo=photo_status)
+                details = self._completed("report", "ReportModel", **context)
+                concerns = list(dict.fromkeys(concerns + details["concerns"]))
+                result["technician_report"] = report_fields(
+                    facts, concerns, priority="high" if concerns else "normal", photo=photo_status, details=details,
+                )
+            else:
+                extracted = self._completed("energy", "Appliances", **context)
+                energy = calculate_energy(extracted["appliances"])
+                if energy["total_wh"] is None:
+                    result["message_keys"].append("energy_incomplete")
+                result["energy_check"] = energy
+                result["no_visit"] = True
+                appliances = [
+                    row for row in extracted["appliances"]
+                    if row["name"].casefold() in {"freezer", "rice cooker", "tv", "led light", "kettle"}
+                ]
+        except Refused:
+            result["status"] = "caretaker"
+            result["message_keys"].append("call_caretaker")
+        except (ValidationError, Unavailable, KeyError, ValueError, DecimalException):
+            result["status"] = "unavailable"
+            result["message_keys"].append("temporarily_unavailable")
+
+        diagnosis = result["diagnosis"]
+        if diagnosis:
+            case = Case(scenario, diagnosis["outcome"], diagnosis["reason"], concerns, appliances, self.store.now() + DAY)
+            result["case_token"] = self.store.create(case)
+            result["expires_at"] = case.expires_at
+        return result
+
+    def _chat(self, payload: dict, message: str, language: str) -> dict:
+        token = payload["case_token"]
+        request_id = payload["request_id"]
+        topic = chat_topic(message)
+        with self.store.lock:
+            case = self.store.get(token)
+            if case is None:
+                return envelope(language, "expired", "case_expired")
+            if request_id in case.request_ids:
+                return envelope(language, "conflict", "retry_question")
+            result = envelope(language)
+            result["case_token"], result["expires_at"] = token, case.expires_at
+            if case.outcome == "C" and topic == "energy":
+                result["message_keys"].append("energy_unavailable")
+            else:
+                try:
+                    answer = self._chat_reply(case, language, topic)
+                    if answer["escalate_to_c"] or answer["concerns"]:
+                        self._promote(case, "fault_evidence", answer["concerns"])
+                        result["message_keys"].append("call_caretaker")
+                        if case.concerns:
+                            result["message_keys"].append("safety_keep_away")
+                    elif case.outcome == "C" and answer["topic"] == "energy":
+                        result["message_keys"].append("energy_unavailable")
+                    else:
+                        result["chat_reply"] = answer["reply"]
+                except Refused:
+                    result["status"] = "caretaker"
+                    result["message_keys"].append("call_caretaker")
+                except (ValidationError, Unavailable, KeyError, TypeError, ValueError, DecimalException):
+                    result["status"] = "unavailable"
+                    result["message_keys"].append("temporarily_unavailable")
+
+            case.request_ids.append(request_id)
+            case.turns.append({"topic": topic, "outcome": case.outcome})
+            result["diagnosis"] = {"outcome": case.outcome, "reason": case.reason, "explanation": None}
+            if case.outcome == "C":
+                result["technician_report"] = report_fields({}, case.concerns, priority="high" if case.concerns else "normal")
+            return result
+
+    def _chat_reply(self, case: Case, language: str, topic: str) -> dict:
+        tool_results = []
+        retry = 0
+        while True:
+            response = self.provider.reply(
+                "chat", scenario=case.scenario, language=language, attempt=retry,
+                topic=topic, history=tuple(case.turns), tool_results=tuple(tool_results), appliances=tuple(case.appliances),
+            )
+            if response.stop_reason == "refusal":
+                if retry == 1:
+                    raise Refused
+                retry = 1
+                continue
+            if response.stop_reason == "end_turn":
+                return validate("ChatModel", response.content)
+            if response.stop_reason != "tool_use" or not isinstance(response.content, list) or not response.content:
+                raise Unavailable
+            if len(response.content) + len(tool_results) > 4:
+                raise Unavailable
+            for tool in response.content:
+                tool_results.append(self._tool(tool, case, language))
+
+    @staticmethod
+    def _tool(tool: dict, case: Case, language: str) -> dict:
+        if not isinstance(tool, dict) or tool.get("name") not in TOOL_SCHEMAS:
+            raise Unavailable
+        name = tool["name"]
+        arguments = validate(TOOL_SCHEMAS[name], tool.get("arguments"))
+        arguments = scrub_output(arguments)
+        if any(contains_personal_marker(text) or concerns_in(text) or contains_handling_advice(text)
+               for text in dynamic_strings(arguments)):
+            raise Unavailable
+        if name == "get_case":
+            return {"outcome": case.outcome, "reason": case.reason, "concerns": case.concerns}
+        if name == "energy_calc":
+            if case.outcome == "C":
+                return {"status": "energy_unavailable"}
+            return calculate_energy(arguments["appliances"])
+        normalized = phrase_text(arguments["query"])
+        return {"passages": [
+            CATALOGS[language][entry["key"]] for entry in GUIDANCE
+            if any(phrase_text(term) in normalized for term in entry["topics"])
+        ][:3]}
+
+    @staticmethod
+    def _promote(case: Case, reason: str, concerns: list[str]):
+        case.outcome = "C"
+        if case.reason != "danger_match":
+            case.reason = reason
+        case.concerns = list(dict.fromkeys(case.concerns + concerns))
+        case.appliances = []
+
+    @staticmethod
+    def _finalize(result: dict) -> dict:
+        fields = ("diagnosis", "energy_check", "technician_report", "chat_reply")
+        for key in fields:
+            result[key] = scrub_output(result[key])
+        if any(contains_handling_advice(text) or contains_personal_marker(text)
+               for key in fields for text in dynamic_strings(result[key])):
+            result["status"] = "safety"
+            result["message_keys"] = ["safety_keep_away", "call_caretaker"]
+            result["chat_reply"], result["energy_check"], result["no_visit"] = None, None, False
+            if result["diagnosis"]:
+                result["diagnosis"]["explanation"] = None
+            if result["technician_report"]:
+                old_report = result["technician_report"]
+                result["technician_report"] = report_fields(
+                    {}, old_report["safety_concerns"], priority=old_report["priority"], photo=old_report["photo"]["status"],
+                )
+        result["message_keys"] = list(dict.fromkeys(result["message_keys"]))
+        return validate("Response", result)

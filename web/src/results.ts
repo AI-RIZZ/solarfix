@@ -1,0 +1,159 @@
+export type Language = 'en' | 'ms' | 'iba';
+export type Outcome = 'A' | 'B' | 'C';
+export type Text = (key: string) => string;
+
+interface EnergyRow {
+  name: string;
+  watts: number | null;
+  hours: number | null;
+  wh: number | null;
+  estimated: boolean;
+}
+
+interface Energy {
+  rows: EnergyRow[];
+  total_wh: number | null;
+  percentage: number | null;
+  over_allowance: boolean | null;
+}
+
+export interface Report {
+  location: string | null;
+  symptoms: string | null;
+  scope: string | null;
+  weather_usage: string | null;
+  photo: { status: 'provided' | 'omitted' | 'none'; observations: string | null };
+  components: string[];
+  safety_concerns: string[];
+  parts_or_tools: string[];
+  priority: 'high' | 'normal';
+}
+
+export interface Result {
+  status: string;
+  language: Language;
+  case_token: string | null;
+  expires_at: number | null;
+  diagnosis: { outcome: Outcome; reason: string; explanation: string | null } | null;
+  energy_check: Energy | null;
+  technician_report: Report | null;
+  no_visit: boolean;
+  chat_reply: string | null;
+  message_keys: string[];
+  missing_fields: string[];
+}
+
+export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', content?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+export function emptyResult(language: Language, status: string, messages: string[] = []): Result {
+  return { status, language, case_token: null, expires_at: null, diagnosis: null, energy_check: null,
+    technician_report: null, no_visit: false, chat_reply: null, message_keys: messages, missing_fields: [] };
+}
+
+export function dangerResult(language: Language, concerns: string[], scope: string): Result {
+  return {
+    ...emptyResult(language, 'safety', ['safety_keep_away', 'call_caretaker']),
+    diagnosis: { outcome: 'C', reason: 'danger_match', explanation: null },
+    technician_report: {
+      location: null, symptoms: null, scope: scope || null, weather_usage: null,
+      photo: { status: 'none', observations: null }, components: [], safety_concerns: concerns,
+      parts_or_tools: [], priority: 'high',
+    },
+  };
+}
+
+const NUMBER = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 3 });
+
+function energySection(energy: Energy, text: Text): HTMLElement {
+  const section = element('section', 'result-section');
+  section.append(element('h3', '', text('energy')));
+  if (energy.total_wh !== null && energy.percentage !== null) {
+    const total = element('p', 'energy-summary');
+    total.append(element('strong', '', `${NUMBER.format(energy.total_wh)} Wh`),
+      element('span', '', `${energy.percentage.toFixed(1)}% ${text('energy_used')}`));
+    section.append(total);
+  }
+  if (energy.over_allowance) section.append(element('p', 'over-allowance', text('over_allowance')));
+  if (energy.rows.some(row => row.estimated)) section.append(element('p', 'table-caption', text('estimated')));
+  const table = element('table', 'result-table');
+  const headings = element('tr');
+  for (const label of ['appliance', 'watts', 'hours', 'wh']) {
+    const cell = element('th', '', text(label));
+    cell.scope = 'col';
+    headings.append(cell);
+  }
+  table.createTHead().append(headings);
+  const rows = table.createTBody();
+  for (const item of energy.rows) {
+    const row = rows.insertRow();
+    const key = `appliance_${item.name.toLowerCase().replaceAll(' ', '_')}`;
+    const name = text(key);
+    row.insertCell().textContent = name === key ? item.name : name;
+    for (const amount of [item.watts, item.hours, item.wh]) {
+      row.insertCell().textContent = amount === null ? '—' : NUMBER.format(amount);
+    }
+  }
+  if (energy.rows.length) section.append(table);
+  return section;
+}
+
+function reportSection(report: Report, text: Text): HTMLElement {
+  const section = element('section', 'result-section');
+  section.append(element('h3', '', text('report')));
+  const description = element('dl', 'report-list');
+  const photoText = report.photo.status === 'omitted' ? 'photo_omitted' : report.photo.status === 'provided' ? 'photo_present' : 'photo_none';
+  const fields = {
+    report_location: report.location,
+    report_symptoms: report.symptoms,
+    report_scope: report.scope && text(`scope_${report.scope}`),
+    report_weather: report.weather_usage,
+    report_photo: report.photo.observations || text(photoText),
+    report_components: report.components.join(', '),
+    report_concerns: report.safety_concerns.map(concern => text(`concerns_${concern}`)).join(', '),
+    report_tools: report.parts_or_tools.join(', '),
+    report_priority: text(report.priority),
+  };
+  for (const [label, value] of Object.entries(fields)) {
+    description.append(element('dt', '', text(label)),
+      element('dd', label === 'report_priority' && report.priority === 'high' ? 'high-priority' : '', value || text('missing')));
+  }
+  section.append(description);
+  return section;
+}
+
+export function renderResult(target: HTMLElement, result: Result | null, language: Language, text: Text): void {
+  target.replaceChildren();
+  if (!result) {
+    const empty = element('div', 'empty-result');
+    const icon = element('span', 'empty-icon', '☀');
+    icon.setAttribute('aria-hidden', 'true');
+    empty.append(icon, element('h3', '', text('empty_title')), element('p', '', text('empty_description')));
+    target.append(empty);
+    return;
+  }
+  if (result.diagnosis) {
+    const { outcome, reason, explanation } = result.diagnosis;
+    const summary = element('div', outcome === 'C' ? 'outcome outcome-danger' : 'outcome');
+    const copy = element('div');
+    copy.append(element('h3', '', text(`outcome_${outcome.toLowerCase()}`)), element('p', '', text(reason)));
+    summary.append(element('span', 'outcome-code', outcome), copy);
+    target.append(summary);
+    if (explanation && result.language === language) target.append(element('p', 'result-description', explanation));
+  }
+  if (result.status === 'needs_input') {
+    const missing = result.missing_fields.map(text).join(', ');
+    target.append(element('p', 'status-message', `${text('needs_input')} ${missing}`));
+  }
+  for (const key of result.message_keys) {
+    const alert = key === 'safety_keep_away' || key === 'call_caretaker';
+    target.append(element('p', alert ? 'status-message safety-message' : 'status-message', text(key)));
+  }
+  if (result.energy_check && result.diagnosis?.outcome !== 'C') target.append(energySection(result.energy_check, text));
+  if (result.no_visit && result.diagnosis?.outcome !== 'C') target.append(element('p', 'visit-note', text('no_visit')));
+  if (result.technician_report) target.append(reportSection(result.technician_report, text));
+}

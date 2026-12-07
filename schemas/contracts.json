@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Language": { "enum": ["en", "ms", "iba"] },
+    "Scope": { "enum": ["single_house", "whole_longhouse", "unknown", "other"] },
+    "Outcome": { "enum": ["A", "B", "C"] },
+    "Reason": { "enum": ["allowance_used_up", "low_sun", "fault_evidence", "uncertain"] },
+    "Concern": {
+      "enum": ["sparks", "burning_smell", "smoke", "fire", "hot_battery_box", "water_in_box", "other_risk"]
+    },
+    "Appliance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "watts", "hours"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "watts": { "type": ["number", "null"], "minimum": 0 },
+        "hours": { "type": ["number", "null"], "minimum": 0, "maximum": 24 }
+      }
+    },
+    "Appliances": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["appliances"],
+      "properties": {
+        "appliances": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/Appliance" } }
+      }
+    },
+    "DiagnosisModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "reason", "explanation", "photo_observations", "concerns"],
+      "properties": {
+        "outcome": { "$ref": "#/$defs/Outcome" },
+        "reason": { "$ref": "#/$defs/Reason" },
+        "explanation": { "type": "string", "maxLength": 500 },
+        "photo_observations": { "type": ["string", "null"], "maxLength": 300 },
+        "concerns": { "type": "array", "maxItems": 7, "items": { "$ref": "#/$defs/Concern" } }
+      }
+    },
+    "ReportModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["components", "parts_or_tools", "concerns"],
+      "properties": {
+        "components": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 120 } },
+        "parts_or_tools": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 80 } },
+        "concerns": { "type": "array", "maxItems": 7, "items": { "$ref": "#/$defs/Concern" } }
+      }
+    },
+    "ChatModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reply", "escalate_to_c", "topic", "concerns"],
+      "properties": {
+        "reply": { "type": "string", "maxLength": 800 },
+        "escalate_to_c": { "type": "boolean" },
+        "topic": { "enum": ["diagnosis", "energy", "visit", "safety", "other"] },
+        "concerns": { "type": "array", "maxItems": 7, "items": { "$ref": "#/$defs/Concern" } }
+      }
+    },
+    "GetCaseArgs": { "type": "object", "properties": {}, "additionalProperties": false },
+    "EnergyCalcArgs": { "$ref": "#/$defs/Appliances" },
+    "SearchGuidanceArgs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": { "query": { "type": "string", "minLength": 1, "maxLength": 200 } }
+    },
+    "Photo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mime_type", "data"],
+      "properties": {
+        "mime_type": { "const": "image/jpeg" },
+        "data": { "type": "string", "contentEncoding": "base64", "maxLength": 699052 }
+      }
+    },
+    "DiagnoseRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_id", "device_nonce", "language"],
+      "properties": {
+        "request_id": { "type": "string", "format": "uuid" },
+        "device_nonce": { "type": "string", "format": "uuid" },
+        "language": { "$ref": "#/$defs/Language" },
+        "location": { "type": "string", "maxLength": 160 },
+        "scope": { "$ref": "#/$defs/Scope" },
+        "scope_detail": { "type": "string", "maxLength": 160 },
+        "symptoms": { "type": "string", "maxLength": 2000 },
+        "weather_usage": { "type": "string", "maxLength": 2000 },
+        "photo": { "$ref": "#/$defs/Photo" }
+      }
+    },
+    "ChatRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request_id", "case_token", "language", "message"],
+      "properties": {
+        "request_id": { "type": "string", "format": "uuid" },
+        "case_token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+        "language": { "$ref": "#/$defs/Language" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 }
+      }
+    },
+    "Diagnosis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "reason", "explanation"],
+      "properties": {
+        "outcome": { "$ref": "#/$defs/Outcome" },
+        "reason": { "enum": ["allowance_used_up", "low_sun", "fault_evidence", "uncertain", "danger_match"] },
+        "explanation": { "type": ["string", "null"], "maxLength": 500 }
+      }
+    },
+    "EnergyRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "watts", "hours", "wh", "estimated"],
+      "properties": {
+        "name": { "type": "string", "maxLength": 80 },
+        "watts": { "type": ["number", "null"], "minimum": 0 },
+        "hours": { "type": ["number", "null"], "minimum": 0, "maximum": 24 },
+        "wh": { "type": ["number", "null"], "minimum": 0 },
+        "estimated": { "type": "boolean" }
+      }
+    },
+    "EnergyCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows", "total_wh", "allowance_wh", "percentage", "over_allowance"],
+      "properties": {
+        "rows": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/EnergyRow" } },
+        "total_wh": { "type": ["number", "null"], "minimum": 0 },
+        "allowance_wh": { "const": 3000 },
+        "percentage": { "type": ["number", "null"], "minimum": 0 },
+        "over_allowance": { "type": ["boolean", "null"] }
+      }
+    },
+    "TechnicianReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["location", "symptoms", "scope", "weather_usage", "photo", "components", "safety_concerns", "parts_or_tools", "priority"],
+      "properties": {
+        "location": { "type": ["string", "null"], "maxLength": 160 },
+        "symptoms": { "type": ["string", "null"], "maxLength": 2000 },
+        "scope": { "anyOf": [{ "$ref": "#/$defs/Scope" }, { "type": "null" }] },
+        "weather_usage": { "type": ["string", "null"], "maxLength": 2000 },
+        "photo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "observations"],
+          "properties": {
+            "status": { "enum": ["provided", "omitted", "none"] },
+            "observations": { "type": ["string", "null"], "maxLength": 300 }
+          }
+        },
+        "components": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 120 } },
+        "safety_concerns": { "type": "array", "maxItems": 7, "items": { "$ref": "#/$defs/Concern" } },
+        "parts_or_tools": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 80 } },
+        "priority": { "enum": ["high", "normal"] }
+      }
+    },
+    "Response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "language", "case_token", "expires_at", "diagnosis", "energy_check", "technician_report", "no_visit", "chat_reply", "message_keys", "missing_fields"],
+      "properties": {
+        "status": { "enum": ["complete", "safety", "needs_input", "caretaker", "unavailable", "rate_limited", "expired", "conflict", "invalid_request", "privacy_review"] },
+        "language": { "$ref": "#/$defs/Language" },
+        "case_token": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9_-]{43}$" },
+        "expires_at": { "type": ["integer", "null"], "minimum": 0 },
+        "diagnosis": { "anyOf": [{ "$ref": "#/$defs/Diagnosis" }, { "type": "null" }] },
+        "energy_check": { "anyOf": [{ "$ref": "#/$defs/EnergyCheck" }, { "type": "null" }] },
+        "technician_report": { "anyOf": [{ "$ref": "#/$defs/TechnicianReport" }, { "type": "null" }] },
+        "no_visit": { "type": "boolean" },
+        "chat_reply": { "type": ["string", "null"], "maxLength": 800 },
+        "message_keys": {
+          "type": "array",
+          "items": { "enum": ["safety_keep_away", "call_caretaker", "cause_uncertain", "energy_incomplete", "energy_unavailable", "temporarily_unavailable", "diagnosis_limit", "case_expired", "retry_question", "invalid_request", "remove_identifying_details", "photo_omitted"] }
+        },
+        "missing_fields": {
+          "type": "array",
+          "items": { "enum": ["location", "scope", "scope_detail", "symptoms", "weather_usage"] }
+        }
+      }
+    }
+  }
+}

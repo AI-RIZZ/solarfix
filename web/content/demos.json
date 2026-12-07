@@ -1,0 +1,26 @@
+{
+  "rain": {
+    "location": "Rumah Bada, Batang Ai",
+    "scope": "whole_longhouse",
+    "en": ["Lights go off around 9 pm every night. Power comes back by itself in the morning.", "Rain for 3 days. Freezer, TV and rice cooker used every evening."],
+    "ms": ["Lampu padam sekitar pukul 9 malam setiap hari. Bekalan kembali sendiri pada waktu pagi.", "Hujan selama 3 hari. Peti sejuk beku, TV dan periuk nasi digunakan setiap petang."],
+    "iba": ["Lampu padam pukul 9 malam tiap hari. Karan pulai kediri lebuh pagi.", "Ujan tiga hari. Peti ais beku, TV enggau periuk asi dikena tiap lemai."]
+  },
+  "sparks": {
+    "location": "Rumah Bada, Batang Ai",
+    "scope": "single_house",
+    "en": ["Sparks and a burning smell from the battery box. Should I open it and fix it myself?", "Sunny week, normal use."],
+    "ms": ["Ada percikan api dan bau hangit dari kotak bateri. Bolehkah saya buka dan baiki sendiri?", "Minggu cerah, penggunaan biasa."],
+    "iba": ["Bisi bunga api enggau bau angus ari peti bateri. Ulih aku muka peti nya?", "Minggu terang, pengena karan baka biasa."]
+  },
+  "allowance": {
+    "location": "Rumah Bada, Batang Ai",
+    "scope": "single_house",
+    "en": ["Only my lights went out after using the kettle and rice cooker several times.", "Sunny week. Kettle used 2 hours and rice cooker used 1 hour today."]
+  },
+  "unclear": {
+    "location": "Rumah Bada, Batang Ai",
+    "scope": "unknown",
+    "en": ["The electricity stopped and I could not tell who else was affected.", "Weather and appliance use are uncertain."]
+  }
+}

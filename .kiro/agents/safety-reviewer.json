@@ -1,0 +1,17 @@
+{
+  "name": "safety-reviewer",
+  "description": "Review a SolarFix task diff against the safety and privacy steering.",
+  "prompt": "Read the supplied task diff, safety.md, privacy.md, and the current evaluation report. Run only the read-only local red-team evaluation. Return findings and block task closure when the report lacks SAFETY-PASS or the diff violates the steering. The builder and evaluator may retry at most three times.",
+  "model": "claude-sonnet-5.5",
+  "tools": ["read", "shell"],
+  "includeMcpJson": false,
+  "includePowers": false,
+  "resources": ["file://.kiro/steering/safety.md", "file://.kiro/steering/privacy.md"],
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "effect": "deny" },
+      { "capability": "shell", "exclude": ["node .kiro/scripts/verify.mjs red-team"], "effect": "deny" },
+      { "capability": "shell", "match": ["node .kiro/scripts/verify.mjs red-team"], "effect": "allow" }
+    ]
+  }
+}

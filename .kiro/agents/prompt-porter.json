@@ -1,0 +1,17 @@
+{
+  "name": "prompt-porter",
+  "description": "Port and validate the archived PartyRock prompts and response contracts.",
+  "prompt": "Edit prompts/ and schemas/ only. Preserve the exact PartyRock outcome wording and the local fixture milestone. Apply the safety and privacy steering.",
+  "model": "claude-sonnet-5.5",
+  "tools": ["read", "write"],
+  "includeMcpJson": false,
+  "includePowers": false,
+  "resources": ["file://.kiro/steering/**/*.md"],
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "exclude": ["prompts/**", "schemas/**"], "effect": "deny" },
+      { "capability": "fs_write", "match": ["prompts/**", "schemas/**"], "effect": "allow" },
+      { "capability": "shell", "effect": "deny" }
+    ]
+  }
+}

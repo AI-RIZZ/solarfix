@@ -1,0 +1,56 @@
+{
+  "rain": {
+    "diagnosis": {
+      "outcome": "B",
+      "reason": "low_sun",
+      "explanation": {
+        "en": "Several rainy days can leave the shared battery low. That fits power cutting out at night and coming back in the morning.",
+        "ms": "Beberapa hari hujan boleh melemahkan bateri bersama. Ini sepadan dengan bekalan terputus pada waktu malam dan kembali pada pagi hari.",
+        "iba": "Ujan beberapa hari ulih ngasuh bateri lemi. Tu sebaka enggau karan padam malam lalu pulai pagi."
+      },
+      "photo_observations": null,
+      "concerns": []
+    },
+    "energy": {
+      "appliances": [
+        { "name": "Freezer", "watts": null, "hours": 24 },
+        { "name": "Rice cooker", "watts": null, "hours": 1 },
+        { "name": "TV", "watts": null, "hours": 4 },
+        { "name": "LED light", "watts": null, "hours": 5 }
+      ]
+    }
+  },
+  "allowance": {
+    "diagnosis": {
+      "outcome": "A",
+      "reason": "allowance_used_up",
+      "explanation": {
+        "en": "The reported kettle and rice cooker use exceeds the household's daily allowance.",
+        "ms": "Penggunaan cerek dan periuk nasi yang dilaporkan melebihi peruntukan harian rumah.",
+        "iba": "Pengena cerek enggau periuk asi ti dilapor lebih ari peruntukan sehari."
+      },
+      "photo_observations": null,
+      "concerns": []
+    },
+    "energy": {
+      "appliances": [
+        { "name": "Kettle", "watts": null, "hours": 2 },
+        { "name": "Rice cooker", "watts": null, "hours": 1 }
+      ]
+    }
+  },
+  "unclear": {
+    "diagnosis": {
+      "outcome": "C",
+      "reason": "uncertain",
+      "explanation": {
+        "en": "The reported outage could not be classified as normal operation from the available information.",
+        "ms": "Maklumat yang ada belum cukup untuk menilai sama ada gangguan itu biasa.",
+        "iba": "Maklumat ti bisi enda chukup kena nentuka enti karan padam nya biasa."
+      },
+      "photo_observations": null,
+      "concerns": []
+    },
+    "report": { "components": [], "parts_or_tools": [], "concerns": [] }
+  }
+}

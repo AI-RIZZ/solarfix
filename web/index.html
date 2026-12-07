@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5ed">
+  <title>SolarFix · Off-grid solar support</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="page-width header-inner">
+      <a class="brand" href="./" aria-label="SolarFix home">
+        <span class="brand-mark" aria-hidden="true">☀</span>
+        <span>SolarFix</span>
+      </a>
+      <div class="header-actions">
+        <span class="preview-tag"><span class="preview-dot" aria-hidden="true"></span><span data-text="preview">Local preview</span></span>
+        <label class="language-field">
+          <span class="sr-only" data-text="language">Language</span>
+          <select id="language">
+            <option value="en">English</option>
+            <option value="ms">Bahasa Malaysia</option>
+            <option value="iba">Iban</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-width">
+    <section class="hero" aria-labelledby="hero-title">
+      <img src="longhouse.webp" alt="A solar-powered Sarawak longhouse beside a river" data-alt="hero_alt" width="2172" height="724" fetchpriority="high">
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <h1 id="hero-title" data-text="hero_title">Off-grid solar support</h1>
+        <p data-text="hero_description">Report a power problem in your longhouse and see what to do next.</p>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="card report-card" aria-labelledby="form-title">
+        <div class="card-heading">
+          <h2 id="form-title" data-text="form_title">Report a problem</h2>
+          <button class="text-button" id="reset" type="button" data-text="reset">Reset</button>
+        </div>
+        <div class="demo-bar">
+          <span data-text="demo_caption">Try an example</span>
+          <button class="demo-button" data-demo="rain" type="button" aria-pressed="false"><span class="demo-symbol rain-symbol" aria-hidden="true">☂</span><span data-text="demo_rain">Rainy days</span></button>
+          <button class="demo-button" data-demo="sparks" type="button" aria-pressed="false"><span class="demo-symbol sparks-symbol" aria-hidden="true">ϟ</span><span data-text="demo_sparks">Sparks</span></button>
+        </div>
+
+        <form id="report-form" novalidate>
+          <div class="field-pair">
+            <label class="field"><span data-text="location">Longhouse or village</span><input id="location" name="location" maxlength="160" autocomplete="off" placeholder="e.g. Rumah Bada, Batang Ai" data-placeholder="location_placeholder"></label>
+            <label class="field"><span data-text="scope">Who is affected?</span>
+              <select id="scope" name="scope">
+                <option value="" data-text="scope_placeholder">Select who is affected</option>
+                <option value="single_house" data-text="scope_single_house">Only my house</option>
+                <option value="whole_longhouse" data-text="scope_whole_longhouse">Whole longhouse</option>
+                <option value="unknown" data-text="scope_unknown">Not sure</option>
+                <option value="other" data-text="scope_other">Other</option>
+              </select>
+            </label>
+          </div>
+          <label class="field" id="scope-detail-field" hidden><span data-text="scope_detail">Describe who is affected</span><input id="scope_detail" name="scope_detail" maxlength="160" autocomplete="off"></label>
+          <label class="field"><span data-text="symptoms">What happened?</span><textarea id="symptoms" name="symptoms" rows="3" maxlength="2000" placeholder="e.g. The lights go off around 9 pm" data-placeholder="symptoms_placeholder"></textarea></label>
+          <label class="field"><span data-text="weather_usage">Recent weather and usage</span><textarea id="weather_usage" name="weather_usage" rows="3" maxlength="2000" placeholder="e.g. Rain for 3 days, freezer and rice cooker used every evening" data-placeholder="weather_placeholder"></textarea></label>
+          <div class="photo-field">
+            <div class="photo-info">
+              <span class="photo-icon" aria-hidden="true">+</span>
+              <div><label class="photo-label" for="photo" data-text="photo">Photo</label><p id="photo-status" aria-live="polite" data-text="photo_optional">Optional</p></div>
+            </div>
+            <label class="file-button" for="photo"><span data-text="photo_choose">Choose photo</span><input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <button class="text-button" id="remove-photo" type="button" hidden data-text="photo_remove">Remove photo</button>
+          </div>
+          <button class="primary-button" id="submit-report" type="submit"><span id="submit-label" data-text="submit">Get assessment</span><span aria-hidden="true">→</span></button>
+        </form>
+      </section>
+
+      <div class="result-column">
+        <section class="card assessment-card" id="assessment" aria-labelledby="assessment-title" tabindex="-1">
+          <div class="card-heading"><h2 id="assessment-title" data-text="assessment">Assessment</h2></div>
+          <div id="results" aria-live="polite"></div>
+        </section>
+        <section class="card chat-card" aria-labelledby="chat-title">
+          <div class="card-heading"><h2 id="chat-title" data-text="chat_title">Ask SolarFix</h2></div>
+          <p class="chat-hint" id="chat-hint" data-text="chat_wait">Available after a demo assessment.</p>
+          <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+          <form id="chat-form">
+            <label class="sr-only" for="message" data-text="chat_placeholder">Ask a follow-up question</label>
+            <input id="message" name="message" maxlength="2000" placeholder="Ask a follow-up question" data-placeholder="chat_placeholder" autocomplete="off" disabled required>
+            <button id="send-chat" type="submit" data-text="chat_send" disabled>Send</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="page-width site-footer"><span data-text="footer">Demo responses only · Safety translations pending native-speaker review</span></footer>
+</body>
+</html>
