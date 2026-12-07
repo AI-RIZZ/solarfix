@@ -1,0 +1,280 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DeploySolarFixStack",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateChangeSet",
+        "cloudformation:DeleteChangeSet",
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:DescribeStacks",
+        "cloudformation:ExecuteChangeSet",
+        "cloudformation:GetTemplate",
+        "cloudformation:GetTemplateSummary",
+        "cloudformation:ListStackResources"
+      ],
+      "Resource": "arn:aws:cloudformation:AWS_REGION:AWS_ACCOUNT_ID:stack/SolarFixPreview/*"
+    },
+    {
+      "Sid": "AllowSamTransform",
+      "Effect": "Allow",
+      "Action": "cloudformation:CreateChangeSet",
+      "Resource": "arn:aws:cloudformation:AWS_REGION:aws:transform/Serverless-2016-10-31"
+    },
+    {
+      "Sid": "LocateArtifactBucket",
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketLocation", "s3:ListBucket"],
+      "Resource": "arn:aws:s3:::SAM_DEPLOY_BUCKET"
+    },
+    {
+      "Sid": "UploadSolarFixArtifacts",
+      "Effect": "Allow",
+      "Action": ["s3:AbortMultipartUpload", "s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::SAM_DEPLOY_BUCKET/solarfix-preview/*"
+    },
+    {
+      "Sid": "ManageSiteBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket",
+        "s3:DeleteBucket",
+        "s3:DeleteBucketPolicy",
+        "s3:GetAccelerateConfiguration",
+        "s3:GetAnalyticsConfiguration",
+        "s3:GetBucketAbac",
+        "s3:GetBucketAcl",
+        "s3:GetBucketCORS",
+        "s3:GetBucketDefaultStorageClass",
+        "s3:GetBucketLocation",
+        "s3:GetBucketLogging",
+        "s3:GetBucketMetadataTableConfiguration",
+        "s3:GetBucketNotification",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:GetBucketOwnershipControls",
+        "s3:GetBucketPolicy",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetBucketTagging",
+        "s3:GetBucketVersioning",
+        "s3:GetBucketWebsite",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetIntelligentTieringConfiguration",
+        "s3:GetInventoryConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetMetricsConfiguration",
+        "s3:GetReplicationConfiguration",
+        "s3:ListBucket",
+        "s3:ListTagsForResource",
+        "s3:PutBucketPolicy",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutBucketTagging",
+        "s3:PutEncryptionConfiguration",
+        "s3:TagResource",
+        "s3:UntagResource"
+      ],
+      "Resource": "arn:aws:s3:::solarfix-preview-AWS_ACCOUNT_ID-AWS_REGION"
+    },
+    {
+      "Sid": "PublishSiteFiles",
+      "Effect": "Allow",
+      "Action": ["s3:AbortMultipartUpload", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::solarfix-preview-AWS_ACCOUNT_ID-AWS_REGION/*"
+    },
+    {
+      "Sid": "ManageSolarFixLambdaRole",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:DeleteRolePolicy",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRolePolicies",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription"
+      ],
+      "Resource": "arn:aws:iam::AWS_ACCOUNT_ID:role/SolarFixPreview-LambdaRole"
+    },
+    {
+      "Sid": "PassSolarFixRoleToLambda",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::AWS_ACCOUNT_ID:role/SolarFixPreview-LambdaRole",
+      "Condition": {"StringEquals": {"iam:PassedToService": "lambda.amazonaws.com"}}
+    },
+    {
+      "Sid": "ManageSolarFixLambda",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:AddPermission",
+        "lambda:CreateFunction",
+        "lambda:DeleteFunction",
+        "lambda:DeleteFunctionConcurrency",
+        "lambda:GetFunction",
+        "lambda:GetFunctionCodeSigningConfig",
+        "lambda:GetFunctionConcurrency",
+        "lambda:GetFunctionConfiguration",
+        "lambda:GetFunctionRecursionConfig",
+        "lambda:GetFunctionScalingConfig",
+        "lambda:GetPolicy",
+        "lambda:GetRuntimeManagementConfig",
+        "lambda:ListTags",
+        "lambda:PutFunctionConcurrency",
+        "lambda:RemovePermission",
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration"
+      ],
+      "Resource": "arn:aws:lambda:AWS_REGION:AWS_ACCOUNT_ID:function:SolarFixPreview-api"
+    },
+    {
+      "Sid": "ManageSolarFixHistory",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:CreateTable",
+        "dynamodb:DeleteTable",
+        "dynamodb:DescribeContributorInsights",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeKinesisStreamingDestination",
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:GetResourcePolicy",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource",
+        "dynamodb:UpdateTable",
+        "dynamodb:UpdateTimeToLive"
+      ],
+      "Resource": "arn:aws:dynamodb:AWS_REGION:AWS_ACCOUNT_ID:table/SolarFixPreview-cases"
+    },
+    {
+      "Sid": "ManageSolarFixLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:DeleteRetentionPolicy",
+        "logs:ListTagsForResource",
+        "logs:ListTagsLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:TagLogGroup",
+        "logs:TagResource",
+        "logs:UntagLogGroup",
+        "logs:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:logs:AWS_REGION:AWS_ACCOUNT_ID:log-group:/aws/lambda/SolarFixPreview-api",
+        "arn:aws:logs:AWS_REGION:AWS_ACCOUNT_ID:log-group:/aws/lambda/SolarFixPreview-api:*"
+      ]
+    },
+    {
+      "Sid": "DiscoverLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "AWS_REGION"}}
+    },
+    {
+      "Sid": "GenerateSolarFixSecretValues",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetRandomPassword",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "AWS_REGION"}}
+    },
+    {
+      "Sid": "ManageSolarFixSecrets",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:CreateSecret",
+        "secretsmanager:DeleteSecret",
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:TagResource",
+        "secretsmanager:UntagResource",
+        "secretsmanager:UpdateSecret"
+      ],
+      "Resource": [
+        "arn:aws:secretsmanager:AWS_REGION:AWS_ACCOUNT_ID:secret:SolarFixPreview/counter-key-??????",
+        "arn:aws:secretsmanager:AWS_REGION:AWS_ACCOUNT_ID:secret:SolarFixPreview/api-origin-key-??????"
+      ]
+    },
+    {
+      "Sid": "ManageRegionalRestApiResources",
+      "Effect": "Allow",
+      "Action": ["apigateway:DELETE", "apigateway:GET", "apigateway:PATCH", "apigateway:POST", "apigateway:PUT"],
+      "Resource": [
+        "arn:aws:apigateway:AWS_REGION::/restapis",
+        "arn:aws:apigateway:AWS_REGION::/restapis/*",
+        "arn:aws:apigateway:AWS_REGION::/apikeys",
+        "arn:aws:apigateway:AWS_REGION::/apikeys/*",
+        "arn:aws:apigateway:AWS_REGION::/usageplans",
+        "arn:aws:apigateway:AWS_REGION::/usageplans/*",
+        "arn:aws:apigateway:AWS_REGION::/tags/*"
+      ]
+    },
+    {
+      "Sid": "CreateCloudFrontResources",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateDistribution",
+        "cloudfront:CreateOriginAccessControl",
+        "cloudfront:CreateOriginRequestPolicy",
+        "cloudfront:CreateResponseHeadersPolicy"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageDistributionsInThisAccount",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateInvalidation",
+        "cloudfront:DeleteDistribution",
+        "cloudfront:GetDistribution",
+        "cloudfront:GetDistributionConfig",
+        "cloudfront:GetInvalidation",
+        "cloudfront:ListTagsForResource",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource",
+        "cloudfront:UpdateDistribution"
+      ],
+      "Resource": "arn:aws:cloudfront::AWS_ACCOUNT_ID:distribution/*"
+    },
+    {
+      "Sid": "ManageOriginAccessControlsInThisAccount",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:DeleteOriginAccessControl",
+        "cloudfront:GetOriginAccessControl",
+        "cloudfront:GetOriginAccessControlConfig",
+        "cloudfront:UpdateOriginAccessControl"
+      ],
+      "Resource": "arn:aws:cloudfront::AWS_ACCOUNT_ID:origin-access-control/*"
+    },
+    {
+      "Sid": "ManageCloudFrontPoliciesInThisAccount",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:DeleteOriginRequestPolicy",
+        "cloudfront:DeleteResponseHeadersPolicy",
+        "cloudfront:GetOriginRequestPolicy",
+        "cloudfront:GetOriginRequestPolicyConfig",
+        "cloudfront:GetResponseHeadersPolicy",
+        "cloudfront:GetResponseHeadersPolicyConfig",
+        "cloudfront:UpdateOriginRequestPolicy",
+        "cloudfront:UpdateResponseHeadersPolicy"
+      ],
+      "Resource": [
+        "arn:aws:cloudfront::AWS_ACCOUNT_ID:origin-request-policy/*",
+        "arn:aws:cloudfront::AWS_ACCOUNT_ID:response-headers-policy/*"
+      ]
+    }
+  ]
+}

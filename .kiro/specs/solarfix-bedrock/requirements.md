@@ -83,8 +83,8 @@ As a resident, I want complete and readable results even if a model declines to 
 
 As an operator, I want an AWS deployment that I can review and test before it serves residents.
 
-1. **WHEN** a resident submits a report or chat question, **THE SYSTEM SHALL** route `/diagnose` and `/chat` through one Lambda Function URL to one Python 3.12 Lambda. The diagnosis path shall run input masking and danger screening, diagnosis, the outcome-specific energy check or report, and the output safety scan in that order.
-2. **THE SYSTEM SHALL** serve the static phone app through S3 and CloudFront, use DynamoDB for expiring history, manage infrastructure through CDK, and use short CloudWatch log retention.
+1. **WHEN** a resident submits a report or chat question, **THE SYSTEM SHALL** route `/diagnose` and `/chat` through a regional API Gateway REST API to one Python 3.12 Lambda. The diagnosis path shall run input masking and danger screening, diagnosis, the outcome-specific energy check or report, and the output safety scan in that order.
+2. **THE SYSTEM SHALL** serve the static phone app through S3 and CloudFront, use DynamoDB for expiring history, manage infrastructure through AWS SAM, and use short CloudWatch log retention.
 3. **WHEN** configured for model calls, **THE SYSTEM SHALL** use `anthropic.claude-haiku-5-5` as the primary model and `anthropic.claude-sonnet-5-5` for the single refusal retry. The `AnthropicBedrockMantle` region shall be Malaysia if both models are available there, otherwise Singapore if both are available there. Confirm availability for the SDK endpoint before adopting that pairing.
 4. **WHEN** calling a model, **THE SYSTEM SHALL** set `max_tokens`, use medium effort for diagnosis and chat, use low effort for extraction, and enable prompt caching for the shared system prompt.
 5. **WHEN** a device requests a diagnosis after using its daily allowance of ten, **THE SYSTEM SHALL** limit further model-backed diagnoses and continue to provide deterministic danger responses. Lambda reserved concurrency shall be two.

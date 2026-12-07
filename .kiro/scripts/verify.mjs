@@ -27,14 +27,14 @@ if (action === 'deploy-guard') {
   try { event = JSON.parse(readFileSync(0, 'utf8')); }
   catch { process.exit(0); }
   const input = JSON.stringify(event.tool_input ?? '');
-  if (/(?:^|[\s"'\\/])(?:aws-)?cdk(?:\.(?:cmd|exe))?\b[^;\r\n]*\bdeploy\b/i.test(input)) {
-    process.stderr.write('Ask the project owner for approval before running CDK deploy.\n');
+  if (/(?:^|[\s"'\\/])sam(?:\.(?:cmd|exe))?\b[^;\r\n]*\bdeploy\b/i.test(input)) {
+    process.stderr.write('Ask the project owner for approval before running SAM deploy.\n');
     process.exitCode = 2;
   }
-} else if (action === 'synth') {
-  const cwd = join(root, 'infra');
-  if (windows) run('cmd.exe', ['/d', '/c', 'cdk synth'], cwd);
-  else run('cdk', ['synth'], cwd);
+} else if (action === 'sam-validate') {
+  env.SAM_CLI_TELEMETRY = '0';
+  run(uv, ['tool', 'run', '--python', '3.12', '--from', 'aws-sam-cli==1.174.1', 'sam',
+    'validate', '--lint', '--template-file', 'infra/template.yaml', '--region', env.AWS_REGION || 'ap-southeast-5']);
 } else if (action === 'aws-docs') {
   const executable = `awslabs.aws-documentation-mcp-server${windows ? '.exe' : ''}`;
   run(uv, ['tool', 'run', '--from', 'awslabs.aws-documentation-mcp-server@latest', executable]);

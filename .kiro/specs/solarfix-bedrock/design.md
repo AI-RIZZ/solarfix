@@ -18,8 +18,8 @@ Provide named Rain and Sparks demo cases that populate the normal form. Select m
 flowchart LR
     Phone[Phone browser] --> Edge[CloudFront]
     Edge -->|Static assets| Static[Private S3 bucket]
-    Edge -->|POST /diagnose and /chat| URL[Lambda Function URL]
-    URL --> Function[One Python 3.12 Lambda]
+    Edge -->|POST /diagnose and /chat| API[API Gateway REST API]
+    API --> Function[One Python 3.12 Lambda]
     Function --> History[DynamoDB expiring cases and counters]
     Function -->|Sanitized input| Bedrock[Amazon Bedrock]
     Function -->|Operational events| Logs[CloudWatch]
@@ -31,10 +31,10 @@ flowchart LR
 | `src/` | Python 3.12 packaged with `uv`. Request routing, privacy and safety checks, diagnosis and report orchestration, energy arithmetic, chat tools, and response validation. |
 | `prompts/`, `schemas/` | Shared system instructions, per-step prompts, provider schemas, and API contracts. Preserve the original prompt capture as source material. |
 | `guidance/` | Reviewed, versioned reference files bundled with Lambda for keyword lookup. |
-| `infra/` | CDK stack for a private S3 bucket, CloudFront distribution, one Lambda and Function URL, DynamoDB table, and CloudWatch log group. |
+| `infra/` | AWS SAM stack for a private S3 bucket, CloudFront distribution, one Lambda and REST API, DynamoDB table, and CloudWatch log group. |
 | `tests/`, `evals/` | Recorded-response tests, scored JSONL cases, native-speaker review, and the red-team report. |
 
-CloudFront serves the site and API on the same origin. The S3 bucket blocks public access and uses origin access control. The two API paths route to the same Function URL with caching disabled. The URL uses `AWS_IAM` and a CloudFront origin access control scoped to this distribution. The function resource policy grants CloudFront `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction`, restricted to invocation through the URL. For a POST, the browser hashes the exact UTF-8 body with Web Crypto and sends the hex digest as `x-amz-content-sha256`. [CloudFront Lambda origin access control](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-lambda.html)
+CloudFront serves the site and API on the same origin. The S3 bucket blocks public access and uses origin access control. The two API paths route to the REST API with caching disabled. CloudFront supplies the API Gateway usage key as an origin header. API Gateway requires the key on both POST methods and uses a shared usage plan for the preview. SAM deploys the stack using the private S3 artifact bucket. GitHub Actions uploads the built site to the stack's site bucket and invalidates the CloudFront cache.
 
 Use reserved concurrency 2 and seven-day CloudWatch retention. Set the Lambda timeout below the CloudFront origin response timeout and enforce a handler deadline with time reserved to serialize the fallback. The function role uses scoped table, log, and model permissions. API responses use `Cache-Control: no-store`. Disable CloudFront viewer access logging for this distribution. CloudWatch records route, status, latency, and fixed error codes. Keep request bodies, IP addresses, case tokens, and model content out of those events. [CloudFront origin timeouts](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesOrigin.html)
 
@@ -301,7 +301,7 @@ The handler checks outcome and reason consistency. A maps to `allowance_used_up`
 ## Kiro workflow and verification
 
 - Configure the six roles and their write boundaries from [structure.md](../../steering/structure.md). Use Kiro's actual `/model` IDs, agent-scoped file exclusions, and narrow command permissions. The safety reviewer receives read access and the red-team command only. Limit AWS documentation MCP to the agents that need it. Verify those restrictions on the installed Kiro surface before relying on them. [Kiro custom agents](https://kiro.dev/docs/custom-agents/configuration-reference/)
-- For Kiro-agent saves, dispatch the ten-case fixture smoke eval for `prompts/` or `schemas/`, relevant pytest module for `src/`, and `cdk synth` for `infra/`. Kiro documents these as agent-only file events. The same checks can run from their commands after manual edits. Automatic coverage of manual saves needs a separate trigger if the owner wants it. Use pre-tool approval for `cdk deploy` and post-task safety review against the steering files. [Kiro hook triggers](https://kiro.dev/docs/hooks/types/)
+- For Kiro-agent saves, dispatch the ten-case fixture smoke eval for `prompts/` or `schemas/`, relevant pytest module for `src/`, and `sam validate --lint` for the infrastructure template. Kiro documents these as agent-only file events. The same checks can run after manual edits. Use pre-tool approval for `sam deploy` and post-task safety review against the steering files. [Kiro hook triggers](https://kiro.dev/docs/hooks/types/)
 - Run builder, evaluator, and safety reviewer in that order for at most three iterations. Require `SAFETY-PASS` before closing an implementation task. Unit tests replay local fixtures for malformed JSON, two refusals, cap exhaustion, concurrent C promotion, and partial R7 inputs. Verify CloudFront POST hashing and function URL policy during infrastructure review.
 - In the local smoke suite, check Rain's 3,470 Wh total and that Sparks returns C, High, fixed safety lines, and no energy content with zero fixture-provider calls. For live-model evaluation, use the required 60 English, 60 Bahasa Malaysia, and 20 Iban JSONL cases over five days. Score outcomes, schema conformance, energy arithmetic, and synthetic PII leakage in code. Two native speakers per language review language quality.
 

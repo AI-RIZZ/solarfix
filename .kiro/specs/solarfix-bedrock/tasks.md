@@ -12,7 +12,7 @@ Set up the workspace, local server, and contracts first. The diagnosis and chat 
 
 - [ ] 1. Configure the Kiro workspace roles and hooks
   - Set up the six named roles with the file and command scopes in [structure.md](../../steering/structure.md). Verify the installed Kiro configuration and exact `/model` IDs before pinning agents. Scope AWS documentation MCP to the roles that need it.
-  - Wire agent-save hooks to fixture smoke, relevant pytest modules, and CDK synth. Use the same commands after manual saves. Enable each hook when its command is available. Protect `cdk deploy` with owner approval and run safety review at task completion.
+  - Wire agent-save hooks to fixture smoke, relevant pytest modules, and SAM template validation. Use the same commands after manual saves. Enable each hook when its command is available. Protect `sam deploy` with owner approval and run safety review at task completion.
   - Requirements R3, R7, R9, R10.
   - The six profiles and five hooks are configured on disk. Static checks and the deployment guard passed. Confirm model availability and hook loading in the signed-in Kiro session.
 
@@ -75,9 +75,9 @@ Set up the workspace, local server, and contracts first. The diagnosis and chat 
 
 ## Milestone 2 · AWS hosting after the local preview
 
-- [ ] 13. Add the AWS runtime adapters and CDK stack
-  - Wire the shared handlers to one Python 3.12 Lambda and its IAM-protected Function URL. Add DynamoDB expiry and conditional updates, reserved concurrency 2, and short CloudWatch retention. Configure CloudFront and private S3 origins, API cache controls, and signed POST body hashes.
-  - Run `cdk synth` and an authorized `cdk diff`. Require owner approval before deployment. Verify the template and local integration before requesting that approval.
+- [ ] 13. Add the AWS runtime adapters and SAM stack
+  - Wire the shared handlers to one Python 3.12 Lambda and a regional API Gateway REST API. Add DynamoDB expiry and conditional updates, reserved concurrency 2, and short CloudWatch retention. Configure CloudFront and private S3 origins, API cache controls, and an API key held by CloudFront.
+  - Run SAM template validation and verify the packaged app. Require owner approval before deploying the stack and publishing the website through GitHub Actions.
   - Requirements R6.3, R7.4, R8.1, R9.1, R9.2, R9.5.
 
 ## Milestone 3 · Deferred live Bedrock integration

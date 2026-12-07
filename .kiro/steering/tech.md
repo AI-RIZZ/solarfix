@@ -5,7 +5,7 @@ inclusion: always
 # Technology and workflow
 
 - Build the first milestone as a local phone-friendly app with the same `/diagnose` and `/chat` contracts, an in-memory case store, and fixture responses. Run it without AWS credentials. Defer live Bedrock, model access verification, and live-model evaluation to a later milestone.
-- Use Python 3.12 with `uv`. Run `/diagnose` and `/chat` on a single Lambda behind a Lambda Function URL. Use CDK for infrastructure, DynamoDB for expiring chat history, and CloudWatch with short log retention. Serve the static phone app from S3 and CloudFront.
+- Use Python 3.12 with `uv`. Run `/diagnose` and `/chat` on a single Lambda behind a regional API Gateway REST API. Use AWS SAM for infrastructure, DynamoDB for expiring chat history, and CloudWatch with short log retention. Serve the static phone app from S3 and CloudFront.
 - Apply the abuse limits of 10 diagnoses per device per day and Lambda reserved concurrency of 2. Preserve the deterministic danger response when a model-backed request cannot proceed.
 - The requested SDK client is `AnthropicBedrockMantle`, using `anthropic.claude-haiku-5-5` for routine calls and `anthropic.claude-sonnet-5-5` for one refusal retry. Use medium effort for diagnosis and chat, low effort for extraction, `max_tokens` on every call, and prompt caching for the shared system prompt. Check `stop_reason` before reading content. After a second refusal, return the fixed caretaker message.
 - Ask for schema-constrained JSON from every model step and validate returned data in the application. For chat, validate tool arguments and final reply JSON. Render tables in the web app. Extract appliance names, watts, and hours with the model, and calculate Wh, totals, and allowance comparisons in code.

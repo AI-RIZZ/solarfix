@@ -14,13 +14,13 @@
       "action": { "type": "command", "command": "node .kiro/scripts/verify.mjs pytest \"{{filePath}}\"" }
     },
     {
-      "name": "Synthesize CDK after infrastructure edits",
+      "name": "Validate the SAM template after edits",
       "trigger": "PostFileSave",
-      "matcher": "(?:^|[/\\\\])infra[/\\\\](?!cdk\\.out[/\\\\])",
-      "action": { "type": "command", "command": "node .kiro/scripts/verify.mjs synth" }
+      "matcher": "(?:^|[/\\\\])infra[/\\\\]template\\.yaml$",
+      "action": { "type": "command", "command": "node .kiro/scripts/verify.mjs sam-validate" }
     },
     {
-      "name": "Require owner approval for CDK deployment",
+      "name": "Require owner approval for SAM deployment",
       "trigger": "PreToolUse",
       "matcher": "shell",
       "action": { "type": "command", "command": "node .kiro/scripts/verify.mjs deploy-guard" }

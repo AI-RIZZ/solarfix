@@ -1,0 +1,325 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: SolarFix Bedrock preview
+
+Parameters:
+  PrimaryModel:
+    Type: String
+    AllowedValues:
+      - global.anthropic.claude-haiku-4-5-20251001-v1:0
+      - global.anthropic.claude-haiku-5-5
+  RefusalModel:
+    Type: String
+    AllowedValues:
+      - global.anthropic.claude-sonnet-4-6
+      - global.anthropic.claude-sonnet-5-5
+
+Rules:
+  SupportedModelPairs:
+    Assertions:
+      - Assert: !Or
+          - !And
+            - !Equals [!Ref PrimaryModel, 'global.anthropic.claude-haiku-4-5-20251001-v1:0']
+            - !Equals [!Ref RefusalModel, global.anthropic.claude-sonnet-4-6]
+          - !And
+            - !Equals [!Ref PrimaryModel, global.anthropic.claude-haiku-5-5]
+            - !Equals [!Ref RefusalModel, global.anthropic.claude-sonnet-5-5]
+        AssertDescription: Use Haiku 4.5 with Sonnet 4.6 or Haiku 5.5 with Sonnet 5.5.
+
+Resources:
+  Cases:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub '${AWS::StackName}-cases'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+  HandlerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-api'
+      RetentionInDays: 7
+
+  CounterKey:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub '${AWS::StackName}/counter-key'
+      GenerateSecretString:
+        PasswordLength: 48
+        ExcludePunctuation: true
+
+  HandlerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${AWS::StackName}-LambdaRole'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SolarFixRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt HandlerLogs.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                Resource: !GetAtt Cases.Arn
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PrimaryModel}'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${RefusalModel}'
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub
+                    - 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}'
+                    - ModelId: !Select [1, !Split ['global.', !Ref PrimaryModel]]
+                  - !Sub
+                    - 'arn:${AWS::Partition}:bedrock:::foundation-model/${ModelId}'
+                    - ModelId: !Select [1, !Split ['global.', !Ref PrimaryModel]]
+                  - !Sub
+                    - 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}'
+                    - ModelId: !Select [1, !Split ['global.', !Ref RefusalModel]]
+                  - !Sub
+                    - 'arn:${AWS::Partition}:bedrock:::foundation-model/${ModelId}'
+                    - ModelId: !Select [1, !Split ['global.', !Ref RefusalModel]]
+                Condition:
+                  ArnEquals:
+                    'bedrock:InferenceProfileArn':
+                      - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PrimaryModel}'
+                      - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${RefusalModel}'
+
+  Api:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: preview
+      EndpointConfiguration: REGIONAL
+      OpenApiVersion: '3.0.1'
+      Auth:
+        ApiKeyRequired: true
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingBurstLimit: 2
+          ThrottlingRateLimit: 2
+
+  Handler:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      CodeUri: .build/lambda/
+      Handler: solarfix.lambda_handler.handler
+      Role: !GetAtt HandlerRole.Arn
+      Runtime: python3.12
+      Architectures: [x86_64]
+      MemorySize: 512
+      Timeout: 27
+      ReservedConcurrentExecutions: 2
+      LoggingConfig:
+        LogGroup: !Ref HandlerLogs
+      Environment:
+        Variables:
+          SOLARFIX_CASE_TABLE: !Ref Cases
+          SOLARFIX_COUNTER_KEY: !Sub '{{resolve:secretsmanager:${CounterKey}:SecretString:::}}'
+          SOLARFIX_PRIMARY_MODEL: !Ref PrimaryModel
+          SOLARFIX_REFUSAL_MODEL: !Ref RefusalModel
+      Events:
+        Diagnose:
+          Type: Api
+          Properties:
+            Path: /diagnose
+            Method: post
+            RestApiId: !Ref Api
+        Chat:
+          Type: Api
+          Properties:
+            Path: /chat
+            Method: post
+            RestApiId: !Ref Api
+
+  ApiOriginKey:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub '${AWS::StackName}/api-origin-key'
+      GenerateSecretString:
+        PasswordLength: 48
+        ExcludePunctuation: true
+
+  CloudFrontApiKey:
+    Type: AWS::ApiGateway::ApiKey
+    Properties:
+      Enabled: true
+      Value: !Sub '{{resolve:secretsmanager:${ApiOriginKey}:SecretString:::}}'
+
+  PreviewUsage:
+    Type: AWS::ApiGateway::UsagePlan
+    Properties:
+      ApiStages:
+        - ApiId: !Ref Api
+          Stage: !Ref ApipreviewStage
+      Quota:
+        Limit: 100
+        Period: DAY
+      Throttle:
+        BurstLimit: 2
+        RateLimit: 2
+
+  PreviewUsageKey:
+    Type: AWS::ApiGateway::UsagePlanKey
+    Properties:
+      KeyId: !Ref CloudFrontApiKey
+      KeyType: API_KEY
+      UsagePlanId: !Ref PreviewUsage
+
+  Site:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub 'solarfix-preview-${AWS::AccountId}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  SiteOriginAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-${AWS::Region}-site'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  SitePolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Site
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${Site.Arn}/*'
+            Condition:
+              StringEquals:
+                'AWS:SourceArn': !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+          - Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt Site.Arn
+              - !Sub '${Site.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': 'false'
+
+  ApiRequestHeaders:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: !Sub '${AWS::StackName}-${AWS::Region}-api'
+        HeadersConfig:
+          HeaderBehavior: whitelist
+          Headers: [Content-Type]
+        CookiesConfig:
+          CookieBehavior: none
+        QueryStringsConfig:
+          QueryStringBehavior: none
+
+  SecurityHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub '${AWS::StackName}-${AWS::Region}-headers'
+        SecurityHeadersConfig:
+          ContentTypeOptions:
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: no-referrer
+            Override: true
+          ContentSecurityPolicy:
+            ContentSecurityPolicy: "default-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-ancestors 'none'"
+            Override: true
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        IPV6Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2
+        Origins:
+          - Id: site
+            DomainName: !GetAtt Site.RegionalDomainName
+            OriginAccessControlId: !Ref SiteOriginAccess
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+          - Id: api
+            DomainName: !Sub '${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+            OriginPath: /preview
+            OriginCustomHeaders:
+              - HeaderName: X-Api-Key
+                HeaderValue: !Sub '{{resolve:secretsmanager:${ApiOriginKey}:SecretString:::}}'
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: https-only
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: !Ref SecurityHeaders
+        CacheBehaviors:
+          - PathPattern: /diagnose
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: !Ref ApiRequestHeaders
+            ResponseHeadersPolicyId: !Ref SecurityHeaders
+          - PathPattern: /chat
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: !Ref ApiRequestHeaders
+            ResponseHeadersPolicyId: !Ref SecurityHeaders
+
+Outputs:
+  SiteBucket:
+    Value: !Ref Site
+  DistributionId:
+    Value: !Ref Distribution
+  PreviewUrl:
+    Value: !Sub 'https://${Distribution.DomainName}'

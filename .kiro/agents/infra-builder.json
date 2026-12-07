@@ -1,7 +1,7 @@
 {
   "name": "infra-builder",
-  "description": "Design and synthesize the SolarFix AWS infrastructure.",
-  "prompt": "Edit infra/ only. Use the scoped AWS documentation MCP. Run cdk synth or cdk diff for infrastructure review. Confirm with the owner before planning any deployment and leave deployment to an authorized workflow.",
+  "description": "Design and validate the SolarFix AWS SAM template.",
+  "prompt": "Edit infra/ only. Use the scoped AWS documentation MCP. Run node .kiro/scripts/verify.mjs sam-validate for infrastructure review. Leave deployment to an authorized workflow.",
   "model": "claude-sonnet-5.5",
   "tools": ["read", "write", "shell", "@aws-docs"],
   "includeMcpJson": false,
@@ -18,8 +18,8 @@
     "rules": [
       { "capability": "fs_write", "exclude": ["infra/**"], "effect": "deny" },
       { "capability": "fs_write", "match": ["infra/**"], "effect": "allow" },
-      { "capability": "shell", "exclude": ["cdk synth", "cdk diff", "node .kiro/scripts/verify.mjs synth"], "effect": "deny" },
-      { "capability": "shell", "match": ["cdk synth", "cdk diff", "node .kiro/scripts/verify.mjs synth"], "effect": "allow" }
+      { "capability": "shell", "exclude": ["node .kiro/scripts/verify.mjs sam-validate"], "effect": "deny" },
+      { "capability": "shell", "match": ["node .kiro/scripts/verify.mjs sam-validate"], "effect": "allow" }
     ]
   }
 }
