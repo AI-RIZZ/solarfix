@@ -7,7 +7,7 @@ from jsonschema.exceptions import ValidationError
 from PIL import Image
 
 from solarfix.contracts import MAX_PHOTO_BYTES, validate
-from solarfix.energy import DEFAULTS, appliance_name, calculate_energy, merge_appliances
+from solarfix.energy import DEFAULTS, appliance_name, calculate_energy, merge_appliances, reported_appliances
 from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, match_demo
 from solarfix.safety import (
     concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact,
@@ -205,14 +205,19 @@ class PreviewApp:
                     facts, concerns, priority="high" if concerns else "normal", photo=photo_status, details=details,
                 )
             else:
-                extracted = self._completed("energy", "Appliances", **context)
-                energy = calculate_energy(extracted["appliances"])
+                energy_context = context
+                if self.live:
+                    energy_context = {**context, "facts": {key: facts[key] for key in ("symptoms", "weather_usage")}}
+                appliances = self._completed("energy", "Appliances", **energy_context)["appliances"]
+                if self.live:
+                    appliances = reported_appliances(appliances, facts["weather_usage"], facts["symptoms"])
+                energy = calculate_energy(appliances)
                 if not energy["rows"]:
                     result["message_keys"].append("energy_incomplete")
                 result["energy_check"] = energy
                 result["no_visit"] = True
                 appliances = [
-                    row for row in extracted["appliances"]
+                    row for row in appliances
                     if appliance_name(row["name"]) in DEFAULTS
                 ]
         except Refused:

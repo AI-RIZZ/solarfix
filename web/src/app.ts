@@ -1,7 +1,8 @@
 import { detectDanger, redactDisplay, type DangerCatalog } from './safety.js';
 import { resizePhoto, type PreviewPhoto } from './photo.js';
 import { mountForecast } from './forecast.js';
-import { dangerResult, element, emptyResult, renderResult, retainReportContext, type Language, type Result } from './results.js';
+import type { DistrictNames } from './forecast-location.js';
+import { dangerResult, element, emptyResult, renderResult, retainReportContext, type ForecastAdvice, type Language, type Result } from './results.js';
 
 type Catalog = Record<string, string | Record<string, boolean>>;
 type DemoName = 'rain' | 'sparks';
@@ -77,7 +78,7 @@ async function start(): Promise<void> {
   let photoState = 'photo_optional';
   let photoVersion = 0;
   let result: Result | null = null;
-  let forecastLimit: number | null = null;
+  let forecastAdvice: ForecastAdvice | null = null;
   let generation = 0;
   let reportPending = false;
   let chatPending = false;
@@ -97,10 +98,10 @@ async function start(): Promise<void> {
     return typeof value === 'string' ? value : key;
   };
 
-  const forecast = mountForecast(byId('forecast'), cloudPreview, text, limit => {
-    forecastLimit = limit;
+  const forecast = mountForecast(byId('forecast'), cloudPreview, text, () => loadJson<DistrictNames>('content/district-names.json'), advice => {
+    forecastAdvice = advice;
     if (result?.diagnosis?.outcome === 'B' && result.status !== 'safety') {
-      renderResult(results, result, language, text, forecastLimit);
+      renderResult(results, result, language, text, forecastAdvice);
     }
   });
 
@@ -131,7 +132,7 @@ async function start(): Promise<void> {
     for (const node of document.querySelectorAll<HTMLElement>('[data-placeholder]')) node.setAttribute('placeholder', text(node.dataset.placeholder!));
     for (const node of document.querySelectorAll<HTMLElement>('[data-alt]')) node.setAttribute('alt', text(node.dataset.alt!));
     updateControls();
-    renderResult(results, result, language, text, forecastLimit);
+    renderResult(results, result, language, text, forecastAdvice);
     forecast.render();
   }
 
@@ -173,8 +174,10 @@ async function start(): Promise<void> {
 
   function show(value: Result): void {
     result = value;
-    forecast.setSuppressed(value.status === 'safety' || value.diagnosis?.outcome === 'C');
-    renderResult(results, value, language, text, forecastLimit);
+    const hideForecast = value.status === 'safety' || value.diagnosis?.outcome === 'C';
+    forecast.setSuppressed(hideForecast);
+    renderResult(results, value, language, text, forecastAdvice);
+    if (!hideForecast) void forecast.fromVillage(fields.location.value);
   }
 
   function revealAssessment(): void {
@@ -196,20 +199,26 @@ async function start(): Promise<void> {
   });
   byId('reset').addEventListener('click', () => {
     reportForm.reset();
+    forecast.clearVillage();
     selectedDemo = null;
     clearPhoto();
     resetCase();
   });
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-demo]')) {
     button.addEventListener('click', () => {
+      forecast.clearVillage();
       resetCase();
       clearPhoto();
-      fillDemo(button.dataset.demo as DemoName);
+      const demo = button.dataset.demo as DemoName;
+      fillDemo(demo);
+      if (demo === 'rain') void forecast.fromVillage(fields.location.value);
     });
   }
+  fields.location.addEventListener('change', () => void forecast.fromVillage(fields.location.value));
   reportForm.addEventListener('input', event => {
     if (!(event.target instanceof HTMLElement) || !fieldNames.includes(event.target.id as typeof fieldNames[number])) return;
     selectedDemo = null;
+    if (event.target === fields.location) forecast.clearVillage();
     event.target.removeAttribute('aria-invalid');
     updateControls();
   });

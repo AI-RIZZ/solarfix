@@ -1,4 +1,3 @@
-import json
 import logging
 import re
 from functools import cache
@@ -27,7 +26,8 @@ STEPS = {
     When the evidence is insufficient or ambiguous, choose C/uncertain. Never guess in favour of A or B.
     Explain the evidence in up to two short sentences, with no actions. Set photo_observations to null.
     Only include structured concern codes supported by the report."""),
-    "energy": ("Appliances", "low", """Extract appliances by short English name, daily hours and stated watts.
+    "energy": ("Appliances", "low", """Extract reported appliances by short English name, daily hours and stated watts.
+    An outage symptom such as lights going off or coming back does not report lighting usage.
     For hours use the stated duration, or estimate every evening as 4, overnight or all night as 10, all day
     or always on as 24, and sometimes as 1. Set estimated true for inferred hours, false for stated hours.
     Use null for unknown watts or hours. The app fills defaults and calculates Wh. Omit identifiers."""),
@@ -110,7 +110,7 @@ class BedrockProvider:
             response = self.client.invoke_model(modelId=model, body=encode_json(body),
                                                 contentType="application/json", accept="application/json")
             with response["body"] as stream:
-                data = json.loads(stream.read(128 * 1024))
+                data = decode_json(stream.read(128 * 1024))
         except Exception as exc:
             code = getattr(exc, "response", {}).get("Error", {}).get("Code")
             known = {"AccessDeniedException", "ResourceNotFoundException", "ThrottlingException",

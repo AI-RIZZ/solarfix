@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal, ROUND_HALF_UP
 
 from solarfix.contracts import read_json, validate
@@ -10,13 +11,32 @@ ALIASES = {
     "led lights": "led light",
     "led bulb": "led light",
     "led bulbs": "led light",
+    "light": "led light",
+    "lights": "led light",
+    "lamp": "led light",
+    "lamps": "led light",
     "mobile phone charger": "phone charger",
 }
+LIGHTING = re.compile(r"\b(?:lights?|lamps?|leds?|lampu)\b", re.IGNORECASE)
+LIGHTING_USE = re.compile(
+    r"\b(?:use[ds]?|using|run(?:s|ning)?|on for|guna(?:kan)?|digunakan|dinyalakan|dipakai)\b"
+    r"|\b\d+(?:\.\d+)?\s*(?:w(?:atts?)?|h(?:ours?|rs?)?|jam)\b",
+    re.IGNORECASE,
+)
 
 
 def appliance_name(name: str) -> str:
     key = " ".join(name.casefold().split())
     return ALIASES.get(key, key)
+
+
+def reported_appliances(rows: list[dict], weather_usage: str, symptoms: str) -> list[dict]:
+    # The model may mistake loss of lighting for evidence of an appliance's usage.
+    reported_lighting = LIGHTING.search(weather_usage) or any(
+        LIGHTING.search(sentence) and LIGHTING_USE.search(sentence)
+        for sentence in re.split(r"[!?\n;]+|\.(?!\d)", symptoms)
+    )
+    return [row for row in rows if reported_lighting or appliance_name(row["name"]) != "led light"]
 
 
 def merge_appliances(appliances: list[dict], changes: list[dict]) -> list[dict]:

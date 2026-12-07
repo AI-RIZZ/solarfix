@@ -39,20 +39,6 @@
       </div>
     </section>
 
-    <section class="card forecast-card" id="forecast" aria-labelledby="forecast-title" hidden>
-      <div class="card-heading"><h2 id="forecast-title" data-text="forecast_title">Local weather</h2></div>
-      <form id="forecast-form">
-        <label class="field" for="forecast-place">
-          <span data-text="forecast_place">Town, village or district</span>
-          <input id="forecast-place" name="place" maxlength="80" autocomplete="off" required
-                 data-placeholder="forecast_placeholder" placeholder="e.g. Batang Ai" aria-describedby="forecast_privacy">
-        </label>
-        <button class="primary-button" id="forecast-search" type="submit" data-text="forecast_search">Find my district</button>
-      </form>
-      <p id="forecast_privacy" class="table-caption" data-text="forecast_privacy">Use a public place name. SolarFix may send it to AI to find your district.</p>
-      <div id="forecast-result" aria-live="polite"></div>
-    </section>
-
     <div class="workspace">
       <section class="card" aria-labelledby="form-title">
         <div class="card-heading">
@@ -81,6 +67,22 @@
           <label class="field" id="scope-detail-field" hidden><span data-text="scope_detail">Describe who is affected</span><input id="scope_detail" name="scope_detail" maxlength="160" autocomplete="off"></label>
           <label class="field"><span data-text="symptoms">What happened?</span><textarea id="symptoms" name="symptoms" rows="3" maxlength="2000" placeholder="e.g. The lights go off around 9 pm" data-placeholder="symptoms_placeholder"></textarea></label>
           <label class="field"><span data-text="weather_usage">Recent weather and usage</span><textarea id="weather_usage" name="weather_usage" rows="3" maxlength="2000" placeholder="e.g. Rain for 3 days, freezer and rice cooker used every evening" data-placeholder="weather_placeholder"></textarea></label>
+          <section class="forecast-card" id="forecast" aria-labelledby="forecast-title" hidden>
+            <h3 id="forecast-title" data-text="forecast_title">Local weather</h3>
+            <div id="forecast-result" aria-live="polite"></div>
+            <details>
+              <summary data-text="forecast_change_place">Find a district</summary>
+              <div class="forecast-search-row">
+                <label class="field" for="forecast-place">
+                  <span data-text="forecast_place">Town, village or district</span>
+                  <input id="forecast-place" maxlength="80" autocomplete="off"
+                         data-placeholder="forecast_placeholder" placeholder="e.g. Batang Ai" aria-describedby="forecast_privacy">
+                </label>
+                <button class="demo-button" id="forecast-search" type="button" data-text="forecast_search">Find my district</button>
+              </div>
+              <p id="forecast_privacy" class="table-caption" data-text="forecast_privacy">Use a public place name. SolarFix may send it to AI to find your district.</p>
+            </details>
+          </section>
           <div class="photo-field">
             <div class="photo-info">
               <span class="photo-icon" aria-hidden="true">+</span>

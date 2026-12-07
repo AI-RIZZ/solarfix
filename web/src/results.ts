@@ -1,6 +1,7 @@
 export type Language = 'en' | 'ms' | 'iba';
 export type Outcome = 'A' | 'B' | 'C';
 export type Text = (key: string) => string;
+export type ForecastAdvice = { tonightLimitWh: number | null; lowSunDays: number };
 
 interface EnergyRow {
   name: string;
@@ -89,13 +90,17 @@ export function retainReportContext(result: Result, previous: Report | null): Re
 
 const NUMBER = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 3 });
 
-function energySection(energy: Energy | null, text: Text, tonightLimit: number | null): HTMLElement {
+function energySection(energy: Energy | null, text: Text, advice: ForecastAdvice | null): HTMLElement {
   const section = element('section', 'result-section');
   section.append(element('h3', '', text('energy')));
-  const forecastNote = tonightLimit === null ? [] : [
-    element('p', 'status-message', text('forecast_tonight').replace('{wh}', NUMBER.format(tonightLimit))),
-    element('p', 'table-caption', text('forecast_use_midday')),
-  ];
+  const forecastNote = [];
+  if (advice) {
+    if (advice.tonightLimitWh !== null) {
+      forecastNote.push(element('p', 'status-message', text('forecast_tonight')
+        .replace('{wh}', NUMBER.format(advice.tonightLimitWh))));
+    }
+    forecastNote.push(element('p', 'table-caption', text(advice.lowSunDays ? 'forecast_use_evening' : 'forecast_use_midday')));
+  }
   if (!energy?.rows.length) {
     section.append(...forecastNote);
     return section;
@@ -167,7 +172,7 @@ function reportSection(report: Report, text: Text): HTMLElement {
 }
 
 export function renderResult(target: HTMLElement, result: Result | null, language: Language, text: Text,
-  forecastLimit: number | null = null): void {
+  forecast: ForecastAdvice | null = null): void {
   target.replaceChildren();
   if (!result) {
     const empty = element('div', 'empty-result');
@@ -194,9 +199,9 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
     const alert = key === 'safety_keep_away' || key === 'call_caretaker';
     target.append(element('p', alert ? 'status-message safety-message' : 'status-message', text(key)));
   }
-  const tonightLimit = result.diagnosis?.outcome === 'B' ? forecastLimit : null;
-  if (result.status !== 'safety' && result.diagnosis?.outcome !== 'C' && (result.energy_check || tonightLimit !== null)) {
-    target.append(energySection(result.energy_check, text, tonightLimit));
+  const advice = result.diagnosis?.outcome === 'B' ? forecast : null;
+  if (result.status !== 'safety' && result.diagnosis?.outcome !== 'C' && (result.energy_check || advice)) {
+    target.append(energySection(result.energy_check, text, advice));
   }
   if (result.no_visit && result.diagnosis?.outcome !== 'C') target.append(element('p', 'visit-note', text('no_visit')));
   if (result.technician_report) target.append(reportSection(result.technician_report, text));

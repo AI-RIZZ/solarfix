@@ -5,6 +5,7 @@ from io import BytesIO
 from uuid import uuid4
 
 import pytest
+from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
 
 from solarfix import lambda_handler
@@ -141,8 +142,8 @@ def test_rainy_report_and_chat_merge_use_computed_totals(monkeypatch):
         {"stop_reason": "tool_use", "content": [{
             "type": "tool_use", "id": "toolu_energy", "name": "energy_calc",
             "input": {"appliances": [
-                {"name": "freezer", "hours": 10, "watts": None, "estimated": True},
-                {"name": "TV", "hours": 3, "watts": None, "estimated": False},
+                {"name": "freezer", "hours": 10.0, "watts": None, "estimated": True},
+                {"name": "TV", "hours": 3.0, "watts": None, "estimated": False},
             ]},
         }]},
         completed(reply="The freezer and TV use about 640 Wh, or 21.3% of your allowance. The full table totals 3,440 Wh.",
@@ -152,7 +153,7 @@ def test_rainy_report_and_chat_merge_use_computed_totals(monkeypatch):
         }]},
         completed(reply="The saved estimate is 3,440 Wh.", escalate_to_c=False, topic="energy", concerns=[]),
     )
-    store = CaseStore()
+    store = DynamoCaseStore(VersionedTable(), b"test-key", clock=lambda: 100)
     monkeypatch.setattr(lambda_handler, "_aws_resources", lambda: (client, store))
     monkeypatch.setenv("SOLARFIX_PRIMARY_MODEL", PRIMARY)
     monkeypatch.setenv("SOLARFIX_REFUSAL_MODEL", REFUSAL)
@@ -193,6 +194,28 @@ def test_rainy_report_and_chat_merge_use_computed_totals(monkeypatch):
     assert tool_energy == energy
 
 
+@pytest.mark.parametrize("lighting_usage, expected", [
+    ("", ["tv"]),
+    (" An LED light is used for five hours.", ["led light", "tv"]),
+])
+def test_light_outage_is_only_counted_when_lighting_usage_is_reported(lighting_usage, expected):
+    client = RecordedBedrock(
+        completed(outcome="B", reason="low_sun", explanation="Rainy days.", photo_observations=None, concerns=[]),
+        completed(appliances=[
+            {"name": "lights", "watts": None, "hours": 1, "estimated": True},
+            {"name": "TV", "watts": None, "hours": 4, "estimated": True},
+        ]),
+    )
+    provider = BedrockProvider(client, PRIMARY, REFUSAL, lambda: 27)
+    status, result = PreviewApp(provider, CaseStore(), live=True).handle("/diagnose", report(
+        symptoms="Lights go off at 9 pm and come back in the morning.",
+        weather_usage="Rain for three days, TV used every evening." + lighting_usage,
+    ))
+    assert status == 200
+    assert [row["name"] for row in result["energy_check"]["rows"]] == expected
+    assert result["energy_check"]["total_wh"] is not None
+
+
 def test_forecast_lambda_never_initializes_case_storage_or_logs_place(monkeypatch, caplog):
     from datetime import datetime
 
@@ -219,11 +242,15 @@ def test_forecast_lambda_never_initializes_case_storage_or_logs_place(monkeypatc
 class VersionedTable:
     item = None
 
+    def update_item(self, **_):
+        return {}
+
     def get_item(self, *, Key, ConsistentRead):
         assert ConsistentRead and Key["pk"] == self.item["pk"]
         return {"Item": deepcopy(self.item)}
 
     def put_item(self, *, Item, ConditionExpression, ExpressionAttributeValues=None, **kwargs):
+        TypeSerializer().serialize(Item)
         if ExpressionAttributeValues and self.item["version"] != ExpressionAttributeValues[":version"]:
             raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
         self.item = deepcopy(Item)
