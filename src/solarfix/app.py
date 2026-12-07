@@ -9,7 +9,10 @@ from PIL import Image
 from solarfix.contracts import MAX_PHOTO_BYTES, validate
 from solarfix.energy import calculate_energy
 from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, match_demo
-from solarfix.safety import concerns_in, contains_handling_advice, contains_personal_marker, dynamic_strings, phrase_text, redact, scrub_output
+from solarfix.safety import (
+    concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact,
+    safe_report_text, scrub_output, unsafe_output_text,
+)
 from solarfix.store import DAY, Case, CaseStore
 
 REPORT_TEXT = ("location", "symptoms", "weather_usage", "scope_detail")
@@ -42,6 +45,7 @@ def report_fields(facts: dict, concerns: list[str], *, priority: str,
         "location": facts.get("location") or None,
         "symptoms": facts.get("symptoms") or None,
         "scope": facts.get("scope"),
+        "scope_detail": (facts.get("scope_detail") or None) if facts.get("scope") == "other" else None,
         "weather_usage": facts.get("weather_usage") or None,
         "photo": {"status": photo, "observations": None},
         "components": details.get("components", []),
@@ -99,7 +103,9 @@ class PreviewApp:
         return STATUSES.get(result["status"], 200), result
 
     def _danger(self, path: str, payload: dict, masked: dict, language: str, concerns: list[str]) -> dict:
-        facts = {key: text[:160 if key == "location" else 2000] for key, text in masked.items()}
+        facts = {key: text[:160 if key in ("location", "scope_detail") else 2000] for key, text in masked.items()}
+        if path == "/chat":
+            facts["symptoms"] = facts.get("message", "")
         if payload.get("scope") in ("single_house", "whole_longhouse", "unknown", "other"):
             facts["scope"] = payload["scope"]
         result = envelope(language, "safety", "safety_keep_away", "call_caretaker")
@@ -117,6 +123,7 @@ class PreviewApp:
                 if case:
                     self._promote(case, "danger_match", concerns)
                     result["case_token"] = token
+                    result["technician_report"]["safety_concerns"] = case.concerns
             if case:
                 result["expires_at"] = case.expires_at
         return result
@@ -273,8 +280,7 @@ class PreviewApp:
         name = tool["name"]
         arguments = validate(TOOL_SCHEMAS[name], tool.get("arguments"))
         arguments = scrub_output(arguments)
-        if any(contains_personal_marker(text) or concerns_in(text) or contains_handling_advice(text)
-               for text in dynamic_strings(arguments)):
+        if any(unsafe_output_text(text) or concerns_in(text) for text in dynamic_strings(arguments)):
             raise Unavailable
         if name == "get_case":
             return {"outcome": case.outcome, "reason": case.reason, "concerns": case.concerns}
@@ -301,8 +307,7 @@ class PreviewApp:
         fields = ("diagnosis", "energy_check", "technician_report", "chat_reply")
         for key in fields:
             result[key] = scrub_output(result[key])
-        if any(contains_handling_advice(text) or contains_personal_marker(text)
-               for key in fields for text in dynamic_strings(result[key])):
+        if any(unsafe_output_text(text) for key in fields for text in dynamic_strings(result[key])):
             result["status"] = "safety"
             result["message_keys"] = ["safety_keep_away", "call_caretaker"]
             result["chat_reply"], result["energy_check"], result["no_visit"] = None, None, False
@@ -310,8 +315,15 @@ class PreviewApp:
                 result["diagnosis"]["explanation"] = None
             if result["technician_report"]:
                 old_report = result["technician_report"]
+                facts = {key: safe_report_text(old_report.get(key)) for key in REPORT_TEXT}
+                facts["scope"] = old_report["scope"]
+                concerns = old_report["safety_concerns"]
+                if (old_report["symptoms"] and not facts["symptoms"] and result["diagnosis"]
+                        and result["diagnosis"]["reason"] == "danger_match"):
+                    catalog = CATALOGS[result["language"]]
+                    facts["symptoms"] = ", ".join(catalog[f"concerns_{code}"] for code in concerns)
                 result["technician_report"] = report_fields(
-                    {}, old_report["safety_concerns"], priority=old_report["priority"], photo=old_report["photo"]["status"],
+                    facts, concerns, priority=old_report["priority"], photo=old_report["photo"]["status"],
                 )
         result["message_keys"] = list(dict.fromkeys(result["message_keys"]))
         return validate("Response", result)

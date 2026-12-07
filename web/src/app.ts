@@ -1,6 +1,6 @@
 import { detectDanger, redactDisplay, type DangerCatalog } from './safety.js';
 import { resizePhoto, type PreviewPhoto } from './photo.js';
-import { dangerResult, element, emptyResult, renderResult, type Language, type Result } from './results.js';
+import { dangerResult, element, emptyResult, renderResult, retainReportContext, type Language, type Result } from './results.js';
 
 type Catalog = Record<string, string>;
 type DemoName = 'rain' | 'sparks';
@@ -255,9 +255,10 @@ async function start(): Promise<void> {
     if (!question || !session || chatPending) return;
     const ticket = generation;
     const token = session.token;
+    const previousReport = result?.technician_report ?? null;
     const hazards = detectDanger(safety.danger, [question]);
-    const urgent = hazards.length ? dangerResult(language, hazards, fields.scope.value) : null;
-    if (urgent) show(urgent);
+    const urgent = hazards.length ? dangerResult(language, hazards, previousReport?.scope ?? '') : null;
+    if (urgent) show(retainReportContext(urgent, previousReport));
     appendChat(redactDisplay(question), 'user');
     message.value = '';
     chatPending = true;
@@ -271,7 +272,9 @@ async function start(): Promise<void> {
         appendChat(urgent.message_keys.map(text).join(' '), 'assistant');
         return;
       }
-      if (reply.diagnosis?.outcome === 'C' && (urgent || result?.diagnosis?.outcome !== 'C' || reply.status === 'safety')) show(reply);
+      if (reply.diagnosis?.outcome === 'C' && (urgent || result?.diagnosis?.outcome !== 'C' || reply.status === 'safety')) {
+        show(retainReportContext(reply, previousReport));
+      }
       if (reply.message_keys.length) appendChat(reply.message_keys.map(text).join(' '), 'assistant');
       if (reply.chat_reply) appendChat(reply.chat_reply, 'assistant');
     } catch {

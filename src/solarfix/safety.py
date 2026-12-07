@@ -50,6 +50,18 @@ def contains_handling_advice(text: str) -> bool:
     return any(phrase_text(phrase) in normalized for phrase in CATALOG["handling"])
 
 
+def unsafe_output_text(text: str) -> bool:
+    return contains_handling_advice(text) or contains_personal_marker(text)
+
+
+def safe_report_text(text: str | None) -> str | None:
+    if not text or not unsafe_output_text(text):
+        return text
+    sentences = re.split(r"(?<=[.!?])\s+|[\r\n]+", text)
+    preserved = " ".join(part.strip() for part in sentences if part.strip() and not unsafe_output_text(part))
+    return preserved if preserved and not unsafe_output_text(preserved) else None
+
+
 def dynamic_strings(value):
     if isinstance(value, str):
         yield value

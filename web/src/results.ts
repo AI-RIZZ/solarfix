@@ -21,6 +21,7 @@ export interface Report {
   location: string | null;
   symptoms: string | null;
   scope: string | null;
+  scope_detail?: string | null;
   weather_usage: string | null;
   photo: { status: 'provided' | 'omitted' | 'none'; observations: string | null };
   components: string[];
@@ -67,6 +68,24 @@ export function dangerResult(language: Language, concerns: string[], scope: stri
   };
 }
 
+export function retainReportContext(result: Result, previous: Report | null): Result {
+  const report = result.technician_report;
+  if (!report || !previous) return result;
+  const scope = report.scope ?? previous.scope;
+  return {
+    ...result,
+    technician_report: {
+      ...report,
+      location: report.location ?? previous.location,
+      symptoms: report.symptoms ?? previous.symptoms,
+      scope,
+      scope_detail: scope === 'other' ? report.scope_detail ?? previous.scope_detail : null,
+      weather_usage: report.weather_usage ?? previous.weather_usage,
+      photo: report.photo.status === 'none' ? previous.photo : report.photo,
+    },
+  };
+}
+
 const NUMBER = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 3 });
 
 function energySection(energy: Energy, text: Text): HTMLElement {
@@ -106,13 +125,18 @@ function reportSection(report: Report, text: Text): HTMLElement {
   const section = element('section', 'result-section');
   section.append(element('h3', '', text('report')));
   const description = element('dl', 'report-list');
-  const photoText = report.photo.status === 'omitted' ? 'photo_omitted' : report.photo.status === 'provided' ? 'photo_present' : 'photo_none';
+  const photoText = report.photo.status === 'omitted'
+    ? `${text('photo_present')} · ${text('photo_omitted')}`
+    : text(report.photo.status === 'provided' ? 'photo_present' : 'photo_none');
+  const scopeText = report.scope === 'other' && report.scope_detail
+    ? `${text('scope_other')} · ${report.scope_detail}`
+    : report.scope && text(`scope_${report.scope}`);
   const fields = {
     report_location: report.location,
     report_symptoms: report.symptoms,
-    report_scope: report.scope && text(`scope_${report.scope}`),
+    report_scope: scopeText,
     report_weather: report.weather_usage,
-    report_photo: report.photo.observations || text(photoText),
+    report_photo: report.photo.observations || photoText,
     report_components: report.components.join(', '),
     report_concerns: report.safety_concerns.map(concern => text(`concerns_${concern}`)).join(', '),
     report_tools: report.parts_or_tools.join(', '),

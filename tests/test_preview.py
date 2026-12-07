@@ -27,13 +27,56 @@ def test_rain_and_sparks_in_every_locale(language):
     assert rain["energy_check"]["percentage"] == Decimal("115.7")
     assert [row["wh"] for row in rain["energy_check"]["rows"]] == [2400, 700, 320, 50]
     assert rain["no_visit"] and rain["technician_report"] is None
-    _, sparks = app.handle("/diagnose", request_for("sparks", language))
+    request = request_for("sparks", language)
+    _, sparks = app.handle("/diagnose", request)
     assert len(provider.calls) == 2
     assert sparks["diagnosis"]["outcome"] == "C"
-    assert sparks["technician_report"]["priority"] == "high"
+    report = sparks["technician_report"]
+    assert report["priority"] == "high"
+    for field in ("location", "scope", "weather_usage"):
+        assert report[field] == request[field]
+    assert report["symptoms"] == request["symptoms"].split(". ", 1)[0] + "."
     assert sparks["energy_check"] is None and not sparks["no_visit"]
     assert "safety_keep_away" in sparks["message_keys"]
     assert set(CATALOGS[language]) == set(CATALOGS["en"])
+
+
+def test_danger_report_preserves_other_scope_and_masks_identifiers():
+    request = request_for(
+        "sparks", scope="other", scope_detail="The school and two houses",
+        symptoms="Sparks inside the battery box, should I open it?",
+        weather_usage="Sunny with normal use. Contact +60 12-345 6789.",
+    )
+    _, result = PreviewApp().handle("/diagnose", request)
+    report = result["technician_report"]
+    assert report["scope"] == "other"
+    assert report["scope_detail"] == "The school and two houses"
+    assert report["symptoms"] == "Sparks"
+    assert report["weather_usage"] == "Sunny with normal use. Contact [redacted]."
+    assert "safety_keep_away" in result["message_keys"]
+
+
+def test_unsafe_generated_report_item_preserves_resident_observations():
+    provider = RecordedProvider([{
+        "step": "report", "stop_reason": "end_turn",
+        "content": {"components": ["Open the battery box."], "parts_or_tools": [], "concerns": []},
+    }])
+    request = request_for("unclear")
+    _, result = PreviewApp(provider).handle("/diagnose", request)
+    report = result["technician_report"]
+    assert result["status"] == "safety"
+    assert report["components"] == []
+    for field in ("location", "scope", "symptoms", "weather_usage"):
+        assert report[field] == request[field]
+
+
+def test_danger_follow_up_reports_new_observation_and_accumulated_concerns():
+    app = PreviewApp()
+    _, initial = app.handle("/diagnose", request_for("sparks"))
+    _, follow_up = ask(app, initial["case_token"], "Smoke from the inverter. Can I open it?")
+    report = follow_up["technician_report"]
+    assert report["symptoms"] == "Smoke from the inverter."
+    assert set(report["safety_concerns"]) == {"sparks", "burning_smell", "smoke"}
 
 
 @pytest.mark.parametrize("identifier", [

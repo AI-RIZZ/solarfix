@@ -63,7 +63,7 @@ Inspect `stop_reason` before reading `content` on every response, including inte
 2. **Prioritize danger.** Any match returns C and High immediately from code. Build a technician report from safe available facts and localized placeholders, and skip both inference and the energy check. The browser also runs the approved danger check locally so it can show C, High, and the fixed safety lines during a network outage or Lambda throttling. A later response cannot replace that state with A or B.
 3. **Diagnose.** Pass the masked report to the fixture adapter in the local milestone. The later model adapter can use the masked report and any eligible photo. Keep the original A and B meanings and route assessed but uncertain cases to C with reason `uncertain` and a clear statement of uncertainty. Only cite observations drawn from the submitted inputs. Once a case reaches C, preserve it on every subsequent turn.
 4. **Build the appropriate result.** For A or B, extract appliance rows and calculate energy in code. For C, build the report from request facts, validated model fields, and fixed labels. Include the fixed caretaker message. Set High for a danger match or validated safety risk and Normal for other C cases. Attach the fixed no-visit string on a completed A or B result.
-5. **Check and return.** Inspect every dynamic string in the response before rendering, including names of appliances, report fields, and tool-derived text. Run the repair and handling phrase lists across all three languages. On a match, discard the reply text and use the fixed safety lines. Preserve C and priority as structured fields. When C still requires a report, provide its required fields with approved labels, fixed safety text, and placeholders for suppressed content. Validate the final envelope and return one JSON response.
+5. **Check and return.** Inspect every dynamic string in the response before rendering, including names of appliances, report fields, and tool-derived text. Run the repair and handling phrase lists across all three languages. On a match, discard the reply text and use the fixed safety lines. Preserve C, priority, and the safe, redacted observations supplied in the report fields. Remove unsafe or identifying fragments from those fields and use placeholders for details that cannot be shown. Validate the final envelope and return one JSON response.
 
 The browser presents plain text and renders tables with DOM text nodes. The trusted translation catalogs supply safety text, outcome headings, statuses, field names, and guidance to contact the caretaker. The model can return safety concern codes for the application to render through those catalogs. It cannot supply safety lines or report markup. The same version of the reviewed catalogs and danger phrase lists is packaged with Lambda and the web app.
 
@@ -251,6 +251,7 @@ Use `DiagnoseRequest` for `POST /diagnose`, `ChatRequest` for `POST /chat`, and 
         "location": { "type": ["string", "null"], "maxLength": 160 },
         "symptoms": { "type": ["string", "null"], "maxLength": 2000 },
         "scope": { "anyOf": [{ "$ref": "#/$defs/Scope" }, { "type": "null" }] },
+        "scope_detail": { "type": ["string", "null"], "maxLength": 160 },
         "weather_usage": { "type": ["string", "null"], "maxLength": 2000 },
         "photo": {
           "type": "object",

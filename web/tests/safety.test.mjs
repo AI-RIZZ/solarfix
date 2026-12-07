@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { detectDanger, redactDisplay } from '../src/safety.ts';
-import { dangerResult } from '../src/results.ts';
+import { dangerResult, retainReportContext } from '../src/results.ts';
 
 const lexicon = JSON.parse(readFileSync(new URL('../content/safety.json', import.meta.url))).danger;
 
@@ -25,4 +25,25 @@ test('offline result is fixed C with high priority and no energy', () => {
 test('chat display masks common identifiers', () => {
   assert.equal(redactDisplay('900101-13-1234, +60 12-345 6789, 082-555123, test@example.test'),
     '[redacted], [redacted], [redacted], [redacted]');
+});
+
+test('a danger follow-up preserves safe context from the original technician report', () => {
+  const original = {
+    ...dangerResult('en', ['sparks'], 'other').technician_report,
+    location: 'Rumah Bada, Batang Ai',
+    scope_detail: 'The school and two houses',
+    weather_usage: 'Sunny with normal use.',
+    photo: { status: 'omitted', observations: null },
+  };
+  const followUp = dangerResult('en', ['sparks', 'smoke'], '');
+  followUp.technician_report.symptoms = 'Smoke from the inverter.';
+  const result = retainReportContext(followUp, original);
+  assert.equal(result.technician_report.location, original.location);
+  assert.equal(result.technician_report.scope, original.scope);
+  assert.equal(result.technician_report.scope_detail, original.scope_detail);
+  assert.equal(result.technician_report.weather_usage, original.weather_usage);
+  assert.deepEqual(result.technician_report.photo, original.photo);
+  assert.equal(result.technician_report.symptoms, 'Smoke from the inverter.');
+  assert.deepEqual(result.technician_report.safety_concerns, ['sparks', 'smoke']);
+  assert.equal(result.technician_report.priority, 'high');
 });

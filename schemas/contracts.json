@@ -145,6 +145,7 @@
         "location": { "type": ["string", "null"], "maxLength": 160 },
         "symptoms": { "type": ["string", "null"], "maxLength": 2000 },
         "scope": { "anyOf": [{ "$ref": "#/$defs/Scope" }, { "type": "null" }] },
+        "scope_detail": { "type": ["string", "null"], "maxLength": 160 },
         "weather_usage": { "type": ["string", "null"], "maxLength": 2000 },
         "photo": {
           "type": "object",
