@@ -25,7 +25,6 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-5' }}
       SOLARFIX_PRIMARY_MODEL: ${{ vars.SOLARFIX_PRIMARY_MODEL }}
       SOLARFIX_REFUSAL_MODEL: ${{ vars.SOLARFIX_REFUSAL_MODEL }}
-      SOLARFIX_PREVIEW_IPV4: ${{ vars.SOLARFIX_PREVIEW_IPV4 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,14 +57,13 @@ jobs:
           CDK_DEFAULT_ACCOUNT: '000000000000'
           SOLARFIX_PRIMARY_MODEL: global.anthropic.claude-haiku-5-5
           SOLARFIX_REFUSAL_MODEL: global.anthropic.claude-sonnet-5-5
-          SOLARFIX_PREVIEW_IPV4: '192.0.2.1'
         run: npm run cdk -- synth --no-lookups --quiet
       - name: Check deployment settings
         if: inputs.deploy
         env:
           AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
         run: |
-          for setting in AWS_ROLE_ARN SOLARFIX_PRIMARY_MODEL SOLARFIX_REFUSAL_MODEL SOLARFIX_PREVIEW_IPV4; do
+          for setting in AWS_ROLE_ARN SOLARFIX_PRIMARY_MODEL SOLARFIX_REFUSAL_MODEL; do
             if [[ -z "${!setting}" ]]; then
               echo "::error::Set the $setting repository variable."
               exit 1

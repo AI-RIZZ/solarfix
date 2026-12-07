@@ -1,4 +1,3 @@
-const { isIPv4 } = require('node:net');
 const path = require('node:path');
 const cdk = require('aws-cdk-lib');
 const apigateway = require('aws-cdk-lib/aws-apigateway');
@@ -14,16 +13,12 @@ const secrets = require('aws-cdk-lib/aws-secretsmanager');
 
 const primary = process.env.SOLARFIX_PRIMARY_MODEL;
 const refusal = process.env.SOLARFIX_REFUSAL_MODEL;
-const previewIp = process.env.SOLARFIX_PREVIEW_IPV4;
 const pairs = new Map([
   ['global.anthropic.claude-haiku-5-5', 'global.anthropic.claude-sonnet-5-5'],
   ['global.anthropic.claude-haiku-4-5-20251001-v1:0', 'global.anthropic.claude-sonnet-4-6'],
 ]);
 if (!pairs.has(primary) || pairs.get(primary) !== refusal) {
   throw new Error('Set SOLARFIX_PRIMARY_MODEL and SOLARFIX_REFUSAL_MODEL to a documented Claude profile pair.');
-}
-if (!isIPv4(previewIp ?? '')) {
-  throw new Error('Set SOLARFIX_PREVIEW_IPV4 to the public IPv4 address allowed to access the cloud preview.');
 }
 
 const app = new cdk.App();
@@ -99,13 +94,6 @@ const site = new s3.Bucket(stack, 'Site', {
   encryption: s3.BucketEncryption.S3_MANAGED,
   enforceSSL: true,
 });
-const previewAccess = new cloudfront.Function(stack, 'PreviewAccess', {
-  runtime: cloudfront.FunctionRuntime.JS_2_0,
-  code: cloudfront.FunctionCode.fromInline(`function handler(event) {
-    if (event.viewer.ip === ${JSON.stringify(previewIp)}) return event.request;
-    return {statusCode: 403, statusDescription: 'Forbidden', headers: {'cache-control': {value: 'no-store'}}};
-  }`),
-});
 const headers = new cloudfront.ResponseHeadersPolicy(stack, 'SecurityHeaders', {
   securityHeadersBehavior: {
     contentTypeOptions: { override: true },
@@ -119,7 +107,6 @@ const headers = new cloudfront.ResponseHeadersPolicy(stack, 'SecurityHeaders', {
 const commonBehavior = {
   viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
   responseHeadersPolicy: headers,
-  functionAssociations: [{ function: previewAccess, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
 };
 const apiBehavior = {
   ...commonBehavior,
@@ -138,7 +125,6 @@ const distribution = new cloudfront.Distribution(stack, 'Distribution', {
   defaultRootObject: 'index.html',
   defaultBehavior: { ...commonBehavior, origin: origins.S3BucketOrigin.withOriginAccessControl(site) },
   additionalBehaviors: { '/diagnose': apiBehavior, '/chat': apiBehavior },
-  enableIpv6: false,
 });
 new s3deploy.BucketDeployment(stack, 'WebAssets', {
   sources: [s3deploy.Source.asset(path.join(__dirname, '../web/dist'))],
