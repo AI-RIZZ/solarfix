@@ -1,8 +1,10 @@
-import { cp, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 
 await mkdir(new URL('./dist/', import.meta.url), { recursive: true });
 const catalog = JSON.parse(await readFile(new URL('./content/i18n/en.json', import.meta.url), 'utf8'));
-const pageCopy = { ...catalog, og_image: 'https://d2goi3b8ejbbxq.cloudfront.net/og-image.jpg' };
+const pageCopy = { ...catalog, og_image: 'https://d2goi3b8ejbbxq.cloudfront.net/og-image.jpg',
+  photo_analysis_enabled: String(process.env.SOLARFIX_PHOTO_ANALYSIS === 'true') };
 const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const htmlEscape = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const page = html.replace(/\{\{(\w+)\}\}/g, (_, key) => {
@@ -18,3 +20,16 @@ const districtNames = Object.fromEntries(
 );
 await writeFile(new URL('./dist/content/district-names.json', import.meta.url), JSON.stringify(districtNames));
 await cp(new URL('./public/', import.meta.url), new URL('./dist/', import.meta.url), { recursive: true });
+for (const file of ['appliance_defaults.json', 'system_defaults.json']) {
+  await copyFile(new URL(`../config/${file}`, import.meta.url), new URL(`./dist/content/${file}`, import.meta.url));
+}
+const scripts = (await readdir(new URL('./dist/', import.meta.url))).filter(file => file.endsWith('.js') && file !== 'sw.js').sort();
+const shell = ['index.html', 'styles.css', 'manifest.webmanifest', ...scripts,
+  'longhouse.webp', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
+  'content/demos.json', 'content/safety.json', 'content/district-names.json', 'content/appliance_defaults.json',
+  'content/system_defaults.json', ...['en', 'ms', 'iba'].map(lang => `content/i18n/${lang}.json`)];
+const worker = await readFile(new URL('./sw.js', import.meta.url), 'utf8');
+const version = createHash('sha256').update(worker).update(`${process.env.GITHUB_RUN_ID ?? ''}:${process.env.GITHUB_RUN_ATTEMPT ?? ''}`);
+for (const file of shell) version.update(await readFile(new URL(`./dist/${file}`, import.meta.url)));
+await writeFile(new URL('./dist/sw.js', import.meta.url), worker.replace('{{version}}', version.digest('hex').slice(0, 16))
+  .replace('{{shell}}', JSON.stringify(shell)));

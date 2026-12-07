@@ -9,6 +9,9 @@ type Forecast = {
   low_sun_days: number;
   tonight_limit_wh: number | null;
   sources: ('met' | 'solar')[];
+  weather_evidence?: string;
+  today_sun_hours?: number | null;
+  normal_sun_hours?: number;
 };
 type ForecastResponse = Forecast | { status: 'confirm'; districts: District[] }
   | { status: 'invalid_place' | 'no_match' | 'unavailable' };
@@ -25,6 +28,15 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
   let suppressed = false;
   let villageVersion = 0;
   let checkedVillage = '';
+  const snapshotKey = 'solarfix.forecast-summary';
+  let fetchedAt = 0;
+  try {
+    const saved = JSON.parse(localStorage.getItem(snapshotKey) ?? 'null') as { response: Forecast; at: number } | null;
+    if (!navigator.onLine && saved && Date.now() - saved.at <= 24 * 60 * 60 * 1000) {
+      response = saved.response;
+      fetchedAt = saved.at;
+    }
+  } catch { /* The live forecast is still available when storage is unavailable. */ }
 
   function render(): void {
     panel.hidden = !enabled || suppressed;
@@ -32,6 +44,7 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
     search.textContent = text(active ? 'forecast_searching' : 'forecast_search');
     results.replaceChildren();
     if (panel.hidden) return;
+    if (!navigator.onLine && fetchedAt && Date.now() - fetchedAt > 24 * 60 * 60 * 1000) response = null;
     if (active) results.append(element('p', 'table-caption', text('forecast_searching')));
     if (!response) return;
 
@@ -72,8 +85,15 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
           .replace('{wh}', new Intl.NumberFormat('en-MY').format(limit ?? 0));
         region.append(element('p', 'status-message', message));
       }
-      region.append(element('p', 'status-message', text(response.low_sun_days ? 'forecast_use_evening' : 'forecast_use_midday')),
-        element('p', 'table-caption', text('forecast_guide')));
+      if (response.low_sun_days) {
+        region.append(element('p', 'status-message', text('weather_rain_midday')));
+      } else if (navigator.onLine && response.today_sun_hours != null && response.normal_sun_hours != null && response.today_sun_hours >= response.normal_sun_hours) {
+        region.append(element('p', 'status-message', text('weather_good_sun')));
+      }
+      if (!navigator.onLine && fetchedAt) {
+        region.append(element('p', 'table-caption', text('weather_as_of').replace('{time}', new Date(fetchedAt).toLocaleString(document.documentElement.lang))));
+      }
+      region.append(element('p', 'table-caption', text('forecast_guide')));
       for (const source of response.sources) {
         const credit = element('a', '', text(`forecast_source_${source}`));
         credit.href = source === 'met' ? 'https://developer.data.gov.my/realtime-api/weather' : 'https://open-meteo.com/';
@@ -86,7 +106,7 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
   }
 
   async function lookup(payload: { place: string } | { district_id: string }): Promise<void> {
-    if (!enabled || suppressed) return;
+    if (!enabled || suppressed || !navigator.onLine) return;
     active?.abort();
     const controller = new AbortController();
     active = controller;
@@ -102,6 +122,10 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
       if (active !== controller) return;
       response = reply;
       if (reply.status === 'complete') {
+        fetchedAt = Date.now();
+        const { weather_evidence: _evidence, ...summary } = reply;
+        try { localStorage.setItem(snapshotKey, JSON.stringify({ response: summary, at: fetchedAt })); }
+        catch { /* The forecast still displays without a saved summary. */ }
         details.open = false;
         onAdvice({ tonightLimitWh: reply.tonight_limit_wh, lowSunDays: reply.low_sun_days });
       }
@@ -137,6 +161,9 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
 
   return {
     render,
+    evidence(): string | undefined {
+      return response?.status === 'complete' ? response.weather_evidence : undefined;
+    },
     async fromVillage(village: string): Promise<void> {
       const place = village.trim();
       if (!enabled || suppressed || !place || active || response || checkedVillage === place) return;

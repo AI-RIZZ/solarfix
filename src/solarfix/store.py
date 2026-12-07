@@ -24,6 +24,14 @@ class Case:
     expires_at: int
     turns: deque = field(default_factory=lambda: deque(maxlen=6))
     request_ids: deque = field(default_factory=lambda: deque(maxlen=64))
+    facts: dict = field(default_factory=dict)
+    questions: list[str] = field(default_factory=list)
+    rounds: int = 0
+    answers: dict = field(default_factory=dict)
+    weather: dict | None = None
+    observations: list[str] = field(default_factory=list)
+    components: list[str] = field(default_factory=list)
+    priority: str = 'normal'
 
 
 class CaseStore:
@@ -32,6 +40,7 @@ class CaseStore:
         self.lock = RLock()
         self._cases: dict[str, Case] = {}
         self._counts: dict[str, int] = {}
+        self._receipts: dict[str, tuple[int, int, dict | None]] = {}
         self._day = -1
         self._counter_key = secrets.token_bytes(32)
 
@@ -54,12 +63,29 @@ class CaseStore:
             self._counts[key] = count + 1
             return True
 
-    def create(self, case: Case) -> str:
+    def create(self, case: Case, token: str | None = None) -> str:
         with self.lock:
             self._discard_expired()
-            token = secrets.token_urlsafe(32)
-            self._cases[hashlib.sha256(token.encode()).hexdigest()] = case
+            token = token or secrets.token_urlsafe(32)
+            self._cases.setdefault(hashlib.sha256(token.encode()).hexdigest(), case)
             return token
+
+    def claim(self, key: str) -> tuple[str, dict | None]:
+        with self.lock:
+            now = self.now()
+            self._receipts = {key: item for key, item in self._receipts.items() if item[0] > now}
+            expiry, running, result = self._receipts.get(key, (0, 0, None))
+            if result is not None:
+                return ('replay', result) if expiry - DAY > now else ('expired', None)
+            if running > now:
+                return 'busy', None
+            self._receipts[key] = (now + 2 * DAY, now + 30, None)
+            return 'claimed', None
+
+    def finish(self, key: str, result: dict | None) -> None:
+        with self.lock:
+            expiry, _, _ = self._receipts[key]
+            self._receipts[key] = (expiry, 0, result)
 
     def get(self, token: str) -> Case | None:
         with self.lock:

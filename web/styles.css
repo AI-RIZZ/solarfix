@@ -171,6 +171,21 @@ button, select, .brand, .file-button { min-height: 44px; min-width: 44px; }
 .site-footer { padding-block: 19px 24px; color: var(--muted); font-size: .8125rem; line-height: 1.55; }
 .site-footer p { margin: 5px 0; }
 .site-footer a { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; color: var(--pine); text-underline-offset: .15em; }
+.app-notices:not(:has(> :not([hidden]))) { display: none; }
+.app-notices { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 14px 0; }
+.past-sun { margin-top: 14px; padding: 10px 12px; color: #173e50; background: #e8f3fa; border-radius: 8px; }
+.past-sun p { margin: 0 0 6px; }
+.past-sun-days { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 6px 0; }
+.past-sun-days li { border: 1px solid #b5cfdd; border-radius: 6px; padding: 3px 7px; }
+.past-sun-days li::before { content: ''; display: inline-block; width: 9px; height: 4px; margin-inline-end: 5px; border-radius: 2px; vertical-align: middle; background: #804c0e; }
+.past-sun-days .past-sun-low { background: #dcecf7; font-weight: 700; }
+.past-sun-days .past-sun-low::before { width: 4px; background: #29516b; }
+.clarification-form, .offline-energy-form { display: grid; gap: 10px; margin-block: 12px; }
+.clarification-form .assessment-controls { margin-top: 0; }
+.assessment-controls a { text-decoration: none; min-height: 44px; min-width: 44px; }
+.report-list dd { white-space: pre-wrap; }
+#caretaker-dialog { width: min(100% - 2rem, 29rem); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 20px; }
+#caretaker-dialog::backdrop { background: #162b2480; }
 
 @media (max-width: 820px) {
   .page-width { width: min(720px, calc(100% - 34px)); }

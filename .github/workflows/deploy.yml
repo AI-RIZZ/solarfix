@@ -7,6 +7,10 @@ on:
         description: Deploy the verified build to the AWS preview account
         type: boolean
         default: false
+      photo_analysis:
+        description: Enable live image analysis after AWS payload logging is verified off
+        type: boolean
+        default: false
 
 concurrency:
   group: solarfix-aws-preview
@@ -25,6 +29,7 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-5' }}
       SOLARFIX_PRIMARY_MODEL: ${{ vars.SOLARFIX_PRIMARY_MODEL }}
       SOLARFIX_REFUSAL_MODEL: ${{ vars.SOLARFIX_REFUSAL_MODEL }}
+      SOLARFIX_PHOTO_ANALYSIS: ${{ inputs.photo_analysis && 'true' || 'false' }}
       SAM_DEPLOY_BUCKET: ${{ vars.SAM_DEPLOY_BUCKET }}
       SAM_CLI_TELEMETRY: '0'
       STACK_NAME: SolarFixPreview
@@ -54,8 +59,8 @@ jobs:
           uv run --locked --project src python -m evals.run
           uv run --locked --project src python -m evals.run --suite red-team
           npm ci --prefix web --ignore-scripts
-          npm test --prefix web
           npm run build --prefix web
+          npm test --prefix web
           python infra/package_lambda.py
       - name: Validate SAM template
         run: sam validate --lint --template-file infra/template.yaml --region "$AWS_REGION"
@@ -86,7 +91,7 @@ jobs:
             --stack-name "$STACK_NAME" --region "$AWS_REGION" \
             --s3-bucket "$SAM_DEPLOY_BUCKET" --s3-prefix solarfix-preview \
             --capabilities CAPABILITY_NAMED_IAM \
-            --parameter-overrides "PrimaryModel=$SOLARFIX_PRIMARY_MODEL" "RefusalModel=$SOLARFIX_REFUSAL_MODEL" \
+            --parameter-overrides "PrimaryModel=$SOLARFIX_PRIMARY_MODEL" "RefusalModel=$SOLARFIX_REFUSAL_MODEL" "PhotoAnalysis=$SOLARFIX_PHOTO_ANALYSIS" \
             --no-confirm-changeset --no-fail-on-empty-changeset
       - name: Publish the website
         if: inputs.deploy
@@ -95,7 +100,9 @@ jobs:
           site_bucket=$(jq -er '.[] | select(.OutputKey == "SiteBucket") | .OutputValue' <<< "$outputs")
           distribution_id=$(jq -er '.[] | select(.OutputKey == "DistributionId") | .OutputValue' <<< "$outputs")
           preview_url=$(jq -er '.[] | select(.OutputKey == "PreviewUrl") | .OutputValue' <<< "$outputs")
-          aws s3 sync web/dist/ "s3://$site_bucket/" --cache-control no-cache --only-show-errors
+          aws s3 sync web/dist/ "s3://$site_bucket/" --exclude index.html --exclude sw.js --cache-control no-cache --only-show-errors
+          aws s3 cp web/dist/index.html "s3://$site_bucket/index.html" --content-type text/html --cache-control no-cache --only-show-errors
+          aws s3 cp web/dist/sw.js "s3://$site_bucket/sw.js" --content-type application/javascript --cache-control no-cache --only-show-errors
           invalidation_id=$(aws cloudfront create-invalidation --distribution-id "$distribution_id" \
             --paths '/*' --query 'Invalidation.Id' --output text)
           aws cloudfront wait invalidation-completed --distribution-id "$distribution_id" --id "$invalidation_id"

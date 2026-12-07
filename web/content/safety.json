@@ -5,7 +5,8 @@
     "smoke": ["smoke", "smoking", "asap", "berasap", "keluar asap", "nyadi asap"],
     "fire": ["fire", "on fire", "flames", "catching fire", "terbakar", "kebakaran", "api", "api nyala", "nyala api"],
     "hot_battery_box": ["hot battery box", "battery box is hot", "battery box is very hot", "battery box feels hot", "battery box feels very hot", "battery is overheating", "kotak bateri panas", "kotak bateri sangat panas", "bateri terlalu panas", "peti bateri angat", "bateri angat"],
-    "water_in_box": ["water in the box", "water inside the box", "water in the battery box", "water inside the battery box", "battery box flooded", "air dalam kotak", "air masuk kotak bateri", "kotak bateri dimasuki air", "ai dalam peti bateri", "ai tama ba peti bateri"]
+    "water_in_box": ["water in the box", "water inside the box", "water in the battery box", "water inside the battery box", "battery box flooded", "flooded battery room", "battery room flooded", "air dalam kotak", "air masuk kotak bateri", "kotak bateri dimasuki air", "ai dalam peti bateri", "ai tama ba peti bateri"],
+    "other_risk": ["storm damaged the solar equipment", "storm damage to the solar system", "solar equipment is flooded", "peralatan solar tenggelam", "sistem solar rosak akibat ribut"]
   },
   "handling": [
     "open", "opening", "touch", "touching", "unplug", "unplugging", "switch off", "turn off", "turn it off", "switch it off", "shut off", "rewire", "rewiring", "repair", "repairing", "fix", "fixing", "disconnect", "disconnecting", "remove the cover", "unscrew", "bypass", "reset the inverter", "flip the breaker",

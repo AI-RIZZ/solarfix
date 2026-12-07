@@ -1,4 +1,5 @@
 import base64
+import secrets
 import binascii
 from decimal import DecimalException
 from io import BytesIO
@@ -11,7 +12,7 @@ from solarfix.energy import DEFAULTS, appliance_name, calculate_energy, merge_ap
 from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, match_demo
 from solarfix.safety import (
     concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact,
-    safe_report_text, scrub_output, unsafe_output_text,
+    redact_verbatim, safe_report_text, scrub_output, unsafe_output_text,
 )
 from solarfix.store import DAY, Case, CaseConflict, CaseStore
 
@@ -71,25 +72,43 @@ def valid_photo(photo: dict) -> bool:
 
 
 class PreviewApp:
-    def __init__(self, provider=None, store=None, *, live=False):
+    def __init__(self, provider=None, store=None, *, live=False, evidence_key=None, photo_analysis=False):
         self.provider = provider if provider is not None else FixtureProvider()
         self.store = store if store is not None else CaseStore()
         self.live = live
+        self.evidence_key = evidence_key or secrets.token_bytes(32)
+        self.photo_analysis = photo_analysis
 
     def handle(self, path: str, data) -> tuple[int, dict]:
         payload = data if isinstance(data, dict) else {}
         language = payload.get("language")
         if language not in LANGUAGES:
             language = "en"
-        contract = {"/diagnose": "DiagnoseRequest", "/chat": "ChatRequest"}.get(path)
+        advanced = payload.get('assessment_version') == 2 or 'answers' in payload or path == '/photo-check'
+        contract = {"/diagnose": "DiagnoseRequest", "/chat": "ChatRequest", '/photo-check': 'PhotoCheckRequest'}.get(path)
         if contract is None:
             return 404, envelope(language, "invalid_request", "invalid_request")
 
         fields = REPORT_TEXT if path == "/diagnose" else ("message",)
         masked = {key: redact(payload[key]) for key in fields if isinstance(payload.get(key), str)}
+        if path == '/chat' and isinstance(payload.get('answers'), list):
+            masked['message'] = ' '.join(redact(answer['text']) for answer in payload['answers']
+                                         if isinstance(answer, dict) and isinstance(answer.get('text'), str))[:1600]
         danger = concerns_in(*masked.values())
-        if danger:
-            result = self._danger(path, payload, masked, language, danger)
+        if danger and path != '/photo-check':
+            if advanced and path == '/diagnose':
+                from solarfix.assessment import AssessmentPipeline, resident_facts
+
+                pipeline = AssessmentPipeline(self)
+                try:
+                    result = pipeline.tracked(path, payload, language, lambda token: self._danger(
+                        path, payload, resident_facts(payload), language, danger, token))
+                    if result['status'] != 'safety':
+                        result = self._danger(path, payload, resident_facts(payload), language, danger, store_case=False)
+                except Unavailable:
+                    result = self._danger(path, payload, resident_facts(payload), language, danger, store_case=False)
+            else:
+                result = self._danger(path, payload, masked, language, danger)
         else:
             try:
                 validate(contract, data)
@@ -98,15 +117,30 @@ class PreviewApp:
             if any(contains_personal_marker(text) for text in masked.values()):
                 return 400, envelope(language, "privacy_review", "remove_identifying_details")
             masked = {key: text[:TEXT_LIMITS[key]] for key, text in masked.items()}
-            if path == "/diagnose":
+            if advanced:
+                from solarfix.assessment import AssessmentPipeline
+
+                pipeline = AssessmentPipeline(self)
+                if path == '/photo-check':
+                    result = pipeline.tracked(path, payload, language, lambda _token: pipeline.photo_check(payload, language))
+                    if 'observations' in result:
+                        return 200, result
+                elif path == '/diagnose':
+                    result = pipeline.tracked(path, payload, language, lambda token: pipeline.diagnose(payload, language, token))
+                elif 'answers' in payload:
+                    result = pipeline.tracked(path, payload, language, lambda _token: pipeline.answer(payload, language))
+                else:
+                    result = pipeline.tracked(path, payload, language, lambda _token: self._chat(payload, masked['message'], language))
+            elif path == "/diagnose":
                 result = self._diagnose(payload, masked, language)
             else:
                 result = self._chat(payload, masked["message"], language)
-        result = self._finalize(result)
+        result = self._finalize(result, preserve_report=advanced)
         return STATUSES.get(result["status"], 200), result
 
-    def _danger(self, path: str, payload: dict, masked: dict, language: str, concerns: list[str]) -> dict:
-        facts = {key: text[:TEXT_LIMITS[key]] for key, text in masked.items()}
+    def _danger(self, path: str, payload: dict, masked: dict, language: str, concerns: list[str],
+                token=None, store_case=True) -> dict:
+        facts = {key: text[:TEXT_LIMITS[key]] for key, text in masked.items() if key in TEXT_LIMITS}
         if path == "/chat":
             facts["symptoms"] = facts.get("message", "")
         if payload.get("scope") in ("single_house", "whole_longhouse", "unknown", "other"):
@@ -116,10 +150,13 @@ class PreviewApp:
         result["technician_report"] = report_fields(
             facts, concerns, priority="high", photo="omitted" if payload.get("photo") else "none",
         )
+        if not store_case:
+            return result
         try:
             if path == "/diagnose":
-                case = Case("danger", "C", "danger_match", concerns, [], self.store.now() + DAY)
-                result["case_token"] = self.store.create(case)
+                case = Case("danger", "C", "danger_match", concerns, [], self.store.now() + DAY,
+                            facts=facts if payload.get('assessment_version') == 2 else {}, priority='high')
+                result["case_token"] = self.store.create(case, token) if token else self.store.create(case)
                 result["expires_at"] = case.expires_at
             else:
                 token = payload.get("case_token")
@@ -249,6 +286,8 @@ class PreviewApp:
                 return envelope(language, "expired", "case_expired")
             if request_id in case.request_ids:
                 return envelope(language, "conflict", "retry_question")
+            if case.outcome == 'pending':
+                return envelope(language, 'conflict', 'retry_question')
             result = envelope(language)
             result["case_token"], result["expires_at"] = token, case.expires_at
             if case.outcome == "C" and topic == "energy":
@@ -265,6 +304,10 @@ class PreviewApp:
                         result["message_keys"].append("energy_unavailable")
                     else:
                         result["chat_reply"] = answer["reply"]
+                        if case.facts:
+                            from solarfix.assessment import friendly_copy
+
+                            result['chat_reply'] = friendly_copy(answer['reply'], CATALOGS[language]['chat_friendly_fallback'])
                         if energy_appliances is not None and not unsafe_output_text(answer["reply"]):
                             result["energy_check"] = calculate_energy(energy_appliances)
                             case.appliances = [
@@ -281,7 +324,14 @@ class PreviewApp:
             case.turns.append({"topic": topic, "outcome": case.outcome})
             result["diagnosis"] = {"outcome": case.outcome, "reason": case.reason, "explanation": None}
             if case.outcome == "C":
-                result["technician_report"] = report_fields({}, case.concerns, priority="high" if case.concerns else "normal")
+                if case.facts:
+                    from solarfix.assessment import AssessmentPipeline
+
+                    result['technician_report'] = AssessmentPipeline.report(case)
+                else:
+                    result["technician_report"] = report_fields({}, case.concerns, priority="high" if case.concerns else "normal")
+            if case.facts:
+                result['priority'] = case.priority
             return result
 
     def _chat_reply(self, case: Case, language: str, topic: str, message: str) -> tuple[dict, list[dict] | None]:
@@ -359,19 +409,27 @@ class PreviewApp:
         if case.reason != "danger_match":
             case.reason = reason
         case.concerns = list(dict.fromkeys(case.concerns + concerns))
+        if case.concerns:
+            case.priority = 'high'
         case.appliances = []
 
     @staticmethod
-    def _finalize(result: dict) -> dict:
+    def _finalize(result: dict, preserve_report=False) -> dict:
         fields = ("diagnosis", "energy_check", "technician_report", "chat_reply")
         for key in fields:
-            result[key] = scrub_output(result[key])
+            original = result[key]
+            result[key] = scrub_output(original)
+            if key == 'technician_report' and original and preserve_report:
+                for name in REPORT_TEXT:
+                    if isinstance(original.get(name), str):
+                        result[key][name] = redact_verbatim(original[name])
         if any(unsafe_output_text(text) for key in fields for text in dynamic_strings(result[key])):
             result["status"] = "safety"
             result["message_keys"] = ["safety_keep_away", "call_caretaker"]
             result["chat_reply"], result["energy_check"], result["no_visit"] = None, None, False
             if result["diagnosis"]:
                 result["diagnosis"]["explanation"] = None
+                result['diagnosis'].pop('technician_check', None)
             if result["technician_report"]:
                 old_report = result["technician_report"]
                 facts = {key: safe_report_text(old_report.get(key)) for key in REPORT_TEXT}
@@ -384,5 +442,7 @@ class PreviewApp:
                 result["technician_report"] = report_fields(
                     facts, concerns, priority=old_report["priority"], photo=old_report["photo"]["status"],
                 )
+        if result['status'] == 'safety':
+            result.pop('past_sun', None)
         result["message_keys"] = list(dict.fromkeys(result["message_keys"]))
         return validate("Response", result)

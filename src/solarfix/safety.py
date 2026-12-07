@@ -32,6 +32,16 @@ def redact(text: str) -> str:
     return text.strip()
 
 
+def redact_verbatim(text: str) -> str:
+    original = text.strip()
+    for pattern in (MYKAD, EMAIL, PHONE):
+        original = pattern.sub('[redacted]', original)
+    normalized = redact(text)
+    if normalized.count('[redacted]') > original.count('[redacted]'):
+        return normalized
+    return original
+
+
 def contains_personal_marker(text: str) -> bool:
     normalized = phrase_text(text)
     return any(phrase_text(marker) in normalized for marker in PERSONAL_MARKERS)

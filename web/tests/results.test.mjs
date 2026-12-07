@@ -111,13 +111,37 @@ test('caretaker share text uses localized facts and excludes case tokens and pho
   assert.match(report, /Rumah Bada/);
   assert.match(report, /Dua rumah/);
   assert.match(report, /Percikan api/);
-  assert.match(report, /C · Juruteknik diperlukan/);
+  assert.match(report, /Keputusan: Juruteknik diperlukan/);
+  assert.doesNotMatch(report, /\bC ·/);
   assert.ok(report.includes(strings.call_caretaker));
   assert.ok(report.includes(strings.high));
   assert.match(report, /7 Dis 2026, 19:30/);
   assert.doesNotMatch(report, /private-case-token|private-photo-note|Foto/);
   const rainy = { ...emptyResult('en', 'complete'), no_visit: true, diagnosis: { outcome: 'B', reason: 'low_sun', explanation: null } };
   const shared = formatCaretakerReport(rainy, { symptoms: 'Lampu padam' }, '7 Dis 2026, 19:30', text);
-  assert.ok(shared.includes('B · Tiada kerosakan ditemui'));
-  assert.ok(shared.includes(strings.no_visit));
+  assert.ok(shared.includes(strings.low_sun));
+  assert.ok(shared.includes(strings.none_reported));
+});
+
+test('past-sun text does not alter the technician report and is hidden on safety responses', () => {
+  globalThis.document = { createElement: () => new Element() };
+  const strings = JSON.parse(readFileSync(new URL('../content/i18n/en.json', import.meta.url), 'utf8'));
+  const text = key => strings[key] ?? key;
+  const result = dangerResult('en', [], 'whole_longhouse');
+  result.status = 'complete';
+  result.diagnosis.reason = 'fault_evidence';
+  result.diagnosis.explanation = 'The batteries may be wearing out.';
+  result.technician_report.symptoms = 'Lights  only LAST three hours.\nSunny week.';
+  const history = { source: 'Open-Meteo', area_label: 'Lubok Antu', normal_sun_hours: 4.5, low_days: 2,
+    days: [{ date: '2026-12-05', sun_hours: 1.1 }, { date: '2026-12-06', sun_hours: 0.9 }, { date: '2026-12-07', sun_hours: 4.7 }] };
+  const before = new Element(), after = new Element(), safety = new Element();
+  renderResult(before, result, 'en', text);
+  renderResult(after, { ...result, past_sun: history }, 'en', text);
+  renderResult(safety, { ...result, status: 'safety', past_sun: history }, 'en', text);
+  const technician = parent => parent.children.find(child => child.children[0]?.textContent === 'Technician Report');
+  assert.deepEqual(technician(after), technician(before));
+  assert.match(contents(after), /What's most likely happening/);
+  assert.match(contents(after), /According to Open-Meteo.*1\.1 · 0\.9 · 4\.7/);
+  assert.doesNotMatch(contents(safety), /According to Open-Meteo/);
+  assert.match(contents(technician(after)), /None reported/);
 });

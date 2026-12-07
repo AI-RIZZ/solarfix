@@ -10,6 +10,7 @@ from jsonschema.exceptions import ValidationError
 from solarfix.app import Unavailable
 from solarfix.contracts import decode_json, read_json, validate
 from solarfix.safety import contains_personal_marker, phrase_text, redact
+from solarfix.weather_evidence import past_sun, sign_weather
 
 DISTRICTS = read_json("config/districts.json")
 SYSTEM = read_json("config/system_defaults.json")
@@ -72,7 +73,7 @@ def _met_forecast(fetch, district_id: str) -> dict:
 def _solar_forecast(fetch, coordinates: list) -> dict:
     query = urlencode({
         "latitude": coordinates[0], "longitude": coordinates[1],
-        "daily": "shortwave_radiation_sum", "timezone": "Asia/Kuching", "forecast_days": 4,
+        "daily": "shortwave_radiation_sum", "timezone": "Asia/Kuching", "forecast_days": 4, "past_days": 3,
     })
     response = fetch(f"https://api.open-meteo.com/v1/forecast?{query}")
     daily = response.get("daily") if isinstance(response, dict) else None
@@ -120,9 +121,10 @@ def summarize_forecast(dates: list[str], met: dict, solar: dict) -> dict:
 
 
 class ForecastService:
-    def __init__(self, fetch=_read_forecast, clock=lambda: datetime.now(SARAWAK_TIME)):
+    def __init__(self, fetch=_read_forecast, clock=lambda: datetime.now(SARAWAK_TIME), evidence_key=None):
         self.fetch = fetch
         self.clock = clock
+        self.evidence_key = evidence_key
         self.cache: dict[tuple[str, str], tuple[datetime, dict]] = {}
 
     def handle(self, payload, resolve_districts) -> tuple[int, dict]:
@@ -171,10 +173,20 @@ class ForecastService:
         solar = self._cached(district_id, "solar", now, lambda: _solar_forecast(self.fetch, coordinates)) if coordinates else {}
         if not any(date in met or date in solar for date in dates):
             return 200, {"status": "unavailable"}
-        return 200, {
+        result = {
             "status": "complete", "district": district["name"], **summarize_forecast(dates, met, solar),
             "sources": [name for name, feed in (("met", met), ("solar", solar)) if any(date in feed for date in dates)],
         }
+        history = past_sun(now, district['name'], solar)
+        if self.evidence_key:
+            result['past_sun'] = history
+            today = solar.get(now.date().isoformat())
+            result['today_sun_hours'] = today
+            result['normal_sun_hours'] = SYSTEM['normal_sun_hours']
+            if history:
+                expiry, _ = self.cache[(district_id, 'solar')]
+                result['weather_evidence'] = sign_weather(history, expiry.timestamp(), self.evidence_key)
+        return 200, result
 
     def _cached(self, district_id: str, source: str, now: datetime, read) -> dict:
         key = (district_id, source)

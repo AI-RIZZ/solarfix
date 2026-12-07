@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from botocore.exceptions import BotoCoreError, ClientError
 
 from solarfix.app import Unavailable
+from solarfix.contracts import decode_json, encode_json
 from solarfix.store import DAY, Case, CaseConflict
 
 
@@ -38,10 +39,53 @@ class DynamoCaseStore:
             raise Unavailable from None
         return True
 
-    def create(self, case: Case) -> str:
-        token = secrets.token_urlsafe(32)
-        self._put(_case_key(token), case, version=0, condition="attribute_not_exists(pk)")
+    def create(self, case: Case, token: str | None = None) -> str:
+        if token is None:
+            token = secrets.token_urlsafe(32)
+            self._put(_case_key(token), case, version=0, condition='attribute_not_exists(pk)')
+            return token
+        try:
+            self._put(_case_key(token), case, version=0, condition="attribute_not_exists(pk) OR expires_at <= :now",
+                      values={":now": self.now()})
+        except CaseConflict:
+            pass
         return token
+
+    def claim(self, key: str) -> tuple[str, dict | None]:
+        now = self.now()
+        try:
+            self.table.put_item(
+                Item={'pk': key, 'expires_at': now + 2 * DAY, 'claimed_until': now + 30},
+                ConditionExpression=('attribute_not_exists(pk) OR expires_at <= :now OR '
+                                     '(attribute_not_exists(result_json) AND claimed_until <= :now)'),
+                ExpressionAttributeValues={':now': now},
+            )
+            return 'claimed', None
+        except ClientError as exc:
+            if exc.response['Error']['Code'] != 'ConditionalCheckFailedException':
+                raise Unavailable from None
+        except BotoCoreError:
+            raise Unavailable from None
+        try:
+            receipt = self.table.get_item(Key={'pk': key}, ConsistentRead=True).get('Item', {})
+        except (BotoCoreError, ClientError):
+            raise Unavailable from None
+        if 'result_json' not in receipt:
+            return 'busy', None
+        if receipt['expires_at'] - DAY <= now:
+            return 'expired', None
+        return 'replay', decode_json(receipt['result_json'])
+
+    def finish(self, key: str, result: dict | None) -> None:
+        try:
+            update = {'UpdateExpression': 'SET claimed_until = :finished',
+                      'ExpressionAttributeValues': {':finished': 0}}
+            if result is not None:
+                update['UpdateExpression'] += ', result_json = :result'
+                update['ExpressionAttributeValues'][':result'] = encode_json(result).decode('utf-8')
+            self.table.update_item(Key={'pk': key}, **update)
+        except (BotoCoreError, ClientError):
+            raise Unavailable from None
 
     @contextmanager
     def edit(self, token: str):
@@ -58,6 +102,9 @@ class DynamoCaseStore:
             concerns=item["concerns"].copy(), appliances=item["appliances"].copy(),
             expires_at=int(item["expires_at"]), turns=deque(item["turns"], maxlen=6),
             request_ids=deque(item["request_ids"], maxlen=64),
+            facts=item.get('facts', {}), questions=item.get('questions', []), rounds=int(item.get('rounds', 0)),
+            answers=item.get('answers', {}), weather=item.get('weather'), observations=item.get('observations', []),
+            components=item.get('components', []), priority=item.get('priority', 'normal'),
         )
         yield case
         version = item["version"]
@@ -70,7 +117,7 @@ class DynamoCaseStore:
 
     def _put(self, key, case, version, condition, values=None):
         options = {"ExpressionAttributeValues": values} if values is not None else {}
-        if values is not None:
+        if "#version" in condition:
             options["ExpressionAttributeNames"] = {"#version": "version"}
         try:
             self.table.put_item(Item=_item(key, case, version), ConditionExpression=condition, **options)
@@ -92,4 +139,6 @@ def _item(key, case, version):
         "scenario": case.scenario, "outcome": case.outcome, "reason": case.reason,
         "concerns": case.concerns, "appliances": case.appliances,
         "turns": list(case.turns), "request_ids": list(case.request_ids),
+        'facts': case.facts, 'questions': case.questions, 'rounds': case.rounds, 'answers': case.answers,
+        'weather': case.weather, 'observations': case.observations, 'components': case.components, 'priority': case.priority,
     }

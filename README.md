@@ -59,3 +59,7 @@ The [static banner](web/public/longhouse.webp) was generated with the built-in i
 ## Interface credits
 
 SolarFix bundles [Lucide icons](https://lucide.dev/) under the ISC License. The icons derived from Feather are covered by the MIT License. The [bundled licence notice](web/public/lucide-license.txt) includes both copyright and permission notices.
+
+Weather lookups use public district reference points. Forty points are derived from the interior of the 2020 Malaysia ADM2 polygons from [geoBoundaries and City Population](https://www.geoboundaries.org/api/current/gbOpen/MYS/ADM2/) (CC BY 3.0). The five districts added since then use their namesake settlements in the [GeoNames Malaysia gazetteer](https://download.geonames.org/export/dump/) (CC BY 4.0). The points represent districts, and the Open-Meteo radiation values are area estimates.
+
+Live photo analysis defaults to off in the deployment workflow. Enable the `photo_analysis` input only after confirming that Bedrock invocation logging and API Gateway payload tracing are disabled in the deployment account. Offline reports are saved without photos or the village field and sent when SolarFix is open with a connection.

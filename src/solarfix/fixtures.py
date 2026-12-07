@@ -54,7 +54,24 @@ def chat_topic(question: str) -> str:
 
 class FixtureProvider:
     def reply(self, step: str, *, scenario: str, language: str, attempt: int,
-              topic: str = "other", history=(), tool_results=(), appliances=()) -> Reply:
+              topic: str = "other", history=(), tool_results=(), appliances=(), **context) -> Reply:
+        if step == 'photo_check':
+            return Reply('end_turn', {'observations': ['unrelated_photo'], 'components': []})
+        if step == 'assessment':
+            fixture = deepcopy(_fixture_replies()[scenario])
+            diagnosis = fixture['diagnosis']
+            if diagnosis['reason'] == 'allowance_used_up':
+                diagnosis['outcome'] = 'B'
+            reason = diagnosis['reason']
+            strings = CATALOGS[language]
+            questions = context.get('allowed_questions', [])[:2] if scenario == 'unclear' else []
+            return Reply('end_turn', {
+                'outcome': diagnosis['outcome'], 'reason': reason, 'explanation': strings[f'explain_{reason}'],
+                'technician_check': None, 'concerns': diagnosis['concerns'], 'questions': questions,
+                'observations': [], 'components': [], 'parts_or_tools': [],
+                'appliances': fixture.get('energy', {}).get('appliances', []),
+                'unrelated_photo': bool(context.get('image')), 'visible_damage': False,
+            })
         if step != "chat":
             content = deepcopy(_fixture_replies()[scenario][step])
             if step == "diagnosis":

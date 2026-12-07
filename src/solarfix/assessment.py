@@ -1,0 +1,288 @@
+import base64
+import hashlib
+import hmac
+import re
+from io import BytesIO
+
+from jsonschema.exceptions import ValidationError
+from PIL import Image, ImageOps
+
+from solarfix.app import REPORT_TEXT, Refused, Unavailable, envelope, report_fields
+from solarfix.contracts import MAX_PHOTO_BYTES, validate
+from solarfix.energy import appliance_name, calculate_energy, DEFAULTS, reported_appliances
+from solarfix.fixtures import CATALOGS, match_demo
+from solarfix.safety import concerns_in, contains_personal_marker, phrase_text, redact, redact_verbatim, safe_report_text, scrub_output, unsafe_output_text
+from solarfix.store import DAY, Case, CaseConflict
+from solarfix.weather_evidence import read_weather, weather_line
+
+REASONS = {'A': ('working_normally',), 'B': ('low_sun', 'allowance_used_up'), 'C': ('fault_evidence', 'uncertain')}
+BANNED = re.compile(r'\b(outcomes?|classifications?|definitive|depleted|insufficient evidence|consistent with|low_sun|allowance_used_up|fault_evidence)\b', re.I)
+OUTAGE = re.compile(r'\b(no (?:electricity|power)|no lights at all|power (?:is )?out|blackout|tiada (?:bekalan|elektrik)|tiada karan|karan padam)\b')
+NIGHT = re.compile(r'\b(nightly|every night|after dark|at night|sunset|\d+\s*p\s?m|tiap malam|setiap malam|waktu malam|malam malam)\b')
+CUTOFF = re.compile(r'\b(cut(?:s|ting)? off|run(?:s|ning)? out|last(?:s|ing)? only|only last(?:s)?|go(?:es|ing)? off|lights off|stop(?:s|ping)?|outage|padam|terputus|putus)\b')
+TIMING = re.compile(r'\b(\d+|night|sunset|dark|morning|malam|petang|pagi)\b')
+WEATHER = re.compile(r'\b(sunny|sun|rain|rainy|cloud|cloudy|rainfall|cerah|hujan|mendung|ujan)\b')
+DAMAGE = re.compile(r'\b(flood|flooded|banjir|bah|storm damage|damaged by (?:a )?storm|ribut.*rosak|rosak.*ribut)\b')
+APPLIANCE = re.compile(r'\b(fridge|freezer|cook(?:er|ing)|kettle|tv|fan|washing|appliances?|peti sejuk|cerek|kipas|periuk)\b')
+SUNNY = re.compile(r'\b(sunny|cerah|minggu terang)\b')
+NORMAL_USE = re.compile(r'\b(normal use|usual use|penggunaan biasa|pengena karan baka biasa)\b')
+QUESTION_OPTIONS = {'scope': ('scope_single_house', 'scope_whole_longhouse', 'scope_unknown'),
+                    'weather': ('question_sunny', 'question_cloudy', 'scope_unknown')}
+
+
+def priority_for(facts, concerns):
+    symptoms = phrase_text(facts.get('symptoms', ''))
+    damage = DAMAGE.search(symptoms) or DAMAGE.search(phrase_text(facts.get('weather_usage', '')))
+    widespread = facts.get('scope') == 'whole_longhouse' and (
+        OUTAGE.search(symptoms) or (NIGHT.search(symptoms) and CUTOFF.search(symptoms))
+    )
+    return 'high' if concerns or damage or widespread else 'normal'
+
+
+def resident_facts(body):
+    facts = {key: safe_report_text(redact_verbatim(body[key])) or '' for key in REPORT_TEXT if isinstance(body.get(key), str)}
+    facts['scope'] = body.get('scope') if body.get('scope') in ('single_house', 'whole_longhouse', 'unknown', 'other') else None
+    return facts
+
+
+def jpeg_bytes(photo):
+    try:
+        raw = base64.b64decode(photo['data'], validate=True)
+        if not raw.startswith(b'\xff\xd8') or len(raw) > MAX_PHOTO_BYTES:
+            return None
+        with Image.open(BytesIO(raw)) as image:
+            if image.format != 'JPEG' or min(image.size) < 1 or max(image.size) > 1280:
+                return None
+            plain = ImageOps.exif_transpose(image).convert('RGB')
+            output = BytesIO()
+            plain.save(output, format='JPEG', quality=80)
+            return output.getvalue()
+    except (ValueError, OSError, Image.DecompressionBombError):
+        return None
+
+
+def friendly_copy(text, alternative, word_limit=59):
+    if (not text or BANNED.search(text) or unsafe_output_text(text) or len(text.split()) > word_limit
+            or any(len(part.split()) >= 20 for part in re.split(r'(?<=[.!?])\s+', text))):
+        return alternative
+    return text
+
+
+class AssessmentPipeline:
+    def __init__(self, app):
+        self.app = app
+        self.store = app.store
+
+    def tracked(self, path, payload, language, action):
+        identity = payload.get('device_nonce') if path == '/diagnose' else payload.get('case_token')
+        request_id = payload.get('request_id')
+        if not isinstance(identity, str) or not isinstance(request_id, str):
+            return action(None)
+        operation_id = 'first-photo-check' if path == '/photo-check' else request_id
+        digest = hmac.new(self.app.evidence_key, f'solarfix-request:{path}:{identity}:{operation_id}'.encode(), hashlib.sha256).digest()
+        key = 'request#' + digest.hex()
+        token = base64.urlsafe_b64encode(digest).decode().rstrip('=') if path == '/diagnose' else None
+        state, previous = self.store.claim(key)
+        if state == 'replay':
+            return previous
+        if state == 'busy':
+            return envelope(language, 'conflict', 'retry_question')
+        if state == 'expired':
+            return envelope(language, 'expired', 'case_expired')
+        result = None
+        try:
+            result = action(token)
+            if 'status' in result:
+                result = self.app._finalize(result, preserve_report=True)
+            return result
+        finally:
+            self.store.finish(key, result if result and result.get('status') != 'unavailable' else None)
+
+    def diagnose(self, payload, language, token):
+        facts = resident_facts(payload)
+        required = ['scope', 'symptoms', 'weather_usage']
+        if not payload.get('offline_replay'):
+            required.insert(0, 'location')
+        if facts['scope'] == 'other':
+            required.append('scope_detail')
+        missing = [key for key in required if not facts.get(key)]
+        if missing:
+            return {**envelope(language, 'needs_input'), 'missing_fields': missing}
+        if not self.store.allow_diagnosis(payload['device_nonce']):
+            return envelope(language, 'rate_limited', 'diagnosis_limit')
+        image = jpeg_bytes(payload['photo']) if self.app.photo_analysis and payload.get('photo') else None
+        if self.app.photo_analysis and payload.get('photo') and image is None:
+            return envelope(language, 'invalid_request', 'invalid_request')
+        case = Case('live' if self.app.live else match_demo(facts) or 'unclear', 'pending', 'uncertain', [], [],
+                    self.store.now() + DAY, facts=facts,
+                    weather=read_weather(payload.get('weather_evidence'), self.app.evidence_key, self.store.now()))
+        reply = self.assess(case, language, bool(payload.get('slow_network')), image)
+        if reply['status'] in ('complete', 'safety', 'needs_info'):
+            reply['case_token'] = self.store.create(case, token)
+            reply['expires_at'] = case.expires_at
+        if payload.get('photo') and not self.app.photo_analysis:
+            reply['message_keys'].append('photo_review')
+        return reply
+
+    def questions_for(self, case):
+        facts = case.facts
+        keys = []
+        if facts['scope'] == 'unknown':
+            keys.append('scope')
+        if not TIMING.search(phrase_text(facts['symptoms'])):
+            keys.append('timing')
+        if not WEATHER.search(phrase_text(facts['weather_usage'])):
+            keys.append('weather')
+        if not APPLIANCE.search(phrase_text(facts['weather_usage'])):
+            keys.append('appliances')
+        return [key for key in keys if key not in case.answers]
+
+    def assess(self, case, language, slow, image=None):
+        result = envelope(language)
+        strings = CATALOGS[language]
+        symptoms = phrase_text(case.facts['symptoms'])
+        usage = phrase_text(case.facts['weather_usage'])
+        sunny_reported = bool(SUNNY.search(symptoms + usage))
+        normal_sun = case.weather and all(day['sun_hours'] >= case.weather['normal_sun_hours'] for day in case.weather['days'])
+        weather_conflict = bool(case.weather and case.weather['low_days'] >= 2 and sunny_reported)
+        early_cutoff = bool(NIGHT.search(symptoms) and CUTOFF.search(symptoms)) or ' lasts only ' in symptoms
+        likely_fault = early_cutoff and not weather_conflict and (normal_sun or (sunny_reported and NORMAL_USE.search(usage)))
+        allowed = [] if slow or likely_fault or case.rounds >= 2 or case.outcome == 'C' else self.questions_for(case)
+        context = {'facts': {key: redact(value) if isinstance(value, str) else value for key, value in case.facts.items()},
+                   'answers': case.answers, 'allowed_questions': allowed, 'previous_result': case.outcome,
+                   'photo_observations': case.observations}
+        if case.weather:
+            context['estimated_sun'] = weather_line(case.weather)
+        if image is not None:
+            context['image'] = image
+        try:
+            reply = self.app.provider.reply('assessment', scenario=case.scenario, language=language, attempt=0, **context)
+            if reply.stop_reason == 'refusal':
+                raise Refused
+            if reply.stop_reason != 'end_turn':
+                raise Unavailable
+            assessment = validate('AssessmentModel', scrub_output(validate('AssessmentModel', reply.content)))
+            outcome, reason = assessment['outcome'], assessment['reason']
+            if reason not in REASONS[outcome]:
+                raise Unavailable
+        except Refused:
+            return envelope(language, 'caretaker', 'call_caretaker')
+        except (ValidationError, Unavailable, ValueError, KeyError, TypeError):
+            return envelope(language, 'unavailable', 'temporarily_unavailable')
+
+        if image is not None:
+            case.observations = ([strings['photo_unrelated']] if assessment['unrelated_photo'] else
+                                 [value for value in assessment['observations'] if friendly_copy(value, '')])
+        if not (image is not None and assessment['unrelated_photo']):
+            case.concerns = list(dict.fromkeys(case.concerns + assessment['concerns']))
+        photo_damage = image is not None and assessment['visible_damage'] and not assessment['unrelated_photo']
+        if photo_damage and not case.concerns:
+            case.concerns.append('other_risk')
+        if case.concerns or photo_damage or likely_fault or case.outcome == 'C':
+            outcome, reason = 'C', 'fault_evidence' if case.reason != 'danger_match' else 'danger_match'
+        questions = [key for key in assessment['questions'] if key in allowed]
+        if questions and not case.concerns and not photo_damage and (outcome != 'C' or reason == 'uncertain'):
+            case.rounds += 1
+            case.questions = questions
+            result['status'] = 'needs_info'
+            result['questions'] = self.question_text(questions, strings)
+            return result
+
+        case.questions = []
+        case.outcome, case.reason = outcome, reason
+        combined = {**case.facts, 'symptoms': ' '.join([case.facts.get('symptoms', ''), *case.answers.values()])}
+        case.priority = priority_for(combined, case.concerns)
+        explanation = friendly_copy(assessment['explanation'], strings[f'explain_{reason}'])
+        if likely_fault and not case.concerns:
+            explanation = strings['explain_batteries']
+        result['diagnosis'] = {'outcome': outcome, 'reason': reason, 'explanation': explanation}
+        technician_check = strings['check_batteries'] if likely_fault and not case.concerns else friendly_copy(assessment['technician_check'], None)
+        if outcome == 'C' and technician_check:
+            result['diagnosis']['technician_check'] = technician_check
+        result['priority'] = case.priority
+        if outcome == 'C':
+            result['message_keys'].append('call_caretaker')
+            if case.concerns:
+                result['status'] = 'safety'
+                result['message_keys'].insert(0, 'safety_keep_away')
+        else:
+            appliances = reported_appliances(assessment['appliances'], case.facts['weather_usage'], case.facts['symptoms']) if self.app.live else assessment['appliances']
+            result['energy_check'] = calculate_energy(appliances)
+            case.appliances = [row for row in appliances if appliance_name(row['name']) in DEFAULTS]
+            result['no_visit'] = True
+            if not result['energy_check']['rows']:
+                result['message_keys'].append('energy_incomplete')
+        if not (image is not None and assessment['unrelated_photo']):
+            case.components = [text for text in assessment['components'] if friendly_copy(text, '')]
+        if outcome == 'C' or case.observations:
+            result['technician_report'] = self.report(case, assessment['parts_or_tools'])
+        if result['status'] != 'safety' and case.weather:
+            result['past_sun'] = case.weather
+            if weather_conflict and not ('open-meteo' in explanation.casefold() and SUNNY.search(phrase_text(explanation))):
+                result['weather_disagreement'] = True
+        return result
+
+    @staticmethod
+    def question_text(keys, strings):
+        questions = []
+        for key in keys:
+            question = {'id': key, 'text': strings[f'question_{key}']}
+            if key in QUESTION_OPTIONS:
+                question['quick_replies'] = [strings[option] for option in QUESTION_OPTIONS[key]]
+            questions.append(question)
+        return questions
+
+    @staticmethod
+    def report(case, parts=()):
+        report = report_fields(case.facts, case.concerns, priority=case.priority,
+                               photo='provided' if case.observations else 'none',
+                               details={'components': case.components, 'parts_or_tools': list(parts)})
+        if case.observations:
+            report['photo']['observations'] = case.observations
+        return report
+
+    def answer(self, payload, language):
+        token = payload['case_token']
+        answers = {entry['id']: redact(entry['text']) for entry in payload['answers']}
+        if any(not value or contains_personal_marker(value) for value in answers.values()):
+            return envelope(language, 'privacy_review', 'remove_identifying_details')
+        try:
+            with self.store.edit(token) as case:
+                if case is None:
+                    return envelope(language, 'expired', 'case_expired')
+                if not case.questions or set(answers) != set(case.questions) or len(answers) != len(payload['answers']):
+                    return envelope(language, 'conflict', 'retry_question')
+                case.answers.update(answers)
+                if 'scope' in answers:
+                    answer = phrase_text(answers['scope'])
+                    for scope in ('single_house', 'whole_longhouse'):
+                        if any(phrase_text(catalog[f'scope_{scope}']) == answer for catalog in CATALOGS.values()):
+                            case.facts['scope'] = scope
+                result = self.assess(case, language, bool(payload.get('slow_network')))
+                result['case_token'], result['expires_at'] = token, case.expires_at
+                return result
+        except CaseConflict:
+            return envelope(language, 'conflict', 'retry_question')
+
+    def photo_check(self, payload, language):
+        if not self.app.photo_analysis:
+            return envelope(language, 'unavailable', 'photo_review')
+        image = jpeg_bytes(payload['photo'])
+        if image is None:
+            return envelope(language, 'invalid_request', 'invalid_request')
+        try:
+            with self.store.edit(payload['case_token']) as case:
+                if case is None or case.outcome != 'C':
+                    return envelope(language, 'expired', 'case_expired')
+                if case.observations:
+                    return {'observations': case.observations, 'components': case.components}
+                reply = self.app.provider.reply('photo_check', scenario=case.scenario, language=language, attempt=0, image=image)
+                if reply.stop_reason != 'end_turn':
+                    raise Unavailable
+                fields = validate('PhotoFinding', scrub_output(validate('PhotoFinding', reply.content)))
+                case.observations = [CATALOGS[language]['photo_unrelated'] if item == 'unrelated_photo' else item
+                                     for item in fields['observations'] if friendly_copy(item, '')]
+                case.components = [item for item in fields['components'] if friendly_copy(item, '')]
+                return {'observations': case.observations, 'components': case.components}
+        except (ValidationError, Unavailable, CaseConflict):
+            return envelope(language, 'unavailable', 'photo_review')

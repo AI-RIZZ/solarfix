@@ -1,0 +1,103 @@
+import { element, renderEnergy, type Energy, type Text } from './results.js';
+
+type Defaults = Record<string, { watts?: number; hours?: number; duty_cycle?: number; estimated?: boolean }>;
+type Appliance = { name: string; watts: number | null; hours: number | null; estimated?: boolean };
+type Fixed = { value: bigint; places: number };
+
+function fixed(value: number): Fixed {
+  const [digits, exponent = '0'] = String(value).split('e');
+  const [whole, fraction = ''] = digits.split('.');
+  const coefficient = BigInt(whole + fraction);
+  const places = fraction.length - Number(exponent);
+  return places < 0 ? { value: coefficient * 10n ** BigInt(-places), places: 0 } : { value: coefficient, places };
+}
+
+function asNumber({ value, places }: Fixed): number {
+  return Number(`${value}e-${places}`);
+}
+
+export function offlineEnergy(appliances: Appliance[], defaults: Defaults, allowance: number): Energy {
+  const exact: Fixed[] = [];
+  const rows = appliances.map(appliance => {
+    const name = appliance.name.trim().toLowerCase().replace(/\s+/g, ' ');
+    const standard = defaults[name];
+    const watts = appliance.watts ?? standard?.watts ?? null;
+    const hours = appliance.hours ?? standard?.hours ?? null;
+    const duty = standard?.duty_cycle ?? 1;
+    const usesDefault = appliance.watts === null && watts !== null || appliance.hours === null && hours !== null || duty !== 1;
+    const estimated = Boolean(appliance.estimated || (usesDefault && standard?.estimated));
+    let wh = null;
+    if (watts !== null && hours !== null) {
+      const a = fixed(watts), b = fixed(hours), c = fixed(duty);
+      const row = { value: a.value * b.value * c.value, places: a.places + b.places + c.places };
+      exact.push(row);
+      wh = asNumber(row);
+    }
+    return { name: standard ? name : appliance.name.trim(), watts, hours, wh, estimated };
+  });
+  if (!rows.length || exact.length !== rows.length) {
+    return { rows, allowance_wh: allowance, total_wh: null, percentage: null, over_allowance: null };
+  }
+  const places = Math.max(...exact.map(row => row.places));
+  const value = exact.reduce((sum, row) => sum + row.value * 10n ** BigInt(places - row.places), 0n);
+  const denominator = BigInt(allowance) * 10n ** BigInt(places);
+  const roundedTenths = (value * 2000n + denominator) / (2n * denominator);
+  return { rows, allowance_wh: allowance, total_wh: asNumber({ value, places }),
+    percentage: Number(roundedTenths) / 10, over_allowance: value > denominator };
+}
+
+export function mountOfflineEstimate(target: HTMLElement, defaults: Defaults, allowance: number, text: Text): () => void {
+  const selected: Appliance[] = [];
+  const heading = element('h3', '', text('energy_screen'));
+  const label = element('p', 'table-caption', text('offline_estimate'));
+  const table = element('div');
+  const form = element('form', 'offline-energy-form');
+  const chooser = element('select');
+  for (const name of Object.keys(defaults)) {
+    const key = `appliance_${name.replaceAll(' ', '_')}`;
+    const copy = text(key);
+    const option = element('option', '', copy === key ? name : copy);
+    option.value = name;
+    chooser.append(option);
+  }
+  const appliance = element('label', 'field', text('offline_appliance'));
+  appliance.append(chooser);
+  const wattsInput = element('input');
+  const hoursInput = element('input');
+  for (const [input, max] of [[wattsInput, '100000'], [hoursInput, '24']] as const) {
+    input.type = 'number'; input.min = '0'; input.max = max; input.step = 'any'; input.inputMode = 'decimal';
+  }
+  const watts = element('label', 'field', text('offline_watts')); watts.append(wattsInput);
+  const hours = element('label', 'field', text('offline_hours')); hours.append(hoursInput);
+  const add = element('button', 'demo-button', text('offline_add_appliance'));
+  const clear = element('button', 'text-button', text('reset'));
+  clear.type = 'button';
+  function render(): void {
+    heading.textContent = text('energy_screen');
+    label.textContent = text('offline_estimate');
+    add.textContent = text('offline_add_appliance');
+    clear.textContent = text('reset');
+    appliance.firstChild!.textContent = text('offline_appliance');
+    watts.firstChild!.textContent = text('offline_watts');
+    hours.firstChild!.textContent = text('offline_hours');
+    for (const option of chooser.options) {
+      const key = `appliance_${option.value.replaceAll(' ', '_')}`;
+      const copy = text(key);
+      option.textContent = copy === key ? option.value : copy;
+    }
+    table.replaceChildren();
+    if (selected.length) table.append(renderEnergy(offlineEnergy(selected, defaults, allowance), text, null));
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (selected.length >= 32) return;
+    selected.push({ name: chooser.value, watts: wattsInput.value ? wattsInput.valueAsNumber : null,
+      hours: hoursInput.value ? hoursInput.valueAsNumber : null });
+    form.reset();
+    render();
+  });
+  clear.addEventListener('click', () => { selected.length = 0; form.reset(); render(); });
+  form.append(appliance, watts, hours, add, clear);
+  target.append(heading, label, form, table);
+  return render;
+}

@@ -22,7 +22,8 @@ def no_model(*_):
     pytest.fail("Known district lookup should skip Bedrock")
 
 
-def test_afternoon_thunderstorms_do_not_warn_and_exact_alias_uses_cached_met():
+def test_afternoon_thunderstorms_do_not_warn_and_exact_alias_uses_cached_met(monkeypatch):
+    monkeypatch.setitem(DISTRICTS['Ds514'], 'coordinates', None)
     feed = [met_day(date, " Tiada Hujan ", "Ribut petir di kebanyakan tempat") for date in DATES]
     calls = []
 

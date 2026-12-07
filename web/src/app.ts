@@ -1,8 +1,11 @@
 import { detectDanger, redactDisplay, type DangerCatalog } from './safety.js';
-import { resizePhoto, type PreviewPhoto } from './photo.js';
+import type { PreviewPhoto } from './photo.js';
 import { mountForecast } from './forecast.js';
 import type { DistrictNames } from './forecast-location.js';
-import { dangerResult, element, emptyResult, formatCaretakerReport, messageCopy, renderPending, renderResult, retainReportContext, type ForecastAdvice, type Language, type ReportFacts, type Result } from './results.js';
+import { dangerResult, diagnosisLabel, element, emptyResult, formatCaretakerReport, messageCopy, renderPending, renderResult, retainReportContext, type ForecastAdvice, type Language, type ReportFacts, type Result } from './results.js';
+import { mountCaretaker } from './caretaker.js';
+import { queueReport, queuedReports, registerOffline, removeQueuedReport } from './offline.js';
+import { mountOfflineEstimate } from './energy-offline.js';
 
 type Catalog = Record<string, string | Record<string, boolean>>;
 type DemoName = 'rain' | 'sparks';
@@ -16,9 +19,14 @@ type DiagnosisRequest = Partial<Record<FieldName, string>> & {
   device_nonce: string;
   language: Language;
   photo?: PreviewPhoto;
+  assessment_version: 2;
+  offline_replay?: boolean;
+  slow_network?: boolean;
+  weather_evidence?: string;
 };
 const newId = () => crypto.randomUUID();
 const cloudPreview = location.hostname.endsWith('.cloudfront.net');
+const photoEnabled = document.querySelector<HTMLMetaElement>('meta[name="solarfix-photo-analysis"]')?.content === 'true';
 
 function byId<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -47,7 +55,7 @@ async function request(path: string, body: { language: Language }): Promise<Resu
   try {
     response = await fetch(path, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      cache: 'no-store', signal: AbortSignal.timeout(cloudPreview || path === '/diagnose' ? 32000 : 12000),
+      cache: 'no-store', signal: AbortSignal.timeout(25000),
     });
   } catch (error) {
     console.error(path, 'Network request failed', error instanceof Error ? error.name : 'Unknown error');
@@ -69,10 +77,12 @@ async function request(path: string, body: { language: Language }): Promise<Resu
 }
 
 async function start(): Promise<void> {
-  const [en, ms, iba, safety, demos] = await Promise.all([
+  const [en, ms, iba, safety, demos, defaults, system] = await Promise.all([
     loadJson<Catalog>('content/i18n/en.json'), loadJson<Catalog>('content/i18n/ms.json'),
     loadJson<Catalog>('content/i18n/iba.json'), loadJson<{ danger: DangerCatalog }>('content/safety.json'),
     loadJson<Record<DemoName, Demo>>('content/demos.json'),
+    loadJson<Parameters<typeof mountOfflineEstimate>[1]>('content/appliance_defaults.json'),
+    loadJson<{ daily_allowance_wh: number; low_sun_threshold_hours: number }>('content/system_defaults.json'),
   ]);
   const catalogs = { en, ms, iba };
   const languageSelect = byId<HTMLSelectElement>('language');
@@ -88,8 +98,15 @@ async function start(): Promise<void> {
   const assessmentStatus = byId<HTMLElement>('assessment-status');
   const assessmentControls = byId<HTMLElement>('assessment-controls');
   const retryReport = byId<HTMLButtonElement>('retry-report');
+  const retryTextOnly = byId<HTMLButtonElement>('retry-text-only');
   const shareReport = byId<HTMLButtonElement>('share-report');
   const shareStatus = byId<HTMLElement>('share-status');
+  const caretakerActions = byId<HTMLElement>('caretaker-actions');
+  const offlineBanner = byId<HTMLElement>('offline-banner');
+  const queueNotice = byId<HTMLElement>('queue-notice');
+  const queueInbox = byId<HTMLElement>('queue-inbox');
+  const offlineEstimate = byId<HTMLElement>('offline-estimate');
+  const clarification = byId<HTMLElement>('clarification');
   const submitReport = byId<HTMLButtonElement>('submit-report');
   const submitLabel = byId<HTMLElement>('submit-label');
   const chatLog = byId<HTMLElement>('chat-log');
@@ -118,6 +135,13 @@ async function start(): Promise<void> {
   let useCopy = typeof navigator.share !== 'function';
   let chatPending = false;
   let session: CaseSession | null = null;
+  let networkFailed = false;
+  let slowNetwork = false;
+  let flushing = false;
+  let activeReportId: string | null = null;
+  let retryWithoutPhoto = false;
+  let pendingAnswer: { request_id: string; case_token: string; language: Language; answers: { id: string; text: string }[]; slow_network: boolean } | null = null;
+  const offline = () => !navigator.onLine || networkFailed;
 
   try {
     const stored = JSON.parse(readStorage('solarfix.case', true) ?? 'null') as CaseSession | null;
@@ -128,6 +152,11 @@ async function start(): Promise<void> {
     const value = catalogs[language][key] ?? en[key];
     return typeof value === 'string' ? value : key;
   };
+  byId('photo-field').hidden = !photoEnabled;
+  if (photoEnabled) document.querySelector<HTMLElement>('[data-text="footer_photo_privacy"]')!.dataset.text = 'footer_photo_privacy_enabled';
+  const caretaker = mountCaretaker(text, () => { updateControls(); });
+  const renderOfflineEstimate = mountOfflineEstimate(offlineEstimate, defaults, system.daily_allowance_wh, text);
+  void registerOffline(byId<HTMLButtonElement>('app-update')).catch(() => { /* Online use remains available. */ });
 
   const forecast = mountForecast(byId('forecast'), cloudPreview, text, () => loadJson<DistrictNames>('content/district-names.json'), advice => {
     forecastAdvice = advice;
@@ -144,26 +173,43 @@ async function start(): Promise<void> {
   function updateControls(): void {
     submitReport.disabled = reportPending;
     submitLabel.textContent = text(reportPending ? 'working' : 'submit');
-    message.disabled = !session || chatPending;
+    message.disabled = !session || chatPending || offline() || result?.status === 'needs_info';
+    offlineBanner.hidden = !offline();
+    offlineEstimate.hidden = !offline() || result?.status === 'safety' || result?.diagnosis?.outcome === 'C' || Boolean(result?.energy_check);
     sendChat.disabled = message.disabled;
-    sendChat.textContent = text(chatPending ? 'chat_pending' : 'chat_send');
+    sendChat.textContent = text(offline() ? 'needs_signal' : chatPending ? 'chat_pending' : 'chat_send');
     chatHint.textContent = text(session ? 'chat_intro' : 'chat_wait');
     photoStatus.textContent = text(photoState);
     removePhoto.hidden = !photo;
     retryReport.hidden = !retryPayload || reportPending;
+    retryTextOnly.hidden = !retryPayload?.photo || !retryWithoutPhoto || reportPending;
     shareReport.hidden = !result?.technician_report && result?.diagnosis?.outcome !== 'B';
     shareReport.textContent = text(useCopy ? 'copy_report' : 'share_report');
-    assessmentControls.hidden = retryReport.hidden && shareReport.hidden;
+    assessmentControls.hidden = retryReport.hidden && retryTextOnly.hidden && shareReport.hidden;
+    caretakerActions.hidden = shareReport.hidden;
+    if (result && reportTime && !caretakerActions.hidden) {
+      caretaker.controls(caretakerActions, result, reportFacts, reportDate(), offline());
+    }
     byId('scope-detail-field').hidden = fields.scope.value !== 'other';
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-demo]')) {
       button.setAttribute('aria-pressed', String(button.dataset.demo === selectedDemo));
     }
   }
 
+  function reportDate(): string {
+    return (reportTime ?? new Date()).toLocaleString(language === 'ms' ? 'ms-MY' : 'en-MY', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
   function renderAssessment(): void {
+    assessment.append(assessmentControls, caretakerActions);
     results.setAttribute('aria-busy', String(reportPending && !result));
     if (reportPending && !result) renderPending(results, slowReport, text);
-    else renderResult(results, result, language, text, forecastAdvice);
+    else renderResult(results, result, language, text, forecastAdvice, system.low_sun_threshold_hours);
+    const actions = results.querySelector('.next-action');
+    if (actions && result?.diagnosis?.outcome === 'C') {
+      if (offline()) actions.after(caretakerActions, assessmentControls);
+      else actions.after(assessmentControls, caretakerActions);
+    }
   }
 
   function applyLanguage(): void {
@@ -177,6 +223,7 @@ async function start(): Promise<void> {
     for (const node of reportForm.querySelectorAll<HTMLElement>('.field-error')) node.textContent = text('required_field');
     updateControls();
     renderAssessment();
+    renderOfflineEstimate();
     forecast.render();
   }
 
@@ -217,11 +264,15 @@ async function start(): Promise<void> {
     clearTimeout(reportTimer);
     slowReport = false;
     retryPayload = null;
+    retryWithoutPhoto = false;
+    pendingAnswer = null;
     reportFacts = {};
     reportTime = null;
     chatPending = false;
     assessmentStatus.textContent = '';
     shareStatus.textContent = '';
+    clarification.replaceChildren();
+    clarification.hidden = true;
     for (const key of fieldNames) clearFieldError(key);
     renderAssessment();
     forecast.setSuppressed(false);
@@ -245,12 +296,14 @@ async function start(): Promise<void> {
     forecast.setSuppressed(hideForecast);
     renderAssessment();
     updateControls();
+    if (value.status === 'needs_info') showQuestions(value.questions ?? []);
+    else { clarification.hidden = true; clarification.replaceChildren(); }
     if (!hideForecast) void forecast.fromVillage(fields.location.value);
   }
 
   function revealAssessment(): void {
     const diagnosis = result?.diagnosis;
-    assessmentStatus.textContent = diagnosis ? text(`outcome_${diagnosis.outcome.toLowerCase()}`)
+    assessmentStatus.textContent = diagnosis ? diagnosisLabel(result!, text)
       : result?.message_keys.map(key => messageCopy(key, text)).join(' ') || text('assessment');
     assessmentTitle.focus({ preventScroll: true });
     const instant = result?.status === 'safety' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -260,6 +313,73 @@ async function start(): Promise<void> {
   function appendChat(content: string, author: 'assistant' | 'user'): void {
     chatLog.append(element('p', `chat-bubble ${author}`, content));
     chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function showQuestions(questions: NonNullable<Result['questions']>): void {
+    clarification.replaceChildren();
+    clarification.hidden = false;
+    const form = element('form', 'clarification-form');
+    const inputs = questions.map(question => {
+      const label = element('label', 'field', question.text);
+      const input = element('input');
+      input.maxLength = 400;
+      input.required = true;
+      label.append(input);
+      form.append(label);
+      const chips = element('div', 'assessment-controls');
+      for (const reply of question.quick_replies ?? []) {
+        const chip = element('button', 'demo-button', reply);
+        chip.type = 'button';
+        chip.addEventListener('click', () => { input.value = reply; pendingAnswer = null; });
+        chips.append(chip);
+      }
+      form.append(chips);
+      input.addEventListener('input', () => { pendingAnswer = null; });
+      return { question, input };
+    });
+    const send = element('button', 'demo-button', text('send_answers'));
+    form.append(send);
+    clarification.append(form);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!session || chatPending || (offline() && !navigator.onLine)) return;
+      const answers = inputs.map(({ question, input }) => ({ id: question.id, text: input.value.trim() }));
+      if (answers.some(answer => !answer.text)) return;
+      pendingAnswer ??= { request_id: newId(), case_token: session.token, language, answers, slow_network: slowNetwork };
+      const hazards = detectDanger(safety.danger, answers.map(answer => answer.text));
+      if (hazards.length) {
+        const urgent = retainReportContext(dangerResult(language, hazards, ''), result?.technician_report ?? null);
+        show(urgent);
+        revealAssessment();
+      }
+      const ticket = generation;
+      chatPending = true;
+      const started = performance.now();
+      send.disabled = true;
+      send.textContent = text('working');
+      const reply = await request('/chat', pendingAnswer);
+      if (ticket !== generation) return;
+      chatPending = false;
+      send.disabled = false;
+      if (performance.now() - started > 15000) slowNetwork = true;
+      if (reply.status === 'unavailable' || reply.status === 'conflict') {
+        networkFailed = reply.message_keys.includes('connection_error');
+        slowNetwork = true;
+        if (pendingAnswer) pendingAnswer.slow_network = true;
+        send.textContent = text('answer_retry');
+        updateControls();
+        return;
+      }
+      networkFailed = false;
+      if (hazards.length && reply.status !== 'safety') return;
+      for (const answer of answers) appendChat(redactDisplay(answer.text), 'user');
+      pendingAnswer = null;
+      if (reply.case_token && reply.expires_at) setSession({ token: reply.case_token, expiry: reply.expires_at });
+      if (reply.status === 'expired') setSession(null);
+      show(reply);
+      if (reply.status !== 'needs_info') revealAssessment();
+    });
+    clarification.scrollIntoView({ block: 'nearest' });
   }
 
   languageSelect.addEventListener('change', () => {
@@ -303,22 +423,110 @@ async function start(): Promise<void> {
     photoState = 'photo_optional';
     if (!file) { updateControls(); return; }
     try {
+      const { resizePhoto } = await import('./photo.js');
       const resized = await resizePhoto(file);
       if (version !== photoVersion) return;
       photo = resized;
       photoState = 'photo_ready';
-    } catch {
+    } catch (error) {
       if (version !== photoVersion) return;
       photoInput.value = '';
-      photoState = 'photo_error';
+      photoState = error instanceof Error && error.message === 'HEIC decode unavailable' ? 'photo_heic_error' : 'photo_error';
     }
     updateControls();
   });
 
-  async function assess(payload: DiagnosisRequest): Promise<void> {
+  function queueMessage(key: string, timestamp?: number): void {
+    queueNotice.hidden = false;
+    queueNotice.textContent = timestamp === undefined ? text(key) : text(key).replace('{time}', new Date(timestamp).toLocaleString(language === 'ms' ? 'ms-MY' : 'en-MY'));
+  }
+
+  async function saveOffline(payload: DiagnosisRequest): Promise<void> {
+    try {
+      const now = Date.now();
+      await queuedReports(now);
+      const saved = await queueReport({ id: payload.request_id, savedAt: now, language: payload.language,
+        scope: payload.scope, symptoms: payload.symptoms, scope_detail: payload.scope_detail, weather_usage: payload.weather_usage });
+      queueMessage(saved ? 'queue_saved' : 'queue_full', now);
+    } catch { queueMessage('queue_error'); }
+  }
+
+  async function flushQueue(): Promise<void> {
+    if (flushing || offline() || reportPending || chatPending) return;
+    flushing = true;
+    try {
+      const pending = await queuedReports();
+      if (pending.expired) queueMessage('queue_expired');
+      for (const item of pending.reports) {
+        if (offline() || reportPending || chatPending || result?.status === 'needs_info') break;
+        const payload: DiagnosisRequest = { request_id: item.id, device_nonce: deviceNonce, language: item.language,
+          scope: item.scope, scope_detail: item.scope_detail, symptoms: item.symptoms, weather_usage: item.weather_usage,
+          assessment_version: 2, offline_replay: true, slow_network: true };
+        const ticket = generation;
+        const response = await request('/diagnose', payload);
+        if (response.status === 'unavailable' || response.status === 'conflict') {
+          if (response.message_keys.includes('connection_error')) {
+            networkFailed = true;
+            updateControls();
+          }
+          break;
+        }
+        await removeQueuedReport(item.id);
+        const openReport = () => {
+          resetCase();
+          activeReportId = item.id;
+          reportTime = new Date(item.savedAt);
+          reportFacts = { symptoms: redactDisplay(item.symptoms ?? ''), scope: item.scope, scope_detail: item.scope_detail };
+          if (response.case_token && response.expires_at) setSession({ token: response.case_token, expiry: response.expires_at });
+          show(response);
+          revealAssessment();
+        };
+        if (ticket === generation && (!result || activeReportId === item.id)) openReport();
+        else {
+          queueInbox.hidden = false;
+          const button = element('button', 'demo-button', text('queue_open').replace('{time}', new Date(item.savedAt).toLocaleTimeString()));
+          button.type = 'button';
+          button.addEventListener('click', openReport);
+          queueInbox.append(button);
+        }
+      }
+    } catch { /* Retry when the app opens or reconnects. */ }
+    finally { flushing = false; }
+  }
+
+  function connectivityChanged(): void {
+    networkFailed = !navigator.onLine;
+    renderAssessment();
+    updateControls();
+    forecast.render();
+    if (!offline()) void flushQueue();
+  }
+
+  async function enrichPhoto(payload: DiagnosisRequest, token: string, attachment: PreviewPhoto, ticket: number): Promise<void> {
+    let findings: { observations: string[]; components: string[] } | null = null;
+    try {
+      const response = await fetch('/photo-check', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ request_id: newId(), case_token: token, language: payload.language, photo: attachment }),
+      });
+      if (response.ok) {
+        const value = await response.json();
+        if (Array.isArray(value.observations) && Array.isArray(value.components)) findings = value;
+      }
+    } catch { /* The safety result remains visible even when the upload fails. */ }
+    if (ticket !== generation || !result?.technician_report || result.diagnosis?.outcome !== 'C') return;
+    const report = result.technician_report;
+    show({ ...result, technician_report: { ...report, components: findings?.components.length ? findings.components : report.components,
+      photo: { status: findings ? 'provided' : 'review', observations: findings?.observations ?? null } } });
+    if (photo === attachment) clearPhoto();
+  }
+
+  async function assess(payload: DiagnosisRequest, omittedPhoto = false): Promise<Result | undefined> {
     if (reportPending) return;
     resetCase();
     const ticket = generation;
+    activeReportId = payload.request_id;
     reportTime = new Date();
     reportFacts = {
       location: redactDisplay(payload.location ?? ''), symptoms: redactDisplay(payload.symptoms ?? ''),
@@ -326,6 +534,13 @@ async function start(): Promise<void> {
     };
     const hazards = detectDanger(safety.danger, fieldNames.map(key => payload[key] ?? ''));
     const urgent = hazards.length ? dangerResult(language, hazards, payload.scope ?? '') : null;
+    if (urgent?.technician_report && payload.photo) urgent.technician_report.photo.status = 'checking';
+    if (urgent?.technician_report) {
+      urgent.technician_report.location = reportFacts.location ?? null;
+      urgent.technician_report.symptoms = reportFacts.symptoms ?? null;
+      urgent.technician_report.scope_detail = reportFacts.scope_detail;
+      urgent.technician_report.weather_usage = redactDisplay(payload.weather_usage ?? '');
+    }
     reportPending = true;
     if (urgent) {
       show(urgent);
@@ -340,24 +555,52 @@ async function start(): Promise<void> {
       }, 20000);
     }
     updateControls();
+    const started = performance.now();
     try {
-      const response = await request('/diagnose', payload);
-      if (ticket !== generation) return;
-      const failure = response.message_keys.find(key => key === 'connection_error' || key === 'server_error');
-      if (failure) retryPayload = payload;
-      const outcome = response.diagnosis?.outcome;
-      if (urgent && (outcome !== 'C' || response.technician_report?.priority !== 'high')) {
-        if (failure) show({ ...urgent, message_keys: [...urgent.message_keys, failure] });
+      if (offline() && !navigator.onLine) {
+        if (urgent?.technician_report && payload.photo) {
+          urgent.technician_report.photo.status = 'review';
+          show(urgent);
+        }
+        await saveOffline(payload);
         return;
       }
+      const requestBody = { ...payload, slow_network: payload.slow_network || slowNetwork };
+      if (urgent) delete requestBody.photo;
+      const response = await request('/diagnose', requestBody);
+      if (ticket !== generation) return;
+      if (performance.now() - started > 15000) slowNetwork = true;
+      networkFailed = response.message_keys.includes('connection_error');
+      const failure = response.message_keys.find(key => key === 'connection_error' || key === 'server_error');
+      if (failure || response.status === 'conflict') {
+        retryPayload = payload;
+        retryWithoutPhoto = networkFailed;
+        slowNetwork = true;
+      }
+      if (networkFailed) await saveOffline(payload);
+      const outcome = response.diagnosis?.outcome;
+      if (urgent && (outcome !== 'C' || response.technician_report?.priority !== 'high')) {
+        if (urgent.technician_report && payload.photo) urgent.technician_report.photo.status = 'review';
+        if (failure) show({ ...urgent, message_keys: [...urgent.message_keys, failure] });
+        return response;
+      }
       if (response.case_token && response.expires_at) setSession({ token: response.case_token, expiry: response.expires_at });
+      if (urgent && payload.photo && response.technician_report) response.technician_report.photo.status = response.case_token ? 'checking' : 'review';
+      if (omittedPhoto && response.diagnosis && response.technician_report?.photo.status !== 'provided') {
+        if (response.technician_report) response.technician_report.photo.status = 'weak_signal';
+        else response.photo_delivery = 'weak_signal';
+      }
       show(response);
+      if (urgent && payload.photo && response.case_token) void enrichPhoto(payload, response.case_token, payload.photo, ticket);
+      else if (payload.photo && !failure && photo === payload.photo) clearPhoto();
       if (response.missing_fields.length) {
         showFieldErrors(response.missing_fields);
         assessmentStatus.textContent = text('needs_input');
       } else if (!urgent) {
         revealAssessment();
       }
+      if (!failure && response.status !== 'conflict') void removeQueuedReport(payload.request_id).catch(() => {});
+      return response;
     } finally {
       if (ticket === generation) {
         clearTimeout(reportTimer);
@@ -371,17 +614,24 @@ async function start(): Promise<void> {
     event.preventDefault();
     const values = Object.fromEntries(fieldNames.map(key => [key, fields[key].value.trim()]));
     if (!values.scope) delete values.scope;
-    void assess({ ...values, request_id: newId(), device_nonce: deviceNonce, language, ...(photo ? { photo } : {}) });
+    void assess({ ...values, request_id: newId(), device_nonce: deviceNonce, language, assessment_version: 2,
+      weather_evidence: forecast.evidence(), ...(photoEnabled && photo ? { photo } : {}) });
   });
 
   retryReport.addEventListener('click', () => {
     if (retryPayload) void assess(retryPayload);
   });
+  retryTextOnly.addEventListener('click', () => {
+    if (!retryPayload) return;
+    const { photo: _discarded, ...payload } = retryPayload;
+    clearPhoto();
+    void assess(payload, true);
+  });
 
   shareReport.addEventListener('click', async () => {
     if (!result || !reportTime) return;
     const ticket = generation;
-    const timestamp = reportTime.toLocaleString(language === 'ms' ? 'ms-MY' : 'en-MY', { dateStyle: 'medium', timeStyle: 'short' });
+    const timestamp = reportDate();
     const share = { title: text('share_title'), text: formatCaretakerReport(result, reportFacts, timestamp, text) };
     shareStatus.textContent = '';
     if (!useCopy && (!navigator.canShare || navigator.canShare(share))) {
@@ -421,9 +671,10 @@ async function start(): Promise<void> {
     chatPending = true;
     updateControls();
     try {
-      const chatRequest = { request_id: newId(), case_token: token, language, message: question };
+      const chatRequest = { request_id: newId(), case_token: token, language, message: question, assessment_version: 2 as const };
       const reply = await request('/chat', chatRequest);
       if (ticket !== generation) return;
+      networkFailed = reply.message_keys.includes('connection_error');
       if (reply.status === 'expired') setSession(null);
       if (urgent && (reply.diagnosis?.outcome !== 'C' || reply.technician_report?.priority !== 'high')) {
         setSession(null);
@@ -446,6 +697,13 @@ async function start(): Promise<void> {
   });
 
   applyLanguage();
+  window.addEventListener('online', connectivityChanged);
+  window.addEventListener('offline', connectivityChanged);
+  if (navigator.onLine) void flushQueue();
+  else void queuedReports().then(pending => {
+    if (pending.expired) queueMessage('queue_expired');
+    else if (pending.reports[0]) queueMessage('queue_saved', pending.reports[0].savedAt);
+  }).catch(() => {});
 }
 
 start().catch(error => {

@@ -1,0 +1,9 @@
+# Past sun and friendlier SolarFix results
+
+- [x] Trace the forecast request and location inputs. Check Open-Meteo documentation and inventory current result and chat strings. Draft the exact prompt changes and wording samples.
+- [ ] Approve this spec, prompt diff, and the provisional S2/S5 mapping. Confirm the district coordinates needed for the planned release. Handle any GPS approval under the forecast spec.
+- [ ] Freeze and test the Part 5 Technician Report and every caretaker share format, with explicit dates and locale. Use the unchanged safety strings and sequence as a second golden baseline.
+- [ ] Extend the current Open-Meteo request and cache. Build past-sun data from the three completed Sarawak days, add the optional signed snapshot and validate it in diagnosis. Test timezone and midnight expiry, missing dates, rounding and thresholds, stale/tampered snapshots, and a single provider fetch for past and future data.
+- [ ] Add the weather evidence to the diagnosis prompt and the friendlier tone to result and chat. Render the localized line, low-day indications, estimate and screen-only headings. Keep the model and region settings.
+- [ ] Use recorded responses for eight scenarios: sunny early cutoff (S1), three low days and the 10 pm cutoff (S2), resident reports sun while the data shows low sun, missing location, allowance used up (S5), provider failure, immediate danger, and a technician-needed case with low solar readings. Verify exact numbers, no forced result from a disagreement, fallback parity, first-position safety lines, sticky C, no past-sun line for `safety`, and no banned language in app-generated result or chat text.
+- [ ] Verify byte-for-byte report and caretaker output with and without weather. Record before/after text for S1, S2 and S5 and compare token counts for the old and new prompts and for the optional weather line. Deploy only after separate approval.

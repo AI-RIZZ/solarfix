@@ -50,14 +50,16 @@ def _provider(bedrock, context):
 
 def _application(context):
     bedrock, store = _aws_resources()
-    return PreviewApp(_provider(bedrock, context), store, live=True)
+    key = os.environ.get('SOLARFIX_COUNTER_KEY', '').encode()
+    return PreviewApp(_provider(bedrock, context), store, live=True, evidence_key=key,
+                      photo_analysis=os.environ.get('SOLARFIX_PHOTO_ANALYSIS') == 'true')
 
 
 @cache
 def _forecast_service():
     from solarfix.forecast import ForecastService
 
-    return ForecastService()
+    return ForecastService(evidence_key=os.environ.get('SOLARFIX_COUNTER_KEY', '').encode())
 
 
 def _resolve_districts(context, place, districts):
@@ -72,7 +74,7 @@ def _resolve_districts(context, place, districts):
 def handler(event, context):
     started = time.monotonic()
     route = event.get("resource")
-    if route not in ("/diagnose", "/chat", "/forecast"):
+    if route not in ("/diagnose", "/chat", "/forecast", '/photo-check'):
         return _reply(404, envelope("en", "invalid_request", "invalid_request"))
     if event.get("httpMethod") != "POST":
         return _reply(405, envelope("en", "invalid_request", "invalid_request"))

@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5ed">
+  <meta name="solarfix-photo-analysis" content="{{photo_analysis_enabled}}">
+  <link rel="manifest" href="manifest.webmanifest">
   <title>{{meta_title}}</title>
   <meta name="description" content="{{meta_description}}">
   <meta property="og:type" content="website">
@@ -52,6 +54,10 @@
   </header>
 
   <main class="page-width">
+    <div class="app-notices">
+      <p class="status-message" id="offline-banner" role="status" data-text="offline" hidden>Offline</p>
+      <button class="demo-button" id="app-update" type="button" data-text="app_update" hidden>Update ready, tap to reload</button>
+    </div>
     <section class="hero" aria-labelledby="hero-title">
       <img src="longhouse.webp" alt="A solar-powered Sarawak longhouse beside a river" data-alt="hero_alt" width="2172" height="724" fetchpriority="high">
       <div class="hero-shade" aria-hidden="true"></div>
@@ -105,16 +111,19 @@
               <p id="forecast_privacy" class="table-caption" data-text="forecast_privacy">Use a public place name. SolarFix may send it to AI to find your district.</p>
             </details>
           </section>
-          <div class="photo-field">
+          <div class="photo-field" id="photo-field" hidden>
             <div class="photo-info">
               <span class="photo-icon"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></span>
               <div><label class="photo-label" for="photo" data-text="photo">Photo</label><p id="photo-status" aria-live="polite" data-text="photo_optional">Optional</p></div>
             </div>
-            <div class="file-button"><span data-text="photo_choose" aria-hidden="true">Choose photo</span><input id="photo" type="file" aria-describedby="photo-status" accept="image/jpeg,image/png,image/webp"></div>
+            <div class="file-button"><span data-text="photo_choose" aria-hidden="true">Choose photo</span><input id="photo" type="file" aria-describedby="photo-status" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"></div>
             <button class="text-button" id="remove-photo" type="button" hidden data-text="photo_remove">Remove photo</button>
           </div>
           <button class="primary-button" id="submit-report" type="submit"><span id="submit-label" data-text="submit">Get assessment</span><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg></button>
         </form>
+        <p class="status-message" id="queue-notice" role="status" hidden></p>
+        <div id="queue-inbox" class="assessment-controls" hidden></div>
+        <section id="offline-estimate" class="result-section" hidden></section>
       </section>
 
       <div class="result-column">
@@ -125,14 +134,17 @@
           <div id="results"></div>
           <div class="assessment-controls" id="assessment-controls" hidden>
             <button class="demo-button" id="retry-report" type="button" data-text="retry_report" hidden>{{retry_report}}</button>
+            <button class="demo-button" id="retry-text-only" type="button" data-text="retry_text_only" hidden>Try again without the photo</button>
             <button class="demo-button" id="share-report" type="button" hidden></button>
             <span class="share-status" id="share-status" role="status"></span>
           </div>
+          <div class="assessment-controls" id="caretaker-actions" hidden></div>
         </section>
         <section class="card chat-card" aria-labelledby="chat-title">
           <div class="card-heading"><h2 id="chat-title" data-text="chat_title">Ask SolarFix</h2></div>
           <p class="chat-hint" id="chat-hint" data-text="chat_wait">Available after an assessment.</p>
           <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+          <div id="clarification" hidden></div>
           <form id="chat-form">
             <label class="chat-label" for="message" data-text="chat_placeholder">Ask a follow-up question</label>
             <input id="message" name="message" maxlength="2000" placeholder="Ask a follow-up question" data-placeholder="chat_placeholder" autocomplete="off" disabled required>
@@ -146,8 +158,25 @@
   <footer class="page-width site-footer">
     <p><strong data-text="footer_about_title">{{footer_about_title}}</strong> <span data-text="footer_about">{{footer_about}}</span></p>
     <p><strong data-text="footer_privacy_title">{{footer_privacy_title}}</strong> <span data-text="footer_privacy">{{footer_privacy}}</span></p>
+    <p data-text="footer_photo_privacy">{{footer_photo_privacy}}</p>
+    <button class="text-button" type="button" id="caretaker-settings" data-text="my_caretaker">My caretaker</button>
     <p><strong data-text="footer_data_title">{{footer_data_title}}</strong> <a href="https://developer.data.gov.my/realtime-api/weather" data-text="footer_met">{{footer_met}}</a></p>
     <p><strong data-text="footer_team">{{footer_team}}</strong> · <span data-text="footer">Safety translations pending native-speaker review</span></p>
   </footer>
+  <dialog id="caretaker-dialog" aria-labelledby="caretaker-title">
+    <form id="caretaker-form">
+      <h2 id="caretaker-title" data-text="my_caretaker">My caretaker</h2>
+      <label class="field" for="caretaker-phone"><span data-text="caretaker_phone">Phone number with country code</span>
+        <input id="caretaker-phone" type="tel" inputmode="tel" placeholder="+60…" autocomplete="off" aria-describedby="caretaker-phone-note">
+      </label>
+      <p id="caretaker-phone-note" data-text="caretaker_local">Saved on this phone only.</p>
+      <p id="caretaker-phone-error" role="alert" hidden></p>
+      <div class="assessment-controls">
+        <button class="demo-button" type="submit" data-text="save">Save</button>
+        <button class="demo-button" type="button" id="remove-caretaker" data-text="remove">Remove</button>
+        <button class="text-button" type="button" id="close-caretaker" data-text="close">Close</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
