@@ -82,7 +82,8 @@ test('safety status and outcome C suppress both forecast and energy', () => {
 test('fixed actions follow the outcome and keep safety instructions in order', () => {
   const base = emptyResult('en', 'complete');
   for (const [outcome, reason, expected] of [
-    ['A', 'allowance_used_up', ['action_a']],
+    ['A', 'working_normally', ['action_a']],
+    ['A', 'allowance_used_up', ['action_b_allowance']],
     ['B', 'low_sun', ['action_b_low_sun']],
     ['B', 'allowance_used_up', ['action_b_allowance']],
     ['C', 'uncertain', ['call_caretaker']],
