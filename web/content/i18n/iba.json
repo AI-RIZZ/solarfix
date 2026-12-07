@@ -1,6 +1,8 @@
 {
   "language": "Jaku",
   "preview": "Chunto lokal",
+  "aws_preview": "Chunto AWS",
+  "aws_unavailable": "SolarFix enda ulih dikena diatu. Uji baru dudi ila.",
   "hero_title": "Bantu solar rumah panjai",
   "hero_description": "Madahka penanggul karan ba rumah panjai kita ngambika nemu utai ti patut digaga.",
   "hero_alt": "Rumah panjai di Sarawak ti ngena panel solar ba tisi sungai",

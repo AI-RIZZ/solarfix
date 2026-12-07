@@ -3,10 +3,15 @@ import hmac
 import secrets
 import time
 from collections import deque
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from threading import RLock
 
 DAY = 24 * 60 * 60
+
+
+class CaseConflict(Exception):
+    pass
 
 
 @dataclass
@@ -60,3 +65,8 @@ class CaseStore:
         with self.lock:
             self._discard_expired()
             return self._cases.get(hashlib.sha256(token.encode()).hexdigest())
+
+    @contextmanager
+    def edit(self, token: str):
+        with self.lock:
+            yield self.get(token)

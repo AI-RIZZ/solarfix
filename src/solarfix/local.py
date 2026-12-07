@@ -1,12 +1,10 @@
 import argparse
-import json
 import logging
-from decimal import Decimal
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from solarfix.app import PreviewApp, envelope
-from solarfix.contracts import MAX_BODY, ROOT, encode_json
+from solarfix.contracts import MAX_BODY, ROOT, decode_json, encode_json
 
 log = logging.getLogger("solarfix.preview")
 
@@ -46,7 +44,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             if size < 1 or size > MAX_BODY or self.headers.get_content_type() != "application/json":
                 raise ValueError
             self.connection.settimeout(10)
-            body = json.loads(self.rfile.read(size).decode("utf-8"), parse_float=Decimal, parse_constant=_invalid_number)
+            body = decode_json(self.rfile.read(size))
         except (UnicodeError, ValueError, TimeoutError, RecursionError):
             self._send_json(400, envelope("en", "invalid_request", "invalid_request"))
             return
@@ -71,10 +69,6 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             self.wfile.write(content)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
-
-
-def _invalid_number(_):
-    raise ValueError("Non-finite JSON number")
 
 
 def main():

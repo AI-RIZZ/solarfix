@@ -1,6 +1,8 @@
 {
   "language": "Language",
   "preview": "Local preview",
+  "aws_preview": "AWS preview",
+  "aws_unavailable": "SolarFix is temporarily unavailable. Try again shortly.",
   "hero_title": "Off-grid solar support",
   "hero_description": "Report a power problem in your longhouse and see what to do next.",
   "hero_alt": "A solar-powered Sarawak longhouse beside a river",

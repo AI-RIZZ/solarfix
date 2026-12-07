@@ -9,6 +9,7 @@ type CaseSession = { token: string; expiry: number };
 
 const fieldNames = ['location', 'scope', 'scope_detail', 'symptoms', 'weather_usage'] as const;
 const newId = () => crypto.randomUUID();
+const cloudPreview = location.hostname.endsWith('.cloudfront.net');
 
 function byId<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -35,7 +36,7 @@ function saveStorage(key: string, value: string, session = false): void {
 async function request(path: string, body: unknown): Promise<Result> {
   const res = await fetch(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-    cache: 'no-store', signal: AbortSignal.timeout(12000),
+    cache: 'no-store', signal: AbortSignal.timeout(cloudPreview ? 32000 : 12000),
   });
   const result = await res.json() as Result;
   if (typeof result.status !== 'string' || !Array.isArray(result.message_keys)) throw new Error('Invalid response');
@@ -85,7 +86,13 @@ async function start(): Promise<void> {
     if (stored && /^[A-Za-z0-9_-]{43}$/.test(stored.token) && stored.expiry * 1000 > Date.now()) session = stored;
   } catch { /* Treat a malformed stored case as expired. */ }
 
-  const text = (key: string) => catalogs[language][key] ?? en[key] ?? key;
+  const text = (key: string) => {
+    if (cloudPreview) {
+      if (key === 'preview') key = 'aws_preview';
+      if (key === 'temporarily_unavailable' || key === 'connection_error') key = 'aws_unavailable';
+    }
+    return catalogs[language][key] ?? en[key] ?? key;
+  };
 
   function setSession(value: CaseSession | null): void {
     session = value;
@@ -291,6 +298,6 @@ async function start(): Promise<void> {
 
 start().catch(() => {
   const results = byId('results');
-  results.append(element('p', 'status-message', 'The local SolarFix assets could not load. Reload once the preview is running.'));
+  results.append(element('p', 'status-message', 'SolarFix could not load. Please reload the page.'));
   byId<HTMLButtonElement>('submit-report').disabled = true;
 });

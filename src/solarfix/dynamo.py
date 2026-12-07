@@ -1,0 +1,95 @@
+import hashlib
+import hmac
+import secrets
+import time
+from collections import deque
+from contextlib import contextmanager
+
+from botocore.exceptions import BotoCoreError, ClientError
+
+from solarfix.app import Unavailable
+from solarfix.store import DAY, Case, CaseConflict
+
+
+class DynamoCaseStore:
+    def __init__(self, table, counter_key: bytes, clock=time.time):
+        self.table = table
+        self.counter_key = counter_key
+        self.clock = clock
+
+    def now(self) -> int:
+        return int(self.clock())
+
+    def allow_diagnosis(self, nonce: str) -> bool:
+        day = self.now() // DAY
+        digest = hmac.new(self.counter_key, f"{day}:{nonce.lower()}".encode(), "sha256").hexdigest()
+        try:
+            self.table.update_item(
+                Key={"pk": f"limit#{digest}"},
+                UpdateExpression="SET expires_at = :expiry ADD diagnosis_count :one",
+                ConditionExpression="attribute_not_exists(diagnosis_count) OR diagnosis_count < :limit",
+                ExpressionAttributeValues={":expiry": (day + 1) * DAY, ":one": 1, ":limit": 10},
+            )
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                return False
+            raise Unavailable from None
+        except BotoCoreError:
+            raise Unavailable from None
+        return True
+
+    def create(self, case: Case) -> str:
+        token = secrets.token_urlsafe(32)
+        self._put(_case_key(token), case, version=0, condition="attribute_not_exists(pk)")
+        return token
+
+    @contextmanager
+    def edit(self, token: str):
+        key = _case_key(token)
+        try:
+            item = self.table.get_item(Key={"pk": key}, ConsistentRead=True).get("Item")
+        except (BotoCoreError, ClientError):
+            raise Unavailable from None
+        if item is None or item["expires_at"] <= self.now():
+            yield None
+            return
+        case = Case(
+            scenario=item["scenario"], outcome=item["outcome"], reason=item["reason"],
+            concerns=item["concerns"].copy(), appliances=item["appliances"].copy(),
+            expires_at=int(item["expires_at"]), turns=deque(item["turns"], maxlen=6),
+            request_ids=deque(item["request_ids"], maxlen=64),
+        )
+        yield case
+        version = item["version"]
+        if _item(key, case, version) != item:
+            self._put(
+                key, case, version=version + 1,
+                condition="#version = :version AND expires_at > :now",
+                values={":version": version, ":now": self.now()},
+            )
+
+    def _put(self, key, case, version, condition, values=None):
+        options = {"ExpressionAttributeValues": values} if values is not None else {}
+        if values is not None:
+            options["ExpressionAttributeNames"] = {"#version": "version"}
+        try:
+            self.table.put_item(Item=_item(key, case, version), ConditionExpression=condition, **options)
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                raise CaseConflict from None
+            raise Unavailable from None
+        except BotoCoreError:
+            raise Unavailable from None
+
+
+def _case_key(token: str) -> str:
+    return f"case#{hashlib.sha256(token.encode()).hexdigest()}"
+
+
+def _item(key, case, version):
+    return {
+        "pk": key, "version": version, "expires_at": case.expires_at,
+        "scenario": case.scenario, "outcome": case.outcome, "reason": case.reason,
+        "concerns": case.concerns, "appliances": case.appliances,
+        "turns": list(case.turns), "request_ids": list(case.request_ids),
+    }

@@ -7,15 +7,16 @@ from jsonschema.exceptions import ValidationError
 from PIL import Image
 
 from solarfix.contracts import MAX_PHOTO_BYTES, validate
-from solarfix.energy import calculate_energy
+from solarfix.energy import TYPICAL_WATTS, calculate_energy
 from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, match_demo
 from solarfix.safety import (
     concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact,
     safe_report_text, scrub_output, unsafe_output_text,
 )
-from solarfix.store import DAY, Case, CaseStore
+from solarfix.store import DAY, Case, CaseConflict, CaseStore
 
 REPORT_TEXT = ("location", "symptoms", "weather_usage", "scope_detail")
+TEXT_LIMITS = {"location": 160, "scope_detail": 160, "symptoms": 2000, "weather_usage": 2000, "message": 2000}
 STATUSES = {"invalid_request": 400, "privacy_review": 400, "expired": 404,
             "conflict": 409, "rate_limited": 429, "unavailable": 503}
 REASONS = {"A": {"allowance_used_up"}, "B": {"low_sun"}, "C": {"fault_evidence", "uncertain"}}
@@ -70,9 +71,10 @@ def valid_photo(photo: dict) -> bool:
 
 
 class PreviewApp:
-    def __init__(self, provider=None, store=None):
+    def __init__(self, provider=None, store=None, *, live=False):
         self.provider = provider if provider is not None else FixtureProvider()
         self.store = store if store is not None else CaseStore()
+        self.live = live
 
     def handle(self, path: str, data) -> tuple[int, dict]:
         payload = data if isinstance(data, dict) else {}
@@ -95,6 +97,7 @@ class PreviewApp:
                 return 400, envelope(language, "invalid_request", "invalid_request")
             if any(contains_personal_marker(text) for text in masked.values()):
                 return 400, envelope(language, "privacy_review", "remove_identifying_details")
+            masked = {key: text[:TEXT_LIMITS[key]] for key, text in masked.items()}
             if path == "/diagnose":
                 result = self._diagnose(payload, masked, language)
             else:
@@ -103,7 +106,7 @@ class PreviewApp:
         return STATUSES.get(result["status"], 200), result
 
     def _danger(self, path: str, payload: dict, masked: dict, language: str, concerns: list[str]) -> dict:
-        facts = {key: text[:160 if key in ("location", "scope_detail") else 2000] for key, text in masked.items()}
+        facts = {key: text[:TEXT_LIMITS[key]] for key, text in masked.items()}
         if path == "/chat":
             facts["symptoms"] = facts.get("message", "")
         if payload.get("scope") in ("single_house", "whole_longhouse", "unknown", "other"):
@@ -113,20 +116,32 @@ class PreviewApp:
         result["technician_report"] = report_fields(
             facts, concerns, priority="high", photo="omitted" if payload.get("photo") else "none",
         )
-        with self.store.lock:
+        try:
             if path == "/diagnose":
                 case = Case("danger", "C", "danger_match", concerns, [], self.store.now() + DAY)
                 result["case_token"] = self.store.create(case)
+                result["expires_at"] = case.expires_at
             else:
                 token = payload.get("case_token")
-                case = self.store.get(token) if isinstance(token, str) and len(token) == 43 else None
-                if case:
-                    self._promote(case, "danger_match", concerns)
-                    result["case_token"] = token
-                    result["technician_report"]["safety_concerns"] = case.concerns
-            if case:
-                result["expires_at"] = case.expires_at
+                if isinstance(token, str) and len(token) == 43:
+                    self._persist_danger(token, concerns, result)
+        except Unavailable:
+            # A storage outage cannot suppress the immediate safety response.
+            pass
         return result
+
+    def _persist_danger(self, token: str, concerns: list[str], result: dict):
+        for _ in range(3):
+            try:
+                with self.store.edit(token) as case:
+                    if case is None:
+                        return
+                    self._promote(case, "danger_match", concerns)
+                result["case_token"], result["expires_at"] = token, case.expires_at
+                result["technician_report"]["safety_concerns"] = case.concerns
+                return
+            except CaseConflict:
+                continue
 
     def _invoke(self, step: str, **context):
         for attempt in range(2):
@@ -139,7 +154,7 @@ class PreviewApp:
         response = self._invoke(phase, **context)
         if response.stop_reason != "end_turn":
             raise Unavailable
-        return validate(schema, response.content)
+        return validate(schema, scrub_output(validate(schema, response.content)))
 
     def _diagnose(self, payload: dict, masked: dict, language: str) -> dict:
         required = ["location", "scope", "symptoms", "weather_usage"]
@@ -152,7 +167,7 @@ class PreviewApp:
             return result
 
         facts = {**masked, "scope": payload["scope"]}
-        scenario = match_demo(facts)
+        scenario = "live" if self.live else match_demo(facts)
         if scenario is None:
             return envelope(language, "unavailable", "temporarily_unavailable")
         result = envelope(language)
@@ -167,6 +182,8 @@ class PreviewApp:
         appliances = []
         concerns = []
         context = {"scenario": scenario, "language": language}
+        if self.live:
+            context["facts"] = facts
         try:
             assessment = self._completed("diagnosis", "DiagnosisModel", **context)
             outcome, reason = assessment["outcome"], assessment["reason"]
@@ -181,7 +198,8 @@ class PreviewApp:
                 if reason == "uncertain":
                     result["message_keys"].append("cause_uncertain")
                 result["technician_report"] = report_fields(facts, concerns, priority="high" if concerns else "normal", photo=photo_status)
-                details = self._completed("report", "ReportModel", **context)
+                report_context = {**context, "reason": reason} if self.live else context
+                details = self._completed("report", "ReportModel", **report_context)
                 concerns = list(dict.fromkeys(concerns + details["concerns"]))
                 result["technician_report"] = report_fields(
                     facts, concerns, priority="high" if concerns else "normal", photo=photo_status, details=details,
@@ -195,7 +213,7 @@ class PreviewApp:
                 result["no_visit"] = True
                 appliances = [
                     row for row in extracted["appliances"]
-                    if row["name"].casefold() in {"freezer", "rice cooker", "tv", "led light", "kettle"}
+                    if row["name"].casefold() in TYPICAL_WATTS
                 ]
         except Refused:
             result["status"] = "caretaker"
@@ -215,8 +233,13 @@ class PreviewApp:
         token = payload["case_token"]
         request_id = payload["request_id"]
         topic = chat_topic(message)
-        with self.store.lock:
-            case = self.store.get(token)
+        try:
+            return self._update_chat(token, request_id, language, topic, message)
+        except CaseConflict:
+            return envelope(language, "conflict", "retry_question")
+
+    def _update_chat(self, token: str, request_id: str, language: str, topic: str, message: str) -> dict:
+        with self.store.edit(token) as case:
             if case is None:
                 return envelope(language, "expired", "case_expired")
             if request_id in case.request_ids:
@@ -227,7 +250,7 @@ class PreviewApp:
                 result["message_keys"].append("energy_unavailable")
             else:
                 try:
-                    answer = self._chat_reply(case, language, topic)
+                    answer = self._chat_reply(case, language, topic, message)
                     if answer["escalate_to_c"] or answer["concerns"]:
                         self._promote(case, "fault_evidence", answer["concerns"])
                         result["message_keys"].append("call_caretaker")
@@ -251,13 +274,20 @@ class PreviewApp:
                 result["technician_report"] = report_fields({}, case.concerns, priority="high" if case.concerns else "normal")
             return result
 
-    def _chat_reply(self, case: Case, language: str, topic: str) -> dict:
+    def _chat_reply(self, case: Case, language: str, topic: str, message: str) -> dict:
         tool_results = []
+        live_context = {}
+        if self.live:
+            live_context = {
+                "question": message,
+                "assessment": {"outcome": case.outcome, "reason": case.reason, "concerns": case.concerns},
+            }
         retry = 0
         while True:
             response = self.provider.reply(
                 "chat", scenario=case.scenario, language=language, attempt=retry,
-                topic=topic, history=tuple(case.turns), tool_results=tuple(tool_results), appliances=tuple(case.appliances),
+                topic=topic, history=tuple(case.turns), tool_results=tuple(tool_results),
+                appliances=tuple(case.appliances), **live_context,
             )
             if response.stop_reason == "refusal":
                 if retry == 1:
@@ -265,13 +295,16 @@ class PreviewApp:
                 retry = 1
                 continue
             if response.stop_reason == "end_turn":
-                return validate("ChatModel", response.content)
+                return validate("ChatModel", scrub_output(validate("ChatModel", response.content)))
             if response.stop_reason != "tool_use" or not isinstance(response.content, list) or not response.content:
                 raise Unavailable
             if len(response.content) + len(tool_results) > 4:
                 raise Unavailable
             for tool in response.content:
-                tool_results.append(self._tool(tool, case, language))
+                arguments, result = self._tool(tool, case, language)
+                if self.live:
+                    result = {"id": tool["id"], "name": tool["name"], "arguments": arguments, "result": result}
+                tool_results.append(result)
 
     @staticmethod
     def _tool(tool: dict, case: Case, language: str) -> dict:
@@ -283,13 +316,13 @@ class PreviewApp:
         if any(unsafe_output_text(text) or concerns_in(text) for text in dynamic_strings(arguments)):
             raise Unavailable
         if name == "get_case":
-            return {"outcome": case.outcome, "reason": case.reason, "concerns": case.concerns}
+            return arguments, {"outcome": case.outcome, "reason": case.reason, "concerns": case.concerns}
         if name == "energy_calc":
             if case.outcome == "C":
-                return {"status": "energy_unavailable"}
-            return calculate_energy(arguments["appliances"])
+                return arguments, {"status": "energy_unavailable"}
+            return arguments, calculate_energy(arguments["appliances"])
         normalized = phrase_text(arguments["query"])
-        return {"passages": [
+        return arguments, {"passages": [
             CATALOGS[language][entry["key"]] for entry in GUIDANCE
             if any(phrase_text(term) in normalized for term in entry["topics"])
         ][:3]}

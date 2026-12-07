@@ -28,7 +28,27 @@ uv run --project src python -m evals.run --write-report
 uv run --project src python -m evals.run --suite red-team --write-report
 ```
 
-The verified suites and their scope are in [local smoke](evals/reports/local-smoke.md) and [local red-team](evals/reports/local-red-team.md). The agent-scoped Kiro profiles and hooks use the current v1 configuration format. Check the signed-in Kiro profile's model picker for Claude Sonnet 5.5 and Haiku 5.5 before running the configured roles. AWS hosting and live inference are tracked in [the task plan](.kiro/specs/solarfix-bedrock/tasks.md).
+The verified suites and their scope are in [local smoke](evals/reports/local-smoke.md) and [local red-team](evals/reports/local-red-team.md). The agent-scoped Kiro profiles and hooks use the current v1 configuration format. Check the signed-in Kiro profile's model picker for Claude Sonnet 5.5 and Haiku 5.5 before running the configured roles.
+
+## Deploy the AWS preview
+
+The [manual GitHub workflow](.github/workflows/deploy.yml) tests and packages the app and synthesizes the CDK stack. It deploys only with the **deploy** input enabled. The cloud preview serves the site through CloudFront and private S3. A regional REST API sends `/diagnose` and `/chat` to one Python 3.12 Lambda. DynamoDB holds expiring case summaries and diagnosis counters. Lambda sends sanitized text to Bedrock using Anthropic Messages on `bedrock-runtime`. Photos are omitted from model calls until local image privacy screening is verified.
+
+1. Verify the selected Claude profiles in Bedrock for the target account and Region and check the account's inference logging and retention settings. Global inference profiles can process requests outside the source Region. Use synthetic cases for the preview. The Malaysia tutorial sandbox uses Haiku 4.5 and Sonnet 4.6. [Sandbox model access](https://docs.eliteacademy.id/tutorials/partyrock-to-aws/tutorial.html) · [AWS global inference](https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html)
+2. Create an AWS OIDC role that trusts the `main` branch of `AI-RIZZ/solarfix`. It needs access to the CDK bootstrap roles for the target account and Region. Verify that the CDK bootstrap stack is available and that the account permits the stack's resources. [GitHub OIDC](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) · [AWS CDK bootstrap](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html)
+3. Set these repository variables in **Settings → Secrets and variables → Actions → Variables**.
+
+   | Variable | Value |
+   | --- | --- |
+   | `AWS_ROLE_ARN` | The AWS role ARN for GitHub OIDC |
+   | `AWS_REGION` | Defaults to `ap-southeast-5` |
+   | `SOLARFIX_PREVIEW_IPV4` | The tester's public IPv4 address allowed by CloudFront |
+   | `SOLARFIX_PRIMARY_MODEL` | `global.anthropic.claude-haiku-5-5` or `global.anthropic.claude-haiku-4-5-20251001-v1:0` |
+   | `SOLARFIX_REFUSAL_MODEL` | `global.anthropic.claude-sonnet-5-5` for Haiku 5.5 or `global.anthropic.claude-sonnet-4-6` for Haiku 4.5 |
+
+4. On the default branch, open **Actions → Deploy SolarFix → Run workflow**. Run with **deploy** unchecked to test and synthesize. After approving the preview deployment, rerun with **deploy** checked. Open the CloudFront URL from the run summary from the configured IPv4 address. Try a new synthetic case, a follow-up question, and the Sparks case. [GitHub manual workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+
+Bedrock may need up to approximately 90 seconds to compile a new output schema. The first request for a schema can time out within the preview's request deadline. The [task plan](.kiro/specs/solarfix-bedrock/tasks.md) tracks AWS account verification, live smoke, native-speaker review, and resident release. [AWS structured outputs](https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html)
 
 ## Banner
 

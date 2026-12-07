@@ -1,10 +1,11 @@
 import json
+import os
 from decimal import Decimal
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ.get("LAMBDA_TASK_ROOT") or Path(__file__).resolve().parents[2])
 MAX_BODY = 768 * 1024
 MAX_PHOTO_BYTES = 512 * 1024
 
@@ -23,6 +24,15 @@ VALIDATORS = {
 def validate(name: str, data):
     VALIDATORS[name].validate(data)
     return data
+
+
+def decode_json(data: bytes | str):
+    def reject_constant(_value):
+        raise ValueError("Non-finite JSON number")
+
+    if isinstance(data, bytes):
+        data = data.decode("utf-8")
+    return json.loads(data, parse_float=Decimal, parse_constant=reject_constant)
 
 
 def encode_json(data) -> bytes:

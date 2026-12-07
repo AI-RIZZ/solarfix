@@ -1,6 +1,8 @@
 {
   "language": "Bahasa",
   "preview": "Pratonton setempat",
+  "aws_preview": "Pratonton AWS",
+  "aws_unavailable": "SolarFix tidak tersedia buat sementara waktu. Cuba lagi sebentar lagi.",
   "hero_title": "Bantuan solar luar grid",
   "hero_description": "Laporkan masalah elektrik di rumah panjang anda dan lihat tindakan seterusnya.",
   "hero_alt": "Rumah panjang di Sarawak dengan panel solar di tepi sungai",

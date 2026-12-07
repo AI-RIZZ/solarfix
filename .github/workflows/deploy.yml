@@ -1,0 +1,89 @@
+name: Deploy SolarFix
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the verified build to the AWS preview account
+        type: boolean
+        default: false
+
+concurrency:
+  group: solarfix-aws-preview
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-5' }}
+      SOLARFIX_PRIMARY_MODEL: ${{ vars.SOLARFIX_PRIMARY_MODEL }}
+      SOLARFIX_REFUSAL_MODEL: ${{ vars.SOLARFIX_REFUSAL_MODEL }}
+      SOLARFIX_PREVIEW_IPV4: ${{ vars.SOLARFIX_PREVIEW_IPV4 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.13'
+      - name: Test and package
+        run: |
+          uv sync --locked --project src
+          uv run --locked --project src python -m pytest tests
+          uv run --locked --project src python -m evals.run
+          uv run --locked --project src python -m evals.run --suite red-team
+          npm ci --prefix web --ignore-scripts
+          npm test --prefix web
+          npm run build --prefix web
+          python infra/package_lambda.py
+          npm ci --prefix infra --ignore-scripts
+      - name: Synthesize with test configuration
+        if: '!inputs.deploy'
+        working-directory: infra
+        env:
+          CDK_DEFAULT_ACCOUNT: '000000000000'
+          SOLARFIX_PRIMARY_MODEL: global.anthropic.claude-haiku-5-5
+          SOLARFIX_REFUSAL_MODEL: global.anthropic.claude-sonnet-5-5
+          SOLARFIX_PREVIEW_IPV4: '192.0.2.1'
+        run: npm run cdk -- synth --no-lookups --quiet
+      - name: Check deployment settings
+        if: inputs.deploy
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+        run: |
+          for setting in AWS_ROLE_ARN SOLARFIX_PRIMARY_MODEL SOLARFIX_REFUSAL_MODEL SOLARFIX_PREVIEW_IPV4; do
+            if [[ -z "${!setting}" ]]; then
+              echo "::error::Set the $setting repository variable."
+              exit 1
+            fi
+          done
+      - name: Assume AWS deployment role
+        if: inputs.deploy
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: SolarFix-${{ github.run_id }}
+      - name: Diff and deploy preview stack
+        if: inputs.deploy
+        working-directory: infra
+        run: |
+          npm run cdk -- synth --no-lookups --quiet
+          npm run cdk -- diff --method=template
+          npm run cdk -- deploy --require-approval never --outputs-file .build/outputs.json
+          preview_url=$(node -p "require('./.build/outputs.json').SolarFixPreview.PreviewUrl")
+          echo "SolarFix preview URL is $preview_url" >> "$GITHUB_STEP_SUMMARY"
