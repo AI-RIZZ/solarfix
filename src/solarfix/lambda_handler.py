@@ -40,12 +40,10 @@ def _application(context):
 
 def handler(event, context):
     started = time.monotonic()
-    request_http = (event.get("requestContext") or {}).get("http") or {}
-    route = event.get("resource") or event.get("rawPath")
-    method = event.get("httpMethod") or request_http.get("method")
+    route = event.get("resource")
     if route not in ("/diagnose", "/chat"):
         return _reply(404, envelope("en", "invalid_request", "invalid_request"))
-    if method != "POST":
+    if event.get("httpMethod") != "POST":
         return _reply(405, envelope("en", "invalid_request", "invalid_request"))
 
     try:

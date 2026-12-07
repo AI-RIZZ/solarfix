@@ -8,8 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "infra/.build"
 ASSETS = (
-    "schemas/contracts.json", "guidance/entries.json", "prompts/fixtures/replies.json",
-    "web/content/demos.json", "web/content/safety.json", "web/content/i18n",
+    "schemas/contracts.json", "guidance/entries.json", "web/content/safety.json", "web/content/i18n",
 )
 
 

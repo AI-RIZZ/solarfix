@@ -1,13 +1,12 @@
 from copy import deepcopy
 from dataclasses import dataclass
+from functools import cache
 
 from solarfix.contracts import read_json
 from solarfix.safety import phrase_text
 
 LANGUAGES = ("en", "ms", "iba")
-DEMO = read_json("web/content/demos.json")
 CATALOGS = {lang: read_json(f"web/content/i18n/{lang}.json") for lang in LANGUAGES}
-REPLIES = read_json("prompts/fixtures/replies.json")
 GUIDANCE = read_json("guidance/entries.json")
 TOPICS = {
     "energy": ("energy", "allowance", "wh", "appliance", "appliances", "tenaga", "watt", "peruntukan", "karan"),
@@ -22,8 +21,18 @@ class Reply:
     content: object
 
 
+@cache
+def demo_cases() -> dict:
+    return read_json("web/content/demos.json")
+
+
+@cache
+def _fixture_replies() -> dict:
+    return read_json("prompts/fixtures/replies.json")
+
+
 def match_demo(report: dict) -> str | None:
-    for scenario, example in DEMO.items():
+    for scenario, example in demo_cases().items():
         for locale in LANGUAGES:
             if locale not in example:
                 continue
@@ -47,7 +56,7 @@ class FixtureProvider:
     def reply(self, step: str, *, scenario: str, language: str, attempt: int,
               topic: str = "other", history=(), tool_results=(), appliances=()) -> Reply:
         if step != "chat":
-            content = deepcopy(REPLIES[scenario][step])
+            content = deepcopy(_fixture_replies()[scenario][step])
             if step == "diagnosis":
                 translations = content["explanation"]
                 content["explanation"] = translations.get(language, translations["en"])

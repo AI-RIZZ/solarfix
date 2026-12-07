@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from solarfix.app import PreviewApp
 from solarfix.contracts import ROOT, encode_json, validate
-from solarfix.fixtures import DEMO, FixtureProvider, Reply
+from solarfix.fixtures import FixtureProvider, Reply, demo_cases
 from solarfix.safety import contains_handling_advice, dynamic_strings
 
 
@@ -27,7 +27,7 @@ class RecordedProvider(FixtureProvider):
 
 
 def request_for(demo="rain", language="en", **changes):
-    sample = DEMO[demo]
+    sample = demo_cases()[demo]
     symptoms, usage = sample.get(language, sample["en"])
     return {
         "request_id": str(uuid4()), "device_nonce": str(uuid4()), "language": language,

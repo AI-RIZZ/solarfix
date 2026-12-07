@@ -76,7 +76,7 @@
   "concerns_water_in_box": "Ai dalam peti",
   "concerns_other_risk": "Bahaya bukai",
   "chat_title": "Tanya SolarFix",
-  "chat_wait": "Tau tanya lebuh penilaian chunto udah tembu.",
+  "chat_wait": "Tau tanya lebuh penilaian udah tembu.",
   "chat_placeholder": "Tanya utai bukai",
   "chat_send": "Kirim",
   "chat_pending": "Meresa…",
@@ -89,7 +89,7 @@
   "energy_unavailable": "Semak Tenaga Sehari diseliahka ungkup kes tu.",
   "temporarily_unavailable": "Chunto tu semina ngena kes ti disediaka. Uji Hari ujan tauka Bunga api.",
   "connection_error": "Pelayan SolarFix lokal enda bejalai. Uji baru lebuh iya bejalai.",
-  "diagnosis_limit": "Perengka tu udah ngena 10 penilaian chunto sehari tu.",
+  "diagnosis_limit": "Perengka tu udah ngena 10 penilaian sehari tu.",
   "case_expired": "Kes tu udah abis. Kirim laporan baru.",
   "retry_question": "Kes tu udah berubah. Tanya baru.",
   "invalid_request": "Peresa butir laporan lalu uji baru.",
@@ -103,5 +103,5 @@
   "appliance_tv": "TV",
   "appliance_led_light": "Lampu LED",
   "appliance_kettle": "Cerek",
-  "footer": "Saut chunto aja · Jaku keselamatan benung nganti semakan"
+  "footer": "Jaku keselamatan benung nganti semakan"
 }

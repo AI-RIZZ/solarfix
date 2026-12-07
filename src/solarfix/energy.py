@@ -9,20 +9,19 @@ TYPICAL_WATTS = {
 }
 
 
-def calculate_energy(appliances: list[dict], *, inferred: bool = True) -> dict:
+def calculate_energy(appliances: list[dict]) -> dict:
     validate("Appliances", {"appliances": appliances})
     rows = []
     for appliance in appliances:
         name = appliance["name"].strip()
         watts = appliance["watts"]
-        estimated = inferred or watts is None
         if watts is None:
             watts = TYPICAL_WATTS.get(name.casefold())
         hours = appliance["hours"]
         energy = None
         if watts is not None and hours is not None:
             energy = Decimal(str(watts)) * Decimal(str(hours))
-        rows.append({"name": name, "watts": watts, "hours": hours, "wh": energy, "estimated": estimated})
+        rows.append({"name": name, "watts": watts, "hours": hours, "wh": energy, "estimated": True})
 
     total = None
     percentage = None

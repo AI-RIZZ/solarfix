@@ -76,7 +76,7 @@
   "concerns_water_in_box": "Air dalam kotak",
   "concerns_other_risk": "Risiko keselamatan lain",
   "chat_title": "Tanya SolarFix",
-  "chat_wait": "Tersedia selepas penilaian contoh.",
+  "chat_wait": "Tersedia selepas penilaian.",
   "chat_placeholder": "Tanya soalan susulan",
   "chat_send": "Hantar",
   "chat_pending": "Menyemak…",
@@ -89,7 +89,7 @@
   "energy_unavailable": "Semakan Tenaga Harian tidak dijalankan untuk kes ini.",
   "temporarily_unavailable": "Pratonton ini menilai contoh yang disediakan. Cuba Hari hujan atau Percikan api.",
   "connection_error": "Pelayan SolarFix setempat tidak tersedia. Cuba lagi apabila ia berjalan.",
-  "diagnosis_limit": "Peranti ini telah menggunakan 10 penilaian contoh hari ini.",
+  "diagnosis_limit": "Peranti ini telah menggunakan 10 penilaian hari ini.",
   "case_expired": "Kes ini telah tamat. Hantar laporan baharu untuk meneruskan.",
   "retry_question": "Kes ini telah berubah. Cuba soalan itu sekali lagi.",
   "invalid_request": "Semak butiran laporan dan cuba lagi.",
@@ -103,5 +103,5 @@
   "appliance_tv": "TV",
   "appliance_led_light": "Lampu LED",
   "appliance_kettle": "Cerek",
-  "footer": "Jawapan contoh sahaja · Terjemahan keselamatan menunggu semakan penutur asli"
+  "footer": "Terjemahan keselamatan menunggu semakan penutur asli"
 }

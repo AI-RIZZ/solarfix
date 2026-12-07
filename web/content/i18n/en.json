@@ -76,7 +76,7 @@
   "concerns_water_in_box": "Water in the box",
   "concerns_other_risk": "Other safety risk",
   "chat_title": "Ask SolarFix",
-  "chat_wait": "Available after a demo assessment.",
+  "chat_wait": "Available after an assessment.",
   "chat_placeholder": "Ask a follow-up question",
   "chat_send": "Send",
   "chat_pending": "Checking…",
@@ -89,7 +89,7 @@
   "energy_unavailable": "The Daily Energy Check is skipped for this case.",
   "temporarily_unavailable": "This preview can assess the supplied demo cases. Try Rainy days or Sparks.",
   "connection_error": "The local SolarFix server is unavailable. Try again once it is running.",
-  "diagnosis_limit": "This device has used its 10 daily demo assessments.",
+  "diagnosis_limit": "This device has used its 10 daily assessments.",
   "case_expired": "This case has expired. Submit a new report to continue.",
   "retry_question": "The case changed. Try the question again.",
   "invalid_request": "Check the report details and try again.",
@@ -103,5 +103,5 @@
   "appliance_tv": "TV",
   "appliance_led_light": "LED light",
   "appliance_kettle": "Kettle",
-  "footer": "Demo responses only · Safety translations pending native-speaker review"
+  "footer": "Safety translations pending native-speaker review"
 }
