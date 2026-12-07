@@ -9,7 +9,7 @@ from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
 
 from solarfix import lambda_handler
-from solarfix.app import PreviewApp
+from solarfix.app import PreviewApp, Unavailable
 from solarfix.bedrock import BedrockProvider
 from solarfix.contracts import MAX_BODY
 from solarfix.dynamo import DynamoCaseStore
@@ -19,6 +19,31 @@ from solarfix.store import Case, CaseConflict, CaseStore
 
 PRIMARY = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
 REFUSAL = "global.anthropic.claude-sonnet-4-6"
+
+
+@pytest.mark.parametrize(('response_format', 'valid'), [
+    ('{}', True),
+    ('```json\n{}\n```', True),
+    ('```\r\n{}\r\n```', True),
+    ('```json\n{}\n```\nExtra commentary.', False),
+])
+def test_converse_photo_reply_accepts_a_single_json_object(response_format, valid):
+    findings = {'observations': ['Cracked cover.'], 'components': ['Battery cover']}
+
+    class RecordedConverse:
+        def converse(self, **request):
+            assert request['messages'][0]['content'][1]['image']['source']['bytes'] == b'fake-jpeg'
+            return {'stopReason': 'end_turn', 'output': {'message': {
+                'content': [{'text': response_format.format(json.dumps(findings))}],
+            }}}
+
+    provider = BedrockProvider(RecordedConverse(), PRIMARY, REFUSAL, lambda: 27)
+    args = dict(scenario='live', language='en', attempt=0, image=b'fake-jpeg')
+    if valid:
+        assert provider.reply('photo_check', **args).content == findings
+    else:
+        with pytest.raises(Unavailable):
+            provider.reply('photo_check', **args)
 
 
 class RecordedBedrock:

@@ -170,7 +170,7 @@ class BedrockProvider:
             content.append({'image': {'format': 'jpeg', 'source': {'bytes': image}}})
         try:
             result = self.client.converse(
-                modelId=self.models[0], system=[{'text': f'{system}\n\n{instructions}\nReturn a single JSON object matching this schema: {contract_text}'}],
+                modelId=self.models[0], system=[{'text': f'{system}\n\n{instructions}\nReturn one raw JSON object without Markdown or commentary. Match this schema: {contract_text}'}],
                 messages=[{'role': 'user', 'content': content}], inferenceConfig={'maxTokens': 1024},
             )
             usage = result.get('usage', {})
@@ -181,6 +181,9 @@ class BedrockProvider:
                 raise Unavailable
             blocks = result['output']['message']['content']
             text, = [block['text'] for block in blocks if 'text' in block]
+            fenced = re.fullmatch(r'```(?:json)?\s*\r?\n(.*?)\r?\n```', text.strip(), re.IGNORECASE | re.DOTALL)
+            if fenced:
+                text = fenced[1]
             return Reply('end_turn', decode_json(text))
         except Exception as exc:
             log.warning('event=bedrock_assessment_failed step=%s error=%s', step, type(exc).__name__)

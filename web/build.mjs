@@ -3,8 +3,10 @@ import { cp, copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promi
 
 await mkdir(new URL('./dist/', import.meta.url), { recursive: true });
 const catalog = JSON.parse(await readFile(new URL('./content/i18n/en.json', import.meta.url), 'utf8'));
+const photoAnalysisEnabled = process.env.SOLARFIX_PHOTO_ANALYSIS === 'true';
 const pageCopy = { ...catalog, og_image: 'https://d2goi3b8ejbbxq.cloudfront.net/og-image.jpg',
-  photo_analysis_enabled: String(process.env.SOLARFIX_PHOTO_ANALYSIS === 'true') };
+  photo_analysis_enabled: String(photoAnalysisEnabled),
+  footer_photo_privacy: photoAnalysisEnabled ? catalog.footer_photo_privacy_enabled : catalog.footer_photo_privacy };
 const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const htmlEscape = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const page = html.replace(/\{\{(\w+)\}\}/g, (_, key) => {
