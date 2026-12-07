@@ -1,6 +1,6 @@
 # SolarFix on Bedrock design
 
-**Status** · Draft for owner approval
+**Status** · Approved for task planning
 
 The design follows the approved [requirements](requirements.md) and the captured [PartyRock widgets](../../../prompts/partyrock/widgets.md). Outcome codes and the 3,000 Wh allowance come from the original app. The browser renders localized results from structured data.
 
@@ -77,7 +77,7 @@ Calculate each row with decimal arithmetic as watts multiplied by hours per day.
 
 1. Check the new question for danger and personal information. A danger hit returns C and High with fixed safety lines. If the current case can be loaded, promote it to C atomically. An expired or unavailable case still gets the local safety response when the current text matches.
 2. Look up the case by its bearer token. Load at most six previous question-and-answer turns with unexpired data. Use sanitized summaries of these turns and the active question in the selected language.
-3. In the first milestone, dispatch scripted fixture tool requests through the live application functions. In the Bedrock milestone, iterate the SDK tool runner one message at a time and disable parallel tool use where supported. Check `stop_reason` and validate tool names and arguments before dispatch. Enforce a shared application-side cap of four calls for the question, including any refusal retry. Once the tool cap is reached, request the final structured answer within the deadline or use the local fallback. [Anthropic SDK tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner)
+3. In the first milestone, dispatch scripted fixture tool requests through the shared application functions. In the Bedrock milestone, iterate the SDK tool runner one message at a time and disable parallel tool use where supported. Check `stop_reason` and validate tool names and arguments before dispatch. Enforce a shared application-side cap of four calls for the question, including any refusal retry. Once the tool cap is reached, request the final structured answer within the deadline or use the local fallback. [Anthropic SDK tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner)
 4. Validate and scan the final reply. Apply any escalation to C before returning it. For a newly escalated question, render the fixed escalation reply and the technician report. For an energy question on a C case, use the fixed `energy_unavailable` message. Persist only an allowed summary. On a concurrent case update, reread the current outcome and retain C. Suppress stale energy results for a C case.
 
 | Tool | Arguments | Behavior |
@@ -304,9 +304,8 @@ The handler checks outcome and reason consistency. A maps to `allowance_used_up`
 - Run builder, evaluator, and safety reviewer in that order for at most three iterations. Require `SAFETY-PASS` before closing an implementation task. Unit tests replay local fixtures for malformed JSON, two refusals, cap exhaustion, concurrent C promotion, and partial R7 inputs. Verify CloudFront POST hashing and function URL policy during infrastructure review.
 - In the local smoke suite, check Rain's 3,470 Wh total and that Sparks returns C, High, fixed safety lines, and no energy content with zero fixture-provider calls. For live-model evaluation, use the required 60 English, 60 Bahasa Malaysia, and 20 Iban JSONL cases over five days. Score outcomes, schema conformance, energy arithmetic, and synthetic PII leakage in code. Two native speakers per language review language quality.
 
-## Open design inputs
+## Release inputs
 
-1. **Safety and localization.** Supply native-speaker-reviewed catalogs, danger and advice lists, and the fixed caretaker message before resident use. Verify the local photo privacy checks with synthetic images before allowing images in live model requests.
-2. **Manual saves.** The proposal uses native Kiro hooks for agent saves and the same commands for manual edits. Confirm if checks must also run automatically on manual saves.
+Supply native-speaker-reviewed catalogs, danger and advice lists, and the fixed caretaker message before resident use. Verify the local photo privacy checks with synthetic images before allowing images in live model requests.
 
-The next approval is this design. After approval, `tasks.md` will map the local milestone to R1–R10 and track live Bedrock integration as deferred work.
+The [implementation tasks](tasks.md) map the local milestone to R1–R10 and track live Bedrock integration as deferred work.
