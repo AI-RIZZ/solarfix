@@ -13,35 +13,66 @@ log.setLevel(logging.INFO)
 
 
 @cache
-def _aws_resources():
+def _aws_session():
     import boto3
+
+    return boto3.session.Session()
+
+
+@cache
+def _bedrock_client():
+    from botocore.config import Config
+
+    config = Config(connect_timeout=1, read_timeout=8, retries={"total_max_attempts": 1})
+    return _aws_session().client("bedrock-runtime", config=config)
+
+
+@cache
+def _aws_resources():
     from botocore.config import Config
 
     from solarfix.dynamo import DynamoCaseStore
 
     no_retries = {"total_max_attempts": 1}
-    session = boto3.session.Session()
-    bedrock = session.client("bedrock-runtime", config=Config(connect_timeout=1, read_timeout=8, retries=no_retries))
-    table = session.resource("dynamodb", config=Config(connect_timeout=1, read_timeout=2, retries=no_retries)).Table(
+    table = _aws_session().resource("dynamodb", config=Config(connect_timeout=1, read_timeout=2, retries=no_retries)).Table(
         os.environ["SOLARFIX_CASE_TABLE"],
     )
     store = DynamoCaseStore(table, os.environ["SOLARFIX_COUNTER_KEY"].encode())
-    return bedrock, store
+    return _bedrock_client(), store
+
+
+def _provider(bedrock, context):
+    return BedrockProvider(
+        bedrock, os.environ["SOLARFIX_PRIMARY_MODEL"], os.environ["SOLARFIX_REFUSAL_MODEL"],
+        lambda: context.get_remaining_time_in_millis() / 1000,
+    )
 
 
 def _application(context):
     bedrock, store = _aws_resources()
-    provider = BedrockProvider(
-        bedrock, os.environ["SOLARFIX_PRIMARY_MODEL"], os.environ["SOLARFIX_REFUSAL_MODEL"],
-        lambda: context.get_remaining_time_in_millis() / 1000,
+    return PreviewApp(_provider(bedrock, context), store, live=True)
+
+
+@cache
+def _forecast_service():
+    from solarfix.forecast import ForecastService
+
+    return ForecastService()
+
+
+def _resolve_districts(context, place, districts):
+    reply = _provider(_bedrock_client(), context).reply(
+        "district", scenario="forecast", language="en", attempt=0, place=place, districts=districts,
     )
-    return PreviewApp(provider, store, live=True)
+    if reply.stop_reason != "end_turn":
+        raise Unavailable
+    return reply.content
 
 
 def handler(event, context):
     started = time.monotonic()
     route = event.get("resource")
-    if route not in ("/diagnose", "/chat"):
+    if route not in ("/diagnose", "/chat", "/forecast"):
         return _reply(404, envelope("en", "invalid_request", "invalid_request"))
     if event.get("httpMethod") != "POST":
         return _reply(405, envelope("en", "invalid_request", "invalid_request"))
@@ -64,7 +95,10 @@ def handler(event, context):
         return _reply(400, envelope("en", "invalid_request", "invalid_request"))
 
     try:
-        status, result = _application(context).handle(route, payload)
+        if route == "/forecast":
+            status, result = _forecast_service().handle(payload, lambda place, districts: _resolve_districts(context, place, districts))
+        else:
+            status, result = _application(context).handle(route, payload)
         response = _reply(status, result)
     except Unavailable:
         status = 503

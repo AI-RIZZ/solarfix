@@ -94,6 +94,14 @@ button { transition: background-color 130ms ease, border-color 130ms ease; }
 .primary-button:hover { background: var(--gold-hover); }
 .primary-button:disabled { opacity: .65; }
 
+.forecast-card { margin-top: 20px; }
+.forecast-card form { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
+.forecast-card form .field { flex: 1 1 210px; }
+.forecast-card .primary-button { min-height: 40px; }
+.forecast-options { display: flex; gap: 8px; flex-wrap: wrap; }
+.forecast-days { display: grid; gap: 5px; padding-left: 0; list-style: none; }
+.forecast-days li { display: flex; align-items: baseline; gap: 8px; }
+
 .assessment-card { scroll-margin-top: 12px; }
 .assessment-card:focus { outline: none; }
 .empty-result { display: grid; justify-items: center; align-content: center; min-height: 218px; padding: 24px 18px; border: 1px dashed #dbe2d4; border-radius: 12px; background: #f8faf4; text-align: center; }

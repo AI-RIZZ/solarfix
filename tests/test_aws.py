@@ -12,6 +12,7 @@ from solarfix.app import PreviewApp
 from solarfix.bedrock import BedrockProvider
 from solarfix.contracts import MAX_BODY
 from solarfix.dynamo import DynamoCaseStore
+from solarfix.forecast import ForecastService, SARAWAK_TIME
 from solarfix.store import Case, CaseConflict, CaseStore
 
 
@@ -128,6 +129,91 @@ def test_chat_replays_only_validated_case_tool_and_masked_question():
     result_block = followup["messages"][-1]["content"][0]
     assert result_block["tool_use_id"] == "toolu_bdrk_case"
     assert json.loads(result_block["content"])["outcome"] == "C"
+
+
+def test_rainy_report_and_chat_merge_use_computed_totals(monkeypatch):
+    client = RecordedBedrock(
+        completed(outcome="B", reason="low_sun", explanation="Several rainy days.", photo_observations=None, concerns=[]),
+        completed(appliances=[
+            {"name": name, "watts": None, "hours": 4, "estimated": True}
+            for name in ("freezer", "TV", "rice cooker")
+        ]),
+        {"stop_reason": "tool_use", "content": [{
+            "type": "tool_use", "id": "toolu_energy", "name": "energy_calc",
+            "input": {"appliances": [
+                {"name": "freezer", "hours": 10, "watts": None, "estimated": True},
+                {"name": "TV", "hours": 3, "watts": None, "estimated": False},
+            ]},
+        }]},
+        completed(reply="The freezer and TV use about 640 Wh, or 21.3% of your allowance. The full table totals 3,440 Wh.",
+                  escalate_to_c=False, topic="energy", concerns=[]),
+        {"stop_reason": "tool_use", "content": [{
+            "type": "tool_use", "id": "toolu_read_energy", "name": "energy_calc", "input": {"appliances": []},
+        }]},
+        completed(reply="The saved estimate is 3,440 Wh.", escalate_to_c=False, topic="energy", concerns=[]),
+    )
+    store = CaseStore()
+    monkeypatch.setattr(lambda_handler, "_aws_resources", lambda: (client, store))
+    monkeypatch.setenv("SOLARFIX_PRIMARY_MODEL", PRIMARY)
+    monkeypatch.setenv("SOLARFIX_REFUSAL_MODEL", REFUSAL)
+
+    initial = lambda_handler.handler(event("/diagnose", report(
+        scope="single_house", scope_detail="", symptoms="Lights go off at 9 pm and return in the morning.",
+        weather_usage="Rain for three days. Freezer, TV and rice cooker used every evening.",
+    )), LambdaContext())
+    result = json.loads(initial["body"])
+    assert initial["statusCode"] == 200
+    assert result["energy_check"]["total_wh"] == 3280
+    assert result["energy_check"]["percentage"] == 109.3
+    assert all(row["hours"] == 4 and row["wh"] is not None for row in result["energy_check"]["rows"])
+
+    def follow_up(message):
+        response = lambda_handler.handler(event("/chat", {
+            "request_id": str(uuid4()), "case_token": result["case_token"], "language": "en", "message": message,
+        }), LambdaContext())
+        assert response["statusCode"] == 200
+        return json.loads(response["body"])
+
+    update = follow_up("Freezer all night, TV 7–10 pm. Is that too much?")
+    assert update["expires_at"] == result["expires_at"]
+    assert update["case_token"] == result["case_token"]
+    energy = update["energy_check"]
+    assert [(row["watts"], row["hours"], row["wh"]) for row in energy["rows"]] == [
+        (100, 10, 400), (80, 3, 240), (700, 4, 2800),
+    ]
+    assert energy["total_wh"] == 3440 and energy["percentage"] == 114.7
+    assert "640 Wh" in update["chat_reply"] and "3,440 Wh" in update["chat_reply"] and "wattage" not in update["chat_reply"]
+    assert follow_up("What is the updated energy estimate?")["energy_check"] == energy
+
+    model_context = json.loads(client.requests[2][1]["messages"][0]["content"])
+    assert [row["watts"] for row in model_context["appliances"]] == [100, 80, 700]
+    tool_message = client.requests[3][1]["messages"][-1]["content"][0]
+    tool_energy = json.loads(tool_message["content"])
+    assert tool_energy.pop("changed_appliances") == {"total_wh": 640, "percentage": 21.3}
+    assert tool_energy == energy
+
+
+def test_forecast_lambda_never_initializes_case_storage_or_logs_place(monkeypatch, caplog):
+    from datetime import datetime
+
+    client = RecordedBedrock(completed(district_ids=["Ds514"]))
+    service = ForecastService(fetch=lambda _: [], clock=lambda: datetime(2026, 12, 7, tzinfo=SARAWAK_TIME))
+    monkeypatch.setattr(lambda_handler, "_forecast_service", lambda: service)
+    monkeypatch.setattr(lambda_handler, "_bedrock_client", lambda: client)
+    monkeypatch.setattr(lambda_handler, "_aws_resources", lambda: pytest.fail("Forecast initialized case storage"))
+    monkeypatch.setenv("SOLARFIX_PRIMARY_MODEL", PRIMARY)
+    monkeypatch.setenv("SOLARFIX_REFUSAL_MODEL", REFUSAL)
+    place = "Synthetic Place"
+
+    with caplog.at_level("INFO", logger="solarfix.lambda"):
+        response = lambda_handler.handler(event("/forecast", {"place": place}), LambdaContext())
+    assert response["statusCode"] == 200 and response["headers"]["Cache-Control"] == "no-store"
+    assert json.loads(response["body"])["districts"] == [{"district_id": "Ds514", "name": "Lubok Antu"}]
+    model, body = client.requests[0]
+    context = json.loads(body["messages"][0]["content"])
+    assert model == PRIMARY and body["max_tokens"] == 128
+    assert set(context) == {"language", "place", "districts"}
+    assert "tools" not in body and place not in caplog.text
 
 
 class VersionedTable:

@@ -1,0 +1,11 @@
+{
+  "led light": { "watts": 10, "hours": 5, "estimated": true },
+  "freezer": { "watts": 100, "hours": 24, "duty_cycle": 0.4, "estimated": true },
+  "fridge": { "watts": 80, "hours": 24, "duty_cycle": 0.4, "estimated": true },
+  "tv": { "watts": 80, "hours": 4, "estimated": true },
+  "rice cooker": { "watts": 700, "hours": 0.5, "estimated": true },
+  "fan": { "watts": 50, "hours": 6, "estimated": true },
+  "phone charger": { "watts": 10, "hours": 3, "estimated": true },
+  "kettle": { "watts": 1500, "estimated": true },
+  "iron": { "watts": 1000, "estimated": true }
+}

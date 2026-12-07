@@ -44,7 +44,7 @@ Set up the workspace, local server, and contracts first. The diagnosis and chat 
 
 - [x] 7. Implement the shared daily energy calculator
   - Calculate per-unit Wh, unrounded totals, the 3,000 Wh allowance comparison, and the displayed percentage. Apply typical appliance wattages when needed and label estimates. Withhold incomplete totals and identify missing inputs.
-  - Verify the Rain fixture returns 3,470 Wh and 115.7%, including the four expected appliance rows. Reuse the calculator in chat.
+  - Verify the Rain fixture returns 2,030 Wh and 67.7%, including the four expected appliance rows and the estimated freezer duty cycle. Reuse the calculator in chat.
   - Requirements R4, R6.2, R10.4.
 
 - [x] 8. Assemble the diagnosis and technician report flow

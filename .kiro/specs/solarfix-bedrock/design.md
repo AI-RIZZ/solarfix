@@ -71,7 +71,7 @@ The browser presents plain text and renders tables with DOM text nodes. The trus
 
 Each appliance row represents one unit. Use the reported wattage when available. Where it is missing, apply the original widget's typical wattage in code for a recognized appliance. The extraction schema uses `null` for unknown watts or hours. Allow fractional hours from zero through 24. If an input is still missing, flag the row with the missing value and withhold the aggregate until all rows are usable. Label model-inferred or defaulted values as estimates. Treat a value as resident-provided only when it can be checked against the sanitized report.
 
-Calculate each row with decimal arithmetic as watts multiplied by hours per day. Sum the unrounded row values and compare the total with 3,000 Wh before rounding. Round the displayed allowance percentage to one decimal place. The Rain fixture uses the approved appliance inputs and yields 3,470 Wh and 115.7%. The same calculation serves `energy_calc` in chat.
+Calculate each row with decimal arithmetic as watts multiplied by hours per day and the appliance duty cycle. Sum the unrounded row values and compare the total with 3,000 Wh before rounding. Round the displayed allowance percentage to one decimal place. With the estimated 40% freezer duty cycle, the Rain fixture yields 2,030 Wh and 67.7%. In chat, merge changed rows into the case and use the same calculation for `energy_calc`.
 
 ## Chat flow
 

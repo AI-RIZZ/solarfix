@@ -7,7 +7,7 @@ from jsonschema.exceptions import ValidationError
 from PIL import Image
 
 from solarfix.contracts import MAX_PHOTO_BYTES, validate
-from solarfix.energy import TYPICAL_WATTS, calculate_energy
+from solarfix.energy import DEFAULTS, appliance_name, calculate_energy, merge_appliances
 from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, match_demo
 from solarfix.safety import (
     concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact,
@@ -207,13 +207,13 @@ class PreviewApp:
             else:
                 extracted = self._completed("energy", "Appliances", **context)
                 energy = calculate_energy(extracted["appliances"])
-                if energy["total_wh"] is None:
+                if not energy["rows"]:
                     result["message_keys"].append("energy_incomplete")
                 result["energy_check"] = energy
                 result["no_visit"] = True
                 appliances = [
                     row for row in extracted["appliances"]
-                    if row["name"].casefold() in TYPICAL_WATTS
+                    if appliance_name(row["name"]) in DEFAULTS
                 ]
         except Refused:
             result["status"] = "caretaker"
@@ -250,7 +250,7 @@ class PreviewApp:
                 result["message_keys"].append("energy_unavailable")
             else:
                 try:
-                    answer = self._chat_reply(case, language, topic, message)
+                    answer, energy_appliances = self._chat_reply(case, language, topic, message)
                     if answer["escalate_to_c"] or answer["concerns"]:
                         self._promote(case, "fault_evidence", answer["concerns"])
                         result["message_keys"].append("call_caretaker")
@@ -260,6 +260,11 @@ class PreviewApp:
                         result["message_keys"].append("energy_unavailable")
                     else:
                         result["chat_reply"] = answer["reply"]
+                        if energy_appliances is not None and not unsafe_output_text(answer["reply"]):
+                            result["energy_check"] = calculate_energy(energy_appliances)
+                            case.appliances = [
+                                row for row in energy_appliances if appliance_name(row["name"]) in DEFAULTS
+                            ]
                 except Refused:
                     result["status"] = "caretaker"
                     result["message_keys"].append("call_caretaker")
@@ -274,20 +279,27 @@ class PreviewApp:
                 result["technician_report"] = report_fields({}, case.concerns, priority="high" if case.concerns else "normal")
             return result
 
-    def _chat_reply(self, case: Case, language: str, topic: str, message: str) -> dict:
+    def _chat_reply(self, case: Case, language: str, topic: str, message: str) -> tuple[dict, list[dict] | None]:
         tool_results = []
+        energy_appliances = None
         live_context = {}
+        appliances = tuple(case.appliances)
         if self.live:
             live_context = {
                 "question": message,
                 "assessment": {"outcome": case.outcome, "reason": case.reason, "concerns": case.concerns},
             }
+            if case.outcome != "C":
+                appliances = tuple(
+                    {key: row[key] for key in ("name", "watts", "hours", "estimated")}
+                    for row in calculate_energy(case.appliances)["rows"]
+                )
         retry = 0
         while True:
             response = self.provider.reply(
                 "chat", scenario=case.scenario, language=language, attempt=retry,
                 topic=topic, history=tuple(case.turns), tool_results=tuple(tool_results),
-                appliances=tuple(case.appliances), **live_context,
+                appliances=appliances, **live_context,
             )
             if response.stop_reason == "refusal":
                 if retry == 1:
@@ -295,19 +307,22 @@ class PreviewApp:
                 retry = 1
                 continue
             if response.stop_reason == "end_turn":
-                return validate("ChatModel", scrub_output(validate("ChatModel", response.content)))
+                return validate("ChatModel", scrub_output(validate("ChatModel", response.content))), energy_appliances
             if response.stop_reason != "tool_use" or not isinstance(response.content, list) or not response.content:
                 raise Unavailable
             if len(response.content) + len(tool_results) > 4:
                 raise Unavailable
             for tool in response.content:
-                arguments, result = self._tool(tool, case, language)
+                current = case.appliances if energy_appliances is None else energy_appliances
+                arguments, result, updated = self._tool(tool, case, language, current)
+                if updated is not None:
+                    energy_appliances = updated
                 if self.live:
                     result = {"id": tool["id"], "name": tool["name"], "arguments": arguments, "result": result}
                 tool_results.append(result)
 
     @staticmethod
-    def _tool(tool: dict, case: Case, language: str) -> dict:
+    def _tool(tool: dict, case: Case, language: str, appliances: list[dict]) -> tuple[dict, dict, list[dict] | None]:
         if not isinstance(tool, dict) or tool.get("name") not in TOOL_SCHEMAS:
             raise Unavailable
         name = tool["name"]
@@ -316,16 +331,22 @@ class PreviewApp:
         if any(unsafe_output_text(text) or concerns_in(text) for text in dynamic_strings(arguments)):
             raise Unavailable
         if name == "get_case":
-            return arguments, {"outcome": case.outcome, "reason": case.reason, "concerns": case.concerns}
+            return arguments, {"outcome": case.outcome, "reason": case.reason, "concerns": case.concerns}, None
         if name == "energy_calc":
             if case.outcome == "C":
-                return arguments, {"status": "energy_unavailable"}
-            return arguments, calculate_energy(arguments["appliances"])
+                return arguments, {"status": "energy_unavailable"}, None
+            updated = merge_appliances(appliances, arguments["appliances"])
+            energy = calculate_energy(updated)
+            changed_names = {appliance_name(row["name"]) for row in arguments["appliances"]}
+            if changed_names:
+                subtotal = calculate_energy([row for row in updated if appliance_name(row["name"]) in changed_names])
+                energy["changed_appliances"] = {key: subtotal[key] for key in ("total_wh", "percentage")}
+            return arguments, energy, updated
         normalized = phrase_text(arguments["query"])
         return arguments, {"passages": [
             CATALOGS[language][entry["key"]] for entry in GUIDANCE
             if any(phrase_text(term) in normalized for term in entry["topics"])
-        ][:3]}
+        ][:3]}, None
 
     @staticmethod
     def _promote(case: Case, reason: str, concerns: list[str]):

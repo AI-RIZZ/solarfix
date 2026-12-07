@@ -125,6 +125,20 @@ Resources:
           ThrottlingBurstLimit: 2
           ThrottlingRateLimit: 2
 
+  ForecastApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: forecast
+      EndpointConfiguration: REGIONAL
+      OpenApiVersion: '3.0.1'
+      Auth:
+        ApiKeyRequired: true
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingBurstLimit: 1
+          ThrottlingRateLimit: 1
+
   Handler:
     Type: AWS::Serverless::Function
     Properties:
@@ -157,6 +171,12 @@ Resources:
             Path: /chat
             Method: post
             RestApiId: !Ref Api
+        Forecast:
+          Type: Api
+          Properties:
+            Path: /forecast
+            Method: post
+            RestApiId: !Ref ForecastApi
 
   ApiOriginKey:
     Type: AWS::SecretsManager::Secret
@@ -191,6 +211,26 @@ Resources:
       KeyId: !Ref CloudFrontApiKey
       KeyType: API_KEY
       UsagePlanId: !Ref PreviewUsage
+
+  ForecastUsage:
+    Type: AWS::ApiGateway::UsagePlan
+    Properties:
+      ApiStages:
+        - ApiId: !Ref ForecastApi
+          Stage: !Ref ForecastApiforecastStage
+      Quota:
+        Limit: 100
+        Period: DAY
+      Throttle:
+        BurstLimit: 1
+        RateLimit: 1
+
+  ForecastUsageKey:
+    Type: AWS::ApiGateway::UsagePlanKey
+    Properties:
+      KeyId: !Ref CloudFrontApiKey
+      KeyType: API_KEY
+      UsagePlanId: !Ref ForecastUsage
 
   Site:
     Type: AWS::S3::Bucket
@@ -293,6 +333,15 @@ Resources:
             CustomOriginConfig:
               OriginProtocolPolicy: https-only
               OriginSSLProtocols: [TLSv1.2]
+          - Id: forecast
+            DomainName: !Sub '${ForecastApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+            OriginPath: /forecast
+            OriginCustomHeaders:
+              - HeaderName: X-Api-Key
+                HeaderValue: !Sub '{{resolve:secretsmanager:${ApiOriginKey}:SecretString:::}}'
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
         DefaultCacheBehavior:
           TargetOriginId: site
           ViewerProtocolPolicy: https-only
@@ -309,6 +358,13 @@ Resources:
             ResponseHeadersPolicyId: !Ref SecurityHeaders
           - PathPattern: /chat
             TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: !Ref ApiRequestHeaders
+            ResponseHeadersPolicyId: !Ref SecurityHeaders
+          - PathPattern: /forecast
+            TargetOriginId: forecast
             ViewerProtocolPolicy: https-only
             AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
             CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad

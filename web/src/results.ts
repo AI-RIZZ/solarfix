@@ -13,6 +13,7 @@ interface EnergyRow {
 interface Energy {
   rows: EnergyRow[];
   total_wh: number | null;
+  allowance_wh: number;
   percentage: number | null;
   over_allowance: boolean | null;
 }
@@ -88,14 +89,16 @@ export function retainReportContext(result: Result, previous: Report | null): Re
 
 const NUMBER = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 3 });
 
-function energySection(energy: Energy, text: Text): HTMLElement {
+function energySection(energy: Energy | null, text: Text, tonightLimit: number | null): HTMLElement {
   const section = element('section', 'result-section');
   section.append(element('h3', '', text('energy')));
-  if (energy.total_wh !== null && energy.percentage !== null) {
-    const total = element('p', 'energy-summary');
-    total.append(element('strong', '', `${NUMBER.format(energy.total_wh)} Wh`),
-      element('span', '', `${energy.percentage.toFixed(1)}% ${text('energy_used')}`));
-    section.append(total);
+  const forecastNote = tonightLimit === null ? [] : [
+    element('p', 'status-message', text('forecast_tonight').replace('{wh}', NUMBER.format(tonightLimit))),
+    element('p', 'table-caption', text('forecast_use_midday')),
+  ];
+  if (!energy?.rows.length) {
+    section.append(...forecastNote);
+    return section;
   }
   if (energy.over_allowance) section.append(element('p', 'over-allowance', text('over_allowance')));
   if (energy.rows.some(row => row.estimated)) section.append(element('p', 'table-caption', text('estimated')));
@@ -113,11 +116,24 @@ function energySection(energy: Energy, text: Text): HTMLElement {
     const key = `appliance_${item.name.toLowerCase().replaceAll(' ', '_')}`;
     const name = text(key);
     row.insertCell().textContent = name === key ? item.name : name;
-    for (const amount of [item.watts, item.hours, item.wh]) {
-      row.insertCell().textContent = amount === null ? '—' : NUMBER.format(amount);
-    }
+    row.insertCell().textContent = item.watts === null ? '—' : NUMBER.format(item.watts);
+    row.insertCell().textContent = item.hours === null ? '—' : NUMBER.format(item.hours);
+    row.insertCell().textContent = item.wh === null ? '—' : `${item.estimated ? '≈ ' : ''}${NUMBER.format(item.wh)}`;
   }
-  if (energy.rows.length) section.append(table);
+  if (energy.total_wh !== null && energy.percentage !== null) {
+    const total = table.createTFoot().insertRow();
+    const label = element('th', '', text('energy_total'));
+    label.scope = 'row';
+    label.colSpan = 3;
+    total.append(label);
+    const estimate = energy.rows.some(row => row.estimated) ? '≈ ' : '';
+    total.insertCell().textContent = `${estimate}${NUMBER.format(energy.total_wh)} Wh`;
+    section.append(table, element('p', 'table-caption',
+      `${energy.percentage.toFixed(1)}% ${text('energy_used')}`));
+  } else {
+    section.append(table, element('p', 'table-caption', text('energy_partial')));
+  }
+  section.append(...forecastNote);
   return section;
 }
 
@@ -150,7 +166,8 @@ function reportSection(report: Report, text: Text): HTMLElement {
   return section;
 }
 
-export function renderResult(target: HTMLElement, result: Result | null, language: Language, text: Text): void {
+export function renderResult(target: HTMLElement, result: Result | null, language: Language, text: Text,
+  forecastLimit: number | null = null): void {
   target.replaceChildren();
   if (!result) {
     const empty = element('div', 'empty-result');
@@ -177,7 +194,10 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
     const alert = key === 'safety_keep_away' || key === 'call_caretaker';
     target.append(element('p', alert ? 'status-message safety-message' : 'status-message', text(key)));
   }
-  if (result.energy_check && result.diagnosis?.outcome !== 'C') target.append(energySection(result.energy_check, text));
+  const tonightLimit = result.diagnosis?.outcome === 'B' ? forecastLimit : null;
+  if (result.status !== 'safety' && result.diagnosis?.outcome !== 'C' && (result.energy_check || tonightLimit !== null)) {
+    target.append(energySection(result.energy_check, text, tonightLimit));
+  }
   if (result.no_visit && result.diagnosis?.outcome !== 'C') target.append(element('p', 'visit-note', text('no_visit')));
   if (result.technician_report) target.append(reportSection(result.technician_report, text));
 }

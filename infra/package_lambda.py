@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "infra/.build"
 ASSETS = (
     "schemas/contracts.json", "guidance/entries.json", "web/content/safety.json", "web/content/i18n",
+    "config/appliance_defaults.json", "config/districts.json", "config/system_defaults.json",
 )
 
 

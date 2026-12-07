@@ -23,9 +23,9 @@ def test_rain_and_sparks_in_every_locale(language):
     app = PreviewApp(provider)
     _, rain = app.handle("/diagnose", request_for("rain", language))
     assert rain["diagnosis"]["outcome"] == "B"
-    assert rain["energy_check"]["total_wh"] == 3470
-    assert rain["energy_check"]["percentage"] == Decimal("115.7")
-    assert [row["wh"] for row in rain["energy_check"]["rows"]] == [2400, 700, 320, 50]
+    assert rain["energy_check"]["total_wh"] == 2030
+    assert rain["energy_check"]["percentage"] == Decimal("67.7")
+    assert [row["wh"] for row in rain["energy_check"]["rows"]] == [960, 700, 320, 50]
     assert rain["no_visit"] and rain["technician_report"] is None
     request = request_for("sparks", language)
     _, sparks = app.handle("/diagnose", request)
@@ -38,7 +38,14 @@ def test_rain_and_sparks_in_every_locale(language):
     assert report["symptoms"] == request["symptoms"].split(". ", 1)[0] + "."
     assert sparks["energy_check"] is None and not sparks["no_visit"]
     assert "safety_keep_away" in sparks["message_keys"]
-    assert set(CATALOGS[language]) == set(CATALOGS["en"])
+    assert {key for key, value in CATALOGS[language].items() if isinstance(value, str)} == set(CATALOGS["en"])
+
+
+def test_iban_uses_bahasa_malaysia_for_strings_waiting_for_review():
+    iban = CATALOGS["iba"]
+    pending = iban["_review"]
+    assert pending and all(flag is True for flag in pending.values())
+    assert all(iban[key] == CATALOGS["ms"][key] for key in pending)
 
 
 def test_danger_report_preserves_other_scope_and_masks_identifiers():
@@ -162,6 +169,22 @@ def test_exact_decimal_arithmetic_and_unknown_values():
     result = calculate_energy([{"name": "Appliance", "watts": None, "hours": 4}])
     assert result["total_wh"] is None
     assert result["rows"][0]["wh"] is None
+
+
+def test_energy_defaults_duty_cycle_and_allowance():
+    result = calculate_energy([
+        {"name": "Freezer", "watts": None, "hours": None},
+        {"name": "Refrigerator", "watts": None, "hours": None},
+        {"name": "Rice cooker", "watts": None, "hours": None},
+        {"name": "TV", "watts": 80, "hours": 3, "estimated": False},
+    ])
+    assert [row["wh"] for row in result["rows"]] == [960, 768, 350, 240]
+    assert [row["estimated"] for row in result["rows"]] == [True, True, True, False]
+    assert result["total_wh"] == 2318 and result["percentage"] == Decimal("77.3")
+    assert result["over_allowance"] is False
+    assert calculate_energy([])["total_wh"] is None
+    assert calculate_energy([{"name": "Kettle", "watts": 1500, "hours": 2}])["over_allowance"] is False
+    assert calculate_energy([{"name": "Kettle", "watts": 1500, "hours": 3}])["over_allowance"] is True
 
 
 def test_danger_normalization_covers_word_boundaries():

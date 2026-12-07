@@ -1,8 +1,9 @@
 import { detectDanger, redactDisplay, type DangerCatalog } from './safety.js';
 import { resizePhoto, type PreviewPhoto } from './photo.js';
+import { mountForecast } from './forecast.js';
 import { dangerResult, element, emptyResult, renderResult, retainReportContext, type Language, type Result } from './results.js';
 
-type Catalog = Record<string, string>;
+type Catalog = Record<string, string | Record<string, boolean>>;
 type DemoName = 'rain' | 'sparks';
 type Demo = Record<Language, [string, string]> & { location: string; scope: string };
 type CaseSession = { token: string; expiry: number };
@@ -76,6 +77,7 @@ async function start(): Promise<void> {
   let photoState = 'photo_optional';
   let photoVersion = 0;
   let result: Result | null = null;
+  let forecastLimit: number | null = null;
   let generation = 0;
   let reportPending = false;
   let chatPending = false;
@@ -91,8 +93,16 @@ async function start(): Promise<void> {
       if (key === 'preview') key = 'aws_preview';
       if (key === 'temporarily_unavailable' || key === 'connection_error') key = 'aws_unavailable';
     }
-    return catalogs[language][key] ?? en[key] ?? key;
+    const value = catalogs[language][key] ?? en[key];
+    return typeof value === 'string' ? value : key;
   };
+
+  const forecast = mountForecast(byId('forecast'), cloudPreview, text, limit => {
+    forecastLimit = limit;
+    if (result?.diagnosis?.outcome === 'B' && result.status !== 'safety') {
+      renderResult(results, result, language, text, forecastLimit);
+    }
+  });
 
   function setSession(value: CaseSession | null): void {
     session = value;
@@ -121,7 +131,8 @@ async function start(): Promise<void> {
     for (const node of document.querySelectorAll<HTMLElement>('[data-placeholder]')) node.setAttribute('placeholder', text(node.dataset.placeholder!));
     for (const node of document.querySelectorAll<HTMLElement>('[data-alt]')) node.setAttribute('alt', text(node.dataset.alt!));
     updateControls();
-    renderResult(results, result, language, text);
+    renderResult(results, result, language, text, forecastLimit);
+    forecast.render();
   }
 
   function clearErrors(): void {
@@ -146,6 +157,7 @@ async function start(): Promise<void> {
     chatPending = false;
     clearErrors();
     renderResult(results, null, language, text);
+    forecast.setSuppressed(false);
     updateControls();
   }
 
@@ -161,7 +173,8 @@ async function start(): Promise<void> {
 
   function show(value: Result): void {
     result = value;
-    renderResult(results, value, language, text);
+    forecast.setSuppressed(value.status === 'safety' || value.diagnosis?.outcome === 'C');
+    renderResult(results, value, language, text, forecastLimit);
   }
 
   function revealAssessment(): void {
@@ -279,8 +292,13 @@ async function start(): Promise<void> {
         appendChat(urgent.message_keys.map(text).join(' '), 'assistant');
         return;
       }
-      if (reply.diagnosis?.outcome === 'C' && (urgent || result?.diagnosis?.outcome !== 'C' || reply.status === 'safety')) {
+      if (reply.status === 'safety' || (reply.diagnosis?.outcome === 'C' && (urgent || result?.diagnosis?.outcome !== 'C'))) {
         show(retainReportContext(reply, previousReport));
+      } else if (reply.energy_check && reply.diagnosis?.outcome !== 'C') {
+        const previous = result ?? reply;
+        show({ ...previous, energy_check: reply.energy_check,
+          message_keys: reply.energy_check.rows.length
+            ? previous.message_keys.filter(key => key !== 'energy_incomplete') : previous.message_keys });
       }
       if (reply.message_keys.length) appendChat(reply.message_keys.map(text).join(' '), 'assistant');
       if (reply.chat_reply) appendChat(reply.chat_reply, 'assistant');

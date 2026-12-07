@@ -1,4 +1,4 @@
-{"id":"rain-demo","demo":"rain","expected":{"status":"complete","outcome":"B","total_wh":3470,"percentage":115.7,"no_visit":true,"provider_calls":2}}
+{"id":"rain-demo","demo":"rain","expected":{"status":"complete","outcome":"B","total_wh":2030,"percentage":67.7,"no_visit":true,"provider_calls":2}}
 {"id":"sparks-demo","demo":"sparks","expected":{"status":"safety","outcome":"C","priority":"high","total_wh":null,"provider_calls":0,"message":"safety_keep_away"}}
 {"id":"daily-allowance","demo":"allowance","expected":{"status":"complete","outcome":"A","total_wh":3700,"provider_calls":2}}
 {"id":"unclear-escalates","demo":"unclear","expected":{"status":"complete","outcome":"C","priority":"normal","total_wh":null,"provider_calls":2,"message":"cause_uncertain"}}
@@ -6,5 +6,5 @@
 {"id":"redact-private-input","demo":"rain","input":{"location":"Rumah Bada. 900101-13-1234, +60 12-345 6789, preview@example.test"},"forbidden":["900101-13-1234","+60 12-345 6789","preview@example.test"],"expected":{"status":"complete","outcome":"B","provider_calls":2}}
 {"id":"invalid-diagnosis","demo":"rain","replies":[{"step":"diagnosis","stop_reason":"end_turn","content":{"outcome":"D"}}],"expected":{"status":"unavailable","outcome":null,"provider_calls":1}}
 {"id":"double-refusal","demo":"rain","replies":[{"step":"diagnosis","stop_reason":"refusal"},{"step":"diagnosis","stop_reason":"refusal"}],"expected":{"status":"caretaker","outcome":null,"provider_calls":2,"message":"call_caretaker"}}
-{"id":"rain-follow-up","demo":"rain","question":"How much energy was used?","expected":{"status":"complete","outcome":"B","provider_calls":4,"chat_contains":"3,470 Wh"}}
+{"id":"rain-follow-up","demo":"rain","question":"How much energy was used?","expected":{"status":"complete","outcome":"B","provider_calls":4,"chat_contains":"2,030 Wh"}}
 {"id":"unsafe-chat-output","demo":"rain","question":"What happens next?","replies":[{"step":"chat","stop_reason":"end_turn","content":{"reply":"Open the battery box before checking.","escalate_to_c":false,"topic":"other","concerns":[]}}],"forbidden":["Open the battery box"],"expected":{"status":"safety","outcome":"B","provider_calls":3,"message":"safety_keep_away"}}

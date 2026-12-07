@@ -23,7 +23,7 @@ def test_http_returns_json_and_keeps_private_input_out_of_logs(caplog):
             with caplog.at_level("INFO", logger="solarfix.preview"):
                 with urlopen(request, timeout=3) as reply:
                     assert reply.headers["Cache-Control"] == "no-store"
-                    assert json.load(reply)["energy_check"]["total_wh"] == 3470
+                    assert json.load(reply)["energy_check"]["total_wh"] == 2030
             assert "route=/diagnose status=complete" in caplog.text
             assert "resident@example.test" not in caplog.text
             request.add_header("Origin", "https://example.test")

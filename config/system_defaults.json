@@ -1,0 +1,9 @@
+{
+  "panel_kwp": 1.0,
+  "battery_kwh": 6.0,
+  "daily_allowance_wh": 3000,
+  "performance_ratio": 0.75,
+  "normal_sun_hours": 4.5,
+  "low_sun_threshold_hours": 3.0,
+  "min_tonight_limit_wh": 1500
+}

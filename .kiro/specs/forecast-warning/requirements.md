@@ -1,0 +1,14 @@
+# SolarFix rain forecast requirements
+
+## Location and privacy
+
+- Offer a **Find my district** place search. Accept a public place name such as a town, village, or district. Match verified names and aliases directly. Use the existing Bedrock model to suggest a district when the lookup needs help, and ask the user to confirm the suggested district before fetching its forecast. If the model cannot identify a district, let the user refine the place name. Use the 45 Sarawak administrative districts and their verified MET IDs. [MET Malaysia district listing](https://www.met.gov.my/en/forecast/weather/district/Ds514/)
+- The planned **Use my location** button requests browser location on tap with `enableHighAccuracy: false`, `timeout: 10000`, and `maximumAge: 3600000`. Round both coordinates to two decimal places in the browser. If GPS is unavailable, direct the user to the place search. Keep place search available as a manual override.
+- Ask for a place name in a dedicated forecast field. Explain before submission that the name may be sent to Bedrock for matching. Reject or remove personal details before the lookup. Keep GPS coordinates, report text and chat out of the resolver. Keep typed place names and coordinates out of SolarFix logs, case storage, technician reports and diagnosis or chat responses. The cache may keep only the district ID or an expiring coordinate-derived lookup key. Leave district coordinates unset pending verification. Block GPS implementation until the owner approves how to handle Open-Meteo's retention. [Open-Meteo terms and privacy](https://open-meteo.com/en/terms#privacy)
+
+## Forecast and presentation
+
+- Show the next three Sarawak calendar days after today. A low-sun warning requires at least two consecutive low-sun days in that window. Show a separate current MET warning when its coverage of the selected district can be verified. Omit unavailable output quietly.
+- Show the forecast on the home page after the user chooses a location or district. For outcome B, place an available tonight limit next to today's energy total and include one fixed daytime-use tip. The limit can stand on its own when the total is missing. Explain that SolarFix cannot see the battery.
+- Suppress forecast and energy advice for outcome C and `status: "safety"`. The forecast shall run independently of diagnosis and chat so their safety responses never wait for it. Use the model only to resolve place names. Fetch and interpret weather using code.
+- Use fixed English and Bahasa Malaysia strings. For the Iban locale, use reviewed Iban wording where available and the corresponding Bahasa Malaysia wording otherwise. Mark each new Iban-locale string `"_review": true`. Include source credit for displayed data. Forecast tests use recorded or synthetic responses only.

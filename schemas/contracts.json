@@ -15,7 +15,8 @@
       "properties": {
         "name": { "type": "string", "minLength": 1, "maxLength": 80 },
         "watts": { "type": ["number", "null"], "minimum": 0 },
-        "hours": { "type": ["number", "null"], "minimum": 0, "maximum": 24 }
+        "hours": { "type": ["number", "null"], "minimum": 0, "maximum": 24 },
+        "estimated": { "type": "boolean" }
       }
     },
     "Appliances": {
@@ -57,6 +58,18 @@
         "escalate_to_c": { "type": "boolean" },
         "topic": { "enum": ["diagnosis", "energy", "visit", "safety", "other"] },
         "concerns": { "type": "array", "maxItems": 7, "items": { "$ref": "#/$defs/Concern" } }
+      }
+    },
+    "DistrictMatchModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["district_ids"],
+      "properties": {
+        "district_ids": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "type": "string", "pattern": "^Ds[0-9]{3}$" }
+        }
       }
     },
     "GetCaseArgs": { "type": "object", "properties": {}, "additionalProperties": false },

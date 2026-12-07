@@ -79,7 +79,7 @@ class FixtureProvider:
             if result.get("status") == "energy_unavailable":
                 message = translation["energy_unavailable"]
             elif result["total_wh"] is None:
-                message = translation["energy_incomplete"]
+                message = translation["energy_partial" if result["rows"] else "energy_incomplete"]
             else:
                 message = translation["chat_energy_result"].format(
                     total=f"{result['total_wh']:,.0f}",

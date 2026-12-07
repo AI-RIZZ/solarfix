@@ -13,7 +13,7 @@ npm run build --prefix web
 uv run --project src python -m solarfix.local
 ```
 
-Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Choose **Rainy days**, then **Get assessment**. The result is B with 3,470 Wh, or 115.7% of the daily allowance. Ask “How much energy was used?” in chat. The **Sparks** demo returns C, High, a technician report, and fixed safety messages.
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Choose **Rainy days**, then **Get assessment**. The fixture returns B with an estimated 2,030 Wh, or 67.7% of the daily allowance. Ask “How much energy was used?” in chat. The **Sparks** demo returns C, High, a technician report, and fixed safety messages.
 
 This Windows workspace also has a local virtual environment. Once the web app is built, `src\.venv\Scripts\python.exe -m solarfix.local` runs the same preview. The optional `--port` flag selects another loopback port.
 
@@ -33,6 +33,8 @@ The verified suites and their scope are in [local smoke](evals/reports/local-smo
 ## Deploy the AWS preview
 
 The [manual GitHub workflow](.github/workflows/deploy.yml) tests and packages the app and validates its AWS SAM template. With **deploy** enabled, it uploads the Lambda package to your S3 artifact bucket, deploys `SolarFixPreview`, and publishes the website to the stack's private site bucket. CloudFront serves the site and routes `/diagnose` and `/chat` through a regional REST API to one Python 3.12 Lambda. DynamoDB holds expiring case summaries and diagnosis counters. Lambda sends sanitized text to Bedrock using Anthropic Messages on `bedrock-runtime`. Photos are omitted from model calls until local image privacy screening is verified. [AWS SAM deploy](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-deploy.html)
+
+The AWS preview's place search uses MET Malaysia district forecasts, with Bedrock suggestions for unmatched names. Forecast calls have a separate API usage plan. Numeric solar estimates require verified coordinates in the [district catalog](config/districts.json).
 
 1. Verify the selected Claude profiles in Bedrock for the target account and Region and check the account's inference logging and retention settings. Global inference profiles can process requests outside the source Region. Use synthetic cases for the preview. The Malaysia tutorial sandbox uses Haiku 4.5 and Sonnet 4.6. [Sandbox model access](https://docs.eliteacademy.id/tutorials/partyrock-to-aws/tutorial.html) · [AWS global inference](https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html)
 2. Create or reuse a private S3 artifact bucket in the target Region. Keep **Block Public Access** enabled. Save its name for `SAM_DEPLOY_BUCKET`. [Tutorial deployment bucket](https://docs.eliteacademy.id/tutorials/partyrock-to-aws/tutorial.html)

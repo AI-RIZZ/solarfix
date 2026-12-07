@@ -1,27 +1,65 @@
 from decimal import Decimal, ROUND_HALF_UP
 
-from solarfix.contracts import validate
+from solarfix.contracts import read_json, validate
 
 ALLOWANCE_WH = 3000
-TYPICAL_WATTS = {
-    "led light": 10, "fan": 50, "tv": 80, "rice cooker": 700,
-    "freezer": 100, "kettle": 1500, "iron": 1000, "phone charger": 10,
+DEFAULTS = read_json("config/appliance_defaults.json")
+ALIASES = {
+    "refrigerator": "fridge",
+    "television": "tv",
+    "led lights": "led light",
+    "led bulb": "led light",
+    "led bulbs": "led light",
+    "mobile phone charger": "phone charger",
 }
+
+
+def appliance_name(name: str) -> str:
+    key = " ".join(name.casefold().split())
+    return ALIASES.get(key, key)
+
+
+def merge_appliances(appliances: list[dict], changes: list[dict]) -> list[dict]:
+    rows = [row.copy() for row in appliances]
+    indices = {appliance_name(row["name"]): index for index, row in enumerate(rows)}
+    for change in changes:
+        name = appliance_name(change["name"])
+        if not name:
+            continue
+        if name not in indices:
+            if len(rows) >= 32 or (name not in DEFAULTS and all(change[field] is None for field in ("watts", "hours"))):
+                continue
+            indices[name] = len(rows)
+            rows.append({"name": name if name in DEFAULTS else change["name"], "watts": None, "hours": None})
+        row = rows[indices[name]]
+        if change["watts"] is not None:
+            row["watts"] = change["watts"]
+        if change["hours"] is not None:
+            row["hours"] = change["hours"]
+            row["estimated"] = change.get("estimated", False)
+    return rows
 
 
 def calculate_energy(appliances: list[dict]) -> dict:
     validate("Appliances", {"appliances": appliances})
     rows = []
     for appliance in appliances:
-        name = appliance["name"].strip()
-        watts = appliance["watts"]
-        if watts is None:
-            watts = TYPICAL_WATTS.get(name.casefold())
-        hours = appliance["hours"]
+        key = appliance_name(appliance["name"])
+        defaults = DEFAULTS.get(key, {})
+        name = key if defaults else appliance["name"].strip()
+        watts = appliance["watts"] if appliance["watts"] is not None else defaults.get("watts")
+        hours = appliance["hours"] if appliance["hours"] is not None else defaults.get("hours")
+        duty_cycle = defaults.get("duty_cycle", Decimal(1))
         energy = None
         if watts is not None and hours is not None:
-            energy = Decimal(str(watts)) * Decimal(str(hours))
-        rows.append({"name": name, "watts": watts, "hours": hours, "wh": energy, "estimated": True})
+            energy = Decimal(str(watts)) * Decimal(str(hours)) * duty_cycle
+        used_default = (
+            (appliance["watts"] is None and watts is not None)
+            or (appliance["hours"] is None and hours is not None)
+            or duty_cycle != 1
+        )
+        estimated = appliance.get("estimated", False) or (used_default and defaults.get("estimated", False))
+        rows.append({"name": name, "watts": watts, "hours": hours, "wh": energy, "estimated": estimated})
 
     total = None
     percentage = None
