@@ -97,10 +97,12 @@ button, select, .brand, .file-button { min-height: 44px; min-width: 44px; }
 .primary-button:hover { background: var(--gold-hover); }
 .primary-button:disabled { opacity: .65; }
 
-.forecast-card { padding: 10px; border: 1px solid var(--line); border-radius: 9px; }
+.forecast-card { padding: 10px; border: 1px solid #b5cfdd; border-radius: 9px; background: #e8f3fa; }
 .forecast-card h3 { margin: 0; font-size: 15px; }
-.forecast-card .result-section { margin-top: 7px; padding-top: 7px; }
-.forecast-card summary { margin-top: 5px; min-height: 44px; padding-block: 12px; color: var(--pine); cursor: pointer; font-size: 13px; font-weight: 700; }
+.forecast-card .result-section { margin-top: 7px; padding-top: 7px; border-color: #b5cfdd; }
+.forecast-card summary { margin-top: 5px; min-height: 44px; padding-block: 12px; cursor: pointer; font-size: 13px; font-weight: 700; }
+.forecast-card :is(h3, summary, a) { color: #17465d; }
+.forecast-card .status-message { background: #dcecf7; }
 .forecast-search-row { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin-top: 7px; }
 .forecast-search-row .field { flex: 1 1 180px; }
 .forecast-options { display: flex; gap: 8px; flex-wrap: wrap; }
