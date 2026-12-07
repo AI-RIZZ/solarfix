@@ -78,6 +78,7 @@
   "action_allowance_screen": "Try using your rice cooker or kettle around midday.",
   "weather_as_of": "As of {time}",
   "weather_disagreement": "You noticed sunny weather. Open-Meteo estimates less sun across the area.",
+  "weather_drier_than_reported": "You reported rainy or cloudy weather. Open-Meteo estimates more sun across the area.",
   "weather_good_sun": "Good sun today. Use your allowance between 11 am and 2 pm: cooking, washing, charging. Your battery keeps more for tonight.",
   "weather_rain_midday": "Charge phones and cook at midday if the sun comes out.",
   "past_sun": "According to Open-Meteo weather data for {area}, the last 3 days had about {d1} · {d2} · {d3} hours of good sun ({w1}, {w2}, {w3}). A normal day here gets about {normal} hours.",

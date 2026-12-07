@@ -47,6 +47,7 @@ export interface Result {
   priority?: 'high' | 'normal';
   photo_delivery?: 'weak_signal';
   weather_disagreement?: boolean;
+  weather_drier_than_reported?: boolean;
   questions?: { id: string; text: string; quick_replies?: string[] }[];
   past_sun?: { source: string; area_label: string; normal_sun_hours: number; low_days: number;
     days: { date: string; weekday: string; sun_hours: number }[] } | null;
@@ -317,6 +318,7 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
   }
   if (result.status !== 'safety' && result.past_sun?.days.length === 3) {
     if (result.weather_disagreement) target.append(element('p', 'result-description', text('weather_disagreement')));
+    if (result.weather_drier_than_reported) target.append(element('p', 'result-description', text('weather_drier_than_reported')));
     target.append(pastSunSection(result.past_sun, language, text, lowSunThreshold));
   }
   if (result.status === 'needs_input') {

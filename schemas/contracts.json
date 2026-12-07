@@ -247,6 +247,7 @@
         } },
         "past_sun": { "type": ["object", "null"] },
         "weather_disagreement": { "type": "boolean" },
+        "weather_drier_than_reported": { "type": "boolean" },
         "priority": { "enum": ["high", "normal"] },
         "missing_fields": {
           "type": "array",

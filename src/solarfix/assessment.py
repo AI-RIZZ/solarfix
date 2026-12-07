@@ -25,6 +25,7 @@ WEATHER = re.compile(r'\b(sunny|sun|rain|rainy|cloud|cloudy|rainfall|cerah|hujan
 DAMAGE = re.compile(r'\b(flood|flooded|banjir|bah|storm damage|damaged by (?:a )?storm|ribut.*rosak|rosak.*ribut)\b')
 APPLIANCE = re.compile(r'\b(fridge|freezer|cook(?:er|ing)|kettle|tv|fan|washing|appliances?|peti sejuk|cerek|kipas|periuk)\b')
 SUNNY = re.compile(r'\b(sunny|cerah|minggu terang)\b')
+RAINY = re.compile(r'\b(rain|rainy|cloudy|hujan|mendung|ujan)\b')
 NORMAL_USE = re.compile(r'\b(normal use|usual use|penggunaan biasa|pengena karan baka biasa)\b')
 QUESTION_OPTIONS = {'scope': ('scope_single_house', 'scope_whole_longhouse', 'scope_unknown'),
                     'weather': ('question_sunny', 'question_cloudy', 'scope_unknown')}
@@ -145,8 +146,9 @@ class AssessmentPipeline:
         sunny_reported = bool(SUNNY.search(symptoms + usage))
         normal_sun = case.weather and all(day['sun_hours'] >= case.weather['normal_sun_hours'] for day in case.weather['days'])
         weather_conflict = bool(case.weather and case.weather['low_days'] >= 2 and sunny_reported)
+        drier_than_reported = bool(normal_sun and RAINY.search(symptoms + usage))
         early_cutoff = bool(NIGHT.search(symptoms) and CUTOFF.search(symptoms)) or ' lasts only ' in symptoms
-        likely_fault = early_cutoff and not weather_conflict and (normal_sun or (sunny_reported and NORMAL_USE.search(usage)))
+        likely_fault = early_cutoff and not (weather_conflict or drier_than_reported) and (normal_sun or (sunny_reported and NORMAL_USE.search(usage)))
         allowed = [] if slow or likely_fault or case.rounds >= 2 or case.outcome == 'C' else self.questions_for(case)
         context = {'facts': {key: redact(value) if isinstance(value, str) else value for key, value in case.facts.items()},
                    'answers': case.answers, 'allowed_questions': allowed, 'previous_result': case.outcome,
@@ -220,6 +222,8 @@ class AssessmentPipeline:
             result['past_sun'] = case.weather
             if weather_conflict and not ('open-meteo' in explanation.casefold() and SUNNY.search(phrase_text(explanation))):
                 result['weather_disagreement'] = True
+            if drier_than_reported and not ('open-meteo' in explanation.casefold() and RAINY.search(phrase_text(explanation))):
+                result['weather_drier_than_reported'] = True
         return result
 
     @staticmethod

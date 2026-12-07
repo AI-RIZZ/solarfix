@@ -79,6 +79,7 @@
   "action_allowance_screen": "Cuba guna periuk nasi atau cerek sekitar tengah hari.",
   "weather_as_of": "Setakat {time}",
   "weather_disagreement": "Cuaca nampak cerah di tempat anda. Open-Meteo menganggarkan kurang cahaya matahari di kawasan ini.",
+  "weather_drier_than_reported": "Cuaca dilaporkan hujan atau mendung. Open-Meteo menganggarkan lebih banyak cahaya matahari di kawasan ini.",
   "weather_good_sun": "Cuaca cerah hari ini. Gunakan peruntukan antara 11 pagi dan 2 petang untuk memasak, membasuh dan mengecas. Lebih banyak tenaga bateri kekal untuk malam ini.",
   "weather_rain_midday": "Cas telefon dan masak pada tengah hari jika cuaca cerah.",
   "past_sun": "Menurut data cuaca Open-Meteo untuk {area}, tiga hari lalu menerima kira-kira {d1} · {d2} · {d3} jam cahaya matahari ({w1}, {w2}, {w3}). Hari biasa di sini menerima kira-kira {normal} jam.",

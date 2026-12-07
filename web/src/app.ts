@@ -457,6 +457,7 @@ async function start(): Promise<void> {
     try {
       const pending = await queuedReports();
       if (pending.expired) queueMessage('queue_expired');
+      let sent = 0;
       for (const item of pending.reports) {
         if (offline() || reportPending || chatPending || result?.status === 'needs_info') break;
         const payload: DiagnosisRequest = { request_id: item.id, device_nonce: deviceNonce, language: item.language,
@@ -472,6 +473,7 @@ async function start(): Promise<void> {
           break;
         }
         await removeQueuedReport(item.id);
+        sent++;
         const openReport = () => {
           resetCase();
           activeReportId = item.id;
@@ -490,6 +492,7 @@ async function start(): Promise<void> {
           queueInbox.append(button);
         }
       }
+      if (sent && sent === pending.reports.length && !pending.expired) queueNotice.hidden = true;
     } catch { /* Retry when the app opens or reconnects. */ }
     finally { flushing = false; }
   }
@@ -699,6 +702,9 @@ async function start(): Promise<void> {
   applyLanguage();
   window.addEventListener('online', connectivityChanged);
   window.addEventListener('offline', connectivityChanged);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') connectivityChanged();
+  });
   if (navigator.onLine) void flushQueue();
   else void queuedReports().then(pending => {
     if (pending.expired) queueMessage('queue_expired');

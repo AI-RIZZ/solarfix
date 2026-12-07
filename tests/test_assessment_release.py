@@ -145,3 +145,19 @@ def test_complete_and_signed_past_sun_data():
     assert read_weather(token + 'tampered', key, now.timestamp()) is None
     assert read_weather(token, key, now.timestamp() + 60) is None
     assert past_sun(now, 'Lubok Antu', {}) is None
+
+
+@pytest.mark.parametrize(('input_weather', 'hours', 'field'), [
+    ('Sunny week. Normal use.', '1.2', 'weather_disagreement'),
+    ('Rainy week. Normal use.', '4.8', 'weather_drier_than_reported'),
+])
+def test_weather_disagreement_in_both_directions_keeps_assessment(input_weather, hours, field):
+    now = datetime(2026, 12, 8, 12, tzinfo=SARAWAK_TIME)
+    history = past_sun(now, 'Lubok Antu', {f'2026-12-0{day}': Decimal(hours) for day in (5, 6, 7)})
+    key = b'test-weather-key'
+    provider = RecordedProvider([recorded()])
+    app = PreviewApp(provider, live=True, evidence_key=key)
+    app.store.clock = lambda: now.timestamp()
+    _, result = app.handle('/diagnose', report(weather_usage=input_weather,
+                                               weather_evidence=sign_weather(history, now.timestamp() + 60, key)))
+    assert result[field] is True and result['diagnosis']['outcome'] == 'B'
