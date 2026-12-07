@@ -41,11 +41,16 @@ def test_rain_and_sparks_in_every_locale(language):
     assert {key for key, value in CATALOGS[language].items() if isinstance(value, str)} == set(CATALOGS["en"])
 
 
-def test_iban_uses_bahasa_malaysia_for_strings_waiting_for_review():
+def test_iban_uses_the_review_fallback_for_each_feature():
     iban = CATALOGS["iba"]
     pending = iban["_review"]
     assert pending and all(flag is True for flag in pending.values())
-    assert all(iban[key] == CATALOGS["ms"][key] for key in pending)
+    for key in pending:
+        # Existing energy and forecast strings use Malay. The polish copy uses English.
+        use_malay = key in {"appliance_fridge", "energy_total", "energy_partial"} or (
+            key.startswith("forecast_") and key != "forecast_day_unknown"
+        )
+        assert iban[key] == CATALOGS["ms" if use_malay else "en"][key]
 
 
 def test_danger_report_preserves_other_scope_and_masks_identifiers():

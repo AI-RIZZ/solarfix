@@ -46,6 +46,8 @@ export interface Result {
   missing_fields: string[];
 }
 
+export type ReportFacts = Partial<Pick<Report, 'location' | 'symptoms' | 'scope' | 'scope_detail'>>;
+
 export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', content?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -89,6 +91,64 @@ export function retainReportContext(result: Result, previous: Report | null): Re
 }
 
 const NUMBER = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 3 });
+
+export function actionKeys(result: Result): string[] {
+  if (result.status === 'safety' || result.diagnosis?.outcome === 'C') {
+    return result.message_keys.includes('safety_keep_away')
+      ? ['safety_keep_away', 'call_caretaker'] : ['call_caretaker'];
+  }
+  if (result.diagnosis?.outcome === 'A') return ['action_a'];
+  if (result.diagnosis?.outcome === 'B') {
+    return [result.diagnosis.reason === 'allowance_used_up' ? 'action_b_allowance' : 'action_b_low_sun'];
+  }
+  return [];
+}
+
+function scopeLabel(scope: Report['scope'] | undefined, detail: Report['scope_detail'], text: Text): string {
+  if (!scope) return '';
+  const key = `scope_${scope}`;
+  const label = text(key);
+  if (label === key) return '';
+  return scope === 'other' && detail ? `${label} · ${detail}` : label;
+}
+
+function concernsLabel(concerns: string[], text: Text): string {
+  return concerns.map(concern => {
+    const key = `concerns_${concern}`;
+    const label = text(key);
+    return label === key ? text('concerns_other_risk') : label;
+  }).join(', ');
+}
+
+export function formatCaretakerReport(result: Result, facts: ReportFacts, timestamp: string, text: Text): string {
+  const report = result.technician_report;
+  const outcome = result.diagnosis?.outcome;
+  const values = {
+    report_location: report?.location || facts.location,
+    report_scope: scopeLabel(report?.scope ?? facts.scope, report?.scope_detail ?? facts.scope_detail, text),
+    report_symptoms: report?.symptoms || facts.symptoms,
+    report_outcome: outcome && `${outcome} · ${text(`outcome_${outcome.toLowerCase()}`)}`,
+    next_action: actionKeys(result).map(text).join(' '),
+    report_concerns: concernsLabel(report?.safety_concerns ?? [], text),
+    report_priority: text(report?.priority ?? (result.no_visit ? 'no_visit' : 'normal')),
+    report_date: timestamp,
+  };
+  return Object.entries(values).map(([key, value]) => `${text(key)}: ${value || text('missing')}`).join('\n');
+}
+
+export function messageCopy(key: string, text: Text): string {
+  const label = text(key);
+  return label === key ? text('invalid_request') : label;
+}
+
+export function renderPending(target: HTMLElement, slow: boolean, text: Text): void {
+  const skeleton = element('div', 'result-skeleton');
+  skeleton.setAttribute('aria-hidden', 'true');
+  skeleton.append(element('span', 'skeleton-outcome'), element('span', 'skeleton-action'),
+    element('span', 'skeleton-row'), element('span', 'skeleton-row'), element('span', 'skeleton-row'));
+  target.replaceChildren(element('p', 'status-message', text('working')), skeleton);
+  if (slow) target.append(element('p', 'status-message', text('working_slow')));
+}
 
 function energySection(energy: Energy | null, text: Text, advice: ForecastAdvice | null): HTMLElement {
   const section = element('section', 'result-section');
@@ -142,6 +202,11 @@ function energySection(energy: Energy | null, text: Text, advice: ForecastAdvice
   return section;
 }
 
+export function reportSuggestions(values: string[], text: Text): string {
+  const suggestions = values.map(value => value.trim()).filter(value => value && !/^unavailable$/i.test(value));
+  return suggestions.join(', ') || text('report_assess_on_site');
+}
+
 function reportSection(report: Report, text: Text): HTMLElement {
   const section = element('section', 'result-section');
   section.append(element('h3', '', text('report')));
@@ -149,18 +214,15 @@ function reportSection(report: Report, text: Text): HTMLElement {
   const photoText = report.photo.status === 'omitted'
     ? `${text('photo_present')} · ${text('photo_omitted')}`
     : text(report.photo.status === 'provided' ? 'photo_present' : 'photo_none');
-  const scopeText = report.scope === 'other' && report.scope_detail
-    ? `${text('scope_other')} · ${report.scope_detail}`
-    : report.scope && text(`scope_${report.scope}`);
   const fields = {
     report_location: report.location,
     report_symptoms: report.symptoms,
-    report_scope: scopeText,
+    report_scope: scopeLabel(report.scope, report.scope_detail, text),
     report_weather: report.weather_usage,
     report_photo: report.photo.observations || photoText,
-    report_components: report.components.join(', '),
-    report_concerns: report.safety_concerns.map(concern => text(`concerns_${concern}`)).join(', '),
-    report_tools: report.parts_or_tools.join(', '),
+    report_components: reportSuggestions(report.components, text),
+    report_concerns: concernsLabel(report.safety_concerns, text),
+    report_tools: reportSuggestions(report.parts_or_tools, text),
     report_priority: text(report.priority),
   };
   for (const [label, value] of Object.entries(fields)) {
@@ -176,28 +238,39 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
   target.replaceChildren();
   if (!result) {
     const empty = element('div', 'empty-result');
-    const icon = element('span', 'empty-icon', '☀');
-    icon.setAttribute('aria-hidden', 'true');
+    const icon = element('span', 'empty-icon');
+    const sun = document.getElementById('empty-sun-icon') as HTMLTemplateElement;
+    icon.append(sun.content.cloneNode(true));
     empty.append(icon, element('h3', '', text('empty_title')), element('p', '', text('empty_description')));
     target.append(empty);
     return;
   }
+  const actionLines = actionKeys(result);
   if (result.diagnosis) {
-    const { outcome, reason, explanation } = result.diagnosis;
-    const summary = element('div', outcome === 'C' ? 'outcome outcome-danger' : 'outcome');
+    const { outcome, reason } = result.diagnosis;
+    const summary = element('div', `outcome outcome-${outcome.toLowerCase()}`);
     const copy = element('div');
-    copy.append(element('h3', '', text(`outcome_${outcome.toLowerCase()}`)), element('p', '', text(reason)));
+    copy.append(element('h3', '', text(`outcome_${outcome.toLowerCase()}`)));
     summary.append(element('span', 'outcome-code', outcome), copy);
     target.append(summary);
-    if (explanation && result.language === language) target.append(element('p', 'result-description', explanation));
+    const actions = element('section', outcome === 'C' ? 'next-action urgent-action' : 'next-action');
+    actions.append(element('h3', '', text('next_action')));
+    for (const key of actionLines) actions.append(element('p', 'action-line', text(key)));
+    target.append(actions);
+    const reasonText = text(reason);
+    if (reasonText !== reason) target.append(element('p', 'result-reason', reasonText));
+    if (result.diagnosis.explanation && result.language === language) {
+      target.append(element('p', 'result-description', result.diagnosis.explanation));
+    }
   }
   if (result.status === 'needs_input') {
-    const missing = result.missing_fields.map(text).join(', ');
+    const missing = result.missing_fields.map(key => text(key)).filter((label, index) => label !== result.missing_fields[index]).join(', ');
     target.append(element('p', 'status-message', `${text('needs_input')} ${missing}`));
   }
   for (const key of result.message_keys) {
+    if (result.diagnosis && actionLines.includes(key)) continue;
     const alert = key === 'safety_keep_away' || key === 'call_caretaker';
-    target.append(element('p', alert ? 'status-message safety-message' : 'status-message', text(key)));
+    target.append(element('p', alert ? 'status-message safety-message' : 'status-message', messageCopy(key, text)));
   }
   const advice = result.diagnosis?.outcome === 'B' ? forecast : null;
   if (result.status !== 'safety' && result.diagnosis?.outcome !== 'C' && (result.energy_check || advice)) {

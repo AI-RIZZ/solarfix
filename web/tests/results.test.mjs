@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { matchForecastDistrict } from '../src/forecast-location.ts';
-import { dangerResult, emptyResult, renderResult } from '../src/results.ts';
+import { actionKeys, dangerResult, emptyResult, formatCaretakerReport, renderResult, reportSuggestions } from '../src/results.ts';
 
 class Element {
   children = [];
@@ -76,4 +77,47 @@ test('safety status and outcome C suppress both forecast and energy', () => {
     assert.doesNotMatch(contents(section), /\b(?:energy|forecast_tonight|forecast_use_evening)\b/);
     assert.match(contents(section), /safety_keep_away/);
   }
+});
+
+test('fixed actions follow the outcome and keep safety instructions in order', () => {
+  const base = emptyResult('en', 'complete');
+  for (const [outcome, reason, expected] of [
+    ['A', 'allowance_used_up', ['action_a']],
+    ['B', 'low_sun', ['action_b_low_sun']],
+    ['B', 'allowance_used_up', ['action_b_allowance']],
+    ['C', 'uncertain', ['call_caretaker']],
+  ]) {
+    assert.deepEqual(actionKeys({ ...base, diagnosis: { outcome, reason, explanation: null } }), expected);
+  }
+  assert.deepEqual(actionKeys(dangerResult('en', ['sparks'], 'single_house')), ['safety_keep_away', 'call_caretaker']);
+});
+
+test('blank or unavailable component and tool suggestions are assessed on site', () => {
+  const text = key => key === 'report_assess_on_site' ? 'Technician to assess on site' : key;
+  assert.equal(reportSuggestions([], text), 'Technician to assess on site');
+  assert.equal(reportSuggestions(['  ', ' UNAVAILABLE '], text), 'Technician to assess on site');
+  assert.equal(reportSuggestions(['Unavailable', ' Inverter '], text), 'Inverter');
+});
+
+test('caretaker share text uses localized facts and excludes case tokens and photos', () => {
+  const strings = JSON.parse(readFileSync(new URL('../content/i18n/ms.json', import.meta.url), 'utf8'));
+  const text = key => strings[key] ?? key;
+  const result = dangerResult('en', ['sparks'], 'other');
+  result.case_token = 'private-case-token';
+  result.technician_report.photo.observations = 'private-photo-note';
+  const report = formatCaretakerReport(result, {
+    location: 'Rumah Bada', scope_detail: 'Dua rumah', symptoms: 'Percikan api',
+  }, '7 Dis 2026, 19:30', text);
+  assert.match(report, /Rumah Bada/);
+  assert.match(report, /Dua rumah/);
+  assert.match(report, /Percikan api/);
+  assert.match(report, /C · Juruteknik diperlukan/);
+  assert.ok(report.includes(strings.call_caretaker));
+  assert.ok(report.includes(strings.high));
+  assert.match(report, /7 Dis 2026, 19:30/);
+  assert.doesNotMatch(report, /private-case-token|private-photo-note|Foto/);
+  const rainy = { ...emptyResult('en', 'complete'), no_visit: true, diagnosis: { outcome: 'B', reason: 'low_sun', explanation: null } };
+  const shared = formatCaretakerReport(rainy, { symptoms: 'Lampu padam' }, '7 Dis 2026, 19:30', text);
+  assert.ok(shared.includes('B · Tiada kerosakan ditemui'));
+  assert.ok(shared.includes(strings.no_visit));
 });

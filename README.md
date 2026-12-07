@@ -56,3 +56,6 @@ Bedrock may need up to approximately 90 seconds to compile a new output schema. 
 ## Banner
 
 The [static banner](web/public/longhouse.webp) was generated with the built-in image tool from the original SolarFix brief. The final prompt asked for a wide, softly painterly travel-poster illustration of a traditional Sarawak longhouse with a blue solar-panel roof, centered beside a quiet river with palms and misty rainforest hills under a golden sky, in olive, pine green, yellow, and cream. The artwork contains no people or lettering.
+## Interface credits
+
+SolarFix bundles [Lucide icons](https://lucide.dev/) under the ISC License. The icons derived from Feather are covered by the MIT License. The [bundled licence notice](web/public/lucide-license.txt) includes both copyright and permission notices.

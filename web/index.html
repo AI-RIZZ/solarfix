@@ -4,21 +4,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5ed">
-  <title>SolarFix · Off-grid solar support</title>
+  <title>{{meta_title}}</title>
+  <meta name="description" content="{{meta_description}}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{meta_title}}">
+  <meta property="og:description" content="{{meta_description}}">
+  <meta property="og:image" content="{{og_image}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{meta_title}}">
+  <meta name="twitter:description" content="{{meta_description}}">
+  <meta name="twitter:image" content="{{og_image}}">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+  <link rel="icon" href="icon-512.png" sizes="512x512" type="image/png">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
+  <svg class="icon-library" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="icon-rain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6 M8 14v6 M12 16v6"/></symbol>
+    <symbol id="icon-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14 M12 5v14"/></symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14 m-7-7 7 7-7 7"/></symbol>
+  </svg>
+  <template id="empty-sun-icon"><svg class="icon" aria-hidden="true"><use href="#icon-sun"/></svg></template>
   <header class="site-header">
     <div class="page-width header-inner">
-      <a class="brand" href="./" aria-label="SolarFix home">
-        <span class="brand-mark" aria-hidden="true">☀</span>
+      <a class="brand" href="./" aria-label="SolarFix home" data-label="home_link">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-sun"/></svg></span>
         <span>SolarFix</span>
       </a>
       <div class="header-actions">
-        <span class="preview-tag"><span class="preview-dot" aria-hidden="true"></span><span data-text="preview">Local preview</span></span>
         <label class="language-field">
-          <span class="sr-only" data-text="language">Language</span>
+          <span data-text="language">Language</span>
           <select id="language">
             <option value="en">English</option>
             <option value="ms">Bahasa Malaysia</option>
@@ -35,7 +57,7 @@
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-copy">
         <h1 id="hero-title" data-text="hero_title">Off-grid solar support</h1>
-        <p data-text="hero_description">Report a power problem in your longhouse and see what to do next.</p>
+        <p data-text="hero_description">{{hero_description}}</p>
       </div>
     </section>
 
@@ -47,8 +69,8 @@
         </div>
         <div class="demo-bar">
           <span data-text="demo_caption">Try an example</span>
-          <button class="demo-button" data-demo="rain" type="button" aria-pressed="false"><span class="demo-symbol" aria-hidden="true">☂</span><span data-text="demo_rain">Rainy days</span></button>
-          <button class="demo-button" data-demo="sparks" type="button" aria-pressed="false"><span class="demo-symbol sparks-symbol" aria-hidden="true">ϟ</span><span data-text="demo_sparks">Sparks</span></button>
+          <button class="demo-button" data-demo="rain" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-rain"/></svg><span data-text="demo_rain">Rainy days</span></button>
+          <button class="demo-button" data-demo="sparks" type="button" aria-pressed="false"><svg class="icon sparks-symbol" aria-hidden="true"><use href="#icon-zap"/></svg><span data-text="demo_sparks">Sparks</span></button>
         </div>
 
         <form id="report-form" novalidate>
@@ -85,27 +107,34 @@
           </section>
           <div class="photo-field">
             <div class="photo-info">
-              <span class="photo-icon" aria-hidden="true">+</span>
+              <span class="photo-icon"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></span>
               <div><label class="photo-label" for="photo" data-text="photo">Photo</label><p id="photo-status" aria-live="polite" data-text="photo_optional">Optional</p></div>
             </div>
-            <label class="file-button" for="photo"><span data-text="photo_choose">Choose photo</span><input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <div class="file-button"><span data-text="photo_choose" aria-hidden="true">Choose photo</span><input id="photo" type="file" aria-describedby="photo-status" accept="image/jpeg,image/png,image/webp"></div>
             <button class="text-button" id="remove-photo" type="button" hidden data-text="photo_remove">Remove photo</button>
           </div>
-          <button class="primary-button" id="submit-report" type="submit"><span id="submit-label" data-text="submit">Get assessment</span><span aria-hidden="true">→</span></button>
+          <button class="primary-button" id="submit-report" type="submit"><span id="submit-label" data-text="submit">Get assessment</span><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg></button>
         </form>
       </section>
 
       <div class="result-column">
-        <section class="card assessment-card" id="assessment" aria-labelledby="assessment-title" tabindex="-1">
-          <div class="card-heading"><h2 id="assessment-title" data-text="assessment">Assessment</h2></div>
-          <div id="results" aria-live="polite"></div>
+        <section class="card assessment-card" id="assessment" aria-labelledby="assessment-title">
+          <div class="card-heading"><h2 id="assessment-title" tabindex="-1" data-text="assessment">Assessment</h2></div>
+          <p id="assessment-status" class="sr-only" role="status" aria-live="polite"></p>
+          <p id="app-load-error" class="status-message" role="alert" data-text="load_error" hidden>{{load_error}}</p>
+          <div id="results"></div>
+          <div class="assessment-controls" id="assessment-controls" hidden>
+            <button class="demo-button" id="retry-report" type="button" data-text="retry_report" hidden>{{retry_report}}</button>
+            <button class="demo-button" id="share-report" type="button" hidden></button>
+            <span class="share-status" id="share-status" role="status"></span>
+          </div>
         </section>
         <section class="card chat-card" aria-labelledby="chat-title">
           <div class="card-heading"><h2 id="chat-title" data-text="chat_title">Ask SolarFix</h2></div>
           <p class="chat-hint" id="chat-hint" data-text="chat_wait">Available after an assessment.</p>
           <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
           <form id="chat-form">
-            <label class="sr-only" for="message" data-text="chat_placeholder">Ask a follow-up question</label>
+            <label class="chat-label" for="message" data-text="chat_placeholder">Ask a follow-up question</label>
             <input id="message" name="message" maxlength="2000" placeholder="Ask a follow-up question" data-placeholder="chat_placeholder" autocomplete="off" disabled required>
             <button id="send-chat" type="submit" data-text="chat_send" disabled>Send</button>
           </form>
@@ -114,6 +143,11 @@
     </div>
   </main>
 
-  <footer class="page-width site-footer"><span data-text="footer">Safety translations pending native-speaker review</span></footer>
+  <footer class="page-width site-footer">
+    <p><strong data-text="footer_about_title">{{footer_about_title}}</strong> <span data-text="footer_about">{{footer_about}}</span></p>
+    <p><strong data-text="footer_privacy_title">{{footer_privacy_title}}</strong> <span data-text="footer_privacy">{{footer_privacy}}</span></p>
+    <p><strong data-text="footer_data_title">{{footer_data_title}}</strong> <a href="https://developer.data.gov.my/realtime-api/weather" data-text="footer_met">{{footer_met}}</a></p>
+    <p><strong data-text="footer_team">{{footer_team}}</strong> · <span data-text="footer">Safety translations pending native-speaker review</span></p>
+  </footer>
 </body>
 </html>

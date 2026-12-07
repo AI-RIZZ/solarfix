@@ -1,0 +1,9 @@
+# SolarFix competition polish
+
+- [x] Capture live mobile Lighthouse baselines and live-frontend screenshots at 360 and 390 px. Use English and Bahasa Malaysia on home and English for Rainy days, Sparks and one chat reply. Record sanitized fixture response snapshots, visible strings and storage. Create a crop-only 1200×630 link-preview draft for review.
+- [x] Proceed on the deployment instruction after showing the spec, privacy line and draft link preview. Keep the privacy claim scoped to the verified app storage and service logs.
+- [x] Update the header, hero promise, footer, bundled icons and metadata. Add applicable licence notices to README and configure an absolute same-origin image URL.
+- [x] Update outcome presentation, fixed action lines, report fallbacks, loading, errors, retry, share and copy. Keep the danger path first. Update the three catalogs and mark changed Iban entries for review.
+- [ ] Add unit coverage for share text, outcome-to-action mapping and the unavailable-value replacement. Exercise network, 5xx, validation, retry, missing share support and reduced motion using fixtures. Verify case response shape and values against the saved baseline, allowing for the documented redaction of tokens and clock values.
+- [ ] At 360 and 390 px, verify 44 px controls, visible linked labels, error descriptions, focus, polite announcements, no clipping at 200% text size and badge/footer contrast in light and dark mode. Confirm Sparks still shows the existing safety lines first. Capture the ten after screenshots and place them beside the matching before screenshots.
+- [ ] After separate deployment approval, run three mobile Lighthouse audits against the deployed English home page with the baseline configuration. Report before and after for Performance, Accessibility, Best Practices and SEO. Confirm Accessibility ≥95, Best Practices ≥95 and SEO ≥90. Verify the published favicon, metadata and link preview.
