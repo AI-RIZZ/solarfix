@@ -136,7 +136,6 @@ Resources:
       Architectures: [x86_64]
       MemorySize: 512
       Timeout: 27
-      ReservedConcurrentExecutions: 2
       LoggingConfig:
         LogGroup: !Ref HandlerLogs
       Environment:

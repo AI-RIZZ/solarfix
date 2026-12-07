@@ -76,7 +76,7 @@ Set up the workspace, local server, and contracts first. The diagnosis and chat 
 ## Milestone 2 · AWS hosting after the local preview
 
 - [ ] 13. Add the AWS runtime adapters and SAM stack
-  - Wire the shared handlers to one Python 3.12 Lambda and a regional API Gateway REST API. Add DynamoDB expiry and conditional updates, reserved concurrency 2, and short CloudWatch retention. Configure CloudFront and private S3 origins, API cache controls, and an API key held by CloudFront.
+  - Wire the shared handlers to one Python 3.12 Lambda using the regional shared concurrency pool and a regional API Gateway REST API with throttling. Add DynamoDB expiry and conditional updates and short CloudWatch retention. Configure CloudFront and private S3 origins, API cache controls, and an API key held by CloudFront.
   - Run SAM template validation and verify the packaged app. Require owner approval before deploying the stack and publishing the website through GitHub Actions.
   - Requirements R6.3, R7.4, R8.1, R9.1, R9.2, R9.5.
 

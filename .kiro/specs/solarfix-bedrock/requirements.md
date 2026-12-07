@@ -87,7 +87,7 @@ As an operator, I want an AWS deployment that I can review and test before it se
 2. **THE SYSTEM SHALL** serve the static phone app through S3 and CloudFront, use DynamoDB for expiring history, manage infrastructure through AWS SAM, and use short CloudWatch log retention.
 3. **WHEN** configured for model calls, **THE SYSTEM SHALL** use `anthropic.claude-haiku-5-5` as the primary model and `anthropic.claude-sonnet-5-5` for the single refusal retry. The `AnthropicBedrockMantle` region shall be Malaysia if both models are available there, otherwise Singapore if both are available there. Confirm availability for the SDK endpoint before adopting that pairing.
 4. **WHEN** calling a model, **THE SYSTEM SHALL** set `max_tokens`, use medium effort for diagnosis and chat, use low effort for extraction, and enable prompt caching for the shared system prompt.
-5. **WHEN** a device requests a diagnosis after using its daily allowance of ten, **THE SYSTEM SHALL** limit further model-backed diagnoses and continue to provide deterministic danger responses. Lambda reserved concurrency shall be two.
+5. **WHEN** a device requests a diagnosis after using its daily allowance of ten, **THE SYSTEM SHALL** limit further model-backed diagnoses and continue to provide deterministic danger responses. The preview shall use API Gateway throttling and the regional shared Lambda concurrency pool.
 
 ## R10. Verify safety, accuracy, and language quality
 
