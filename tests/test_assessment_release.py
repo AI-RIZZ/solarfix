@@ -1,6 +1,8 @@
 import base64
 import json
 from io import BytesIO
+from threading import Barrier, current_thread
+from time import sleep
 from uuid import uuid4
 
 from PIL import Image
@@ -22,7 +24,7 @@ from decimal import Decimal
 def recorded(step='assessment', **fields):
     values = dict(outcome='B', reason='low_sun', explanation='The batteries may have charged less during the rainy days.',
                   technician_check=None, concerns=[], questions=[], observations=[], components=[], parts_or_tools=[],
-                  appliances=[], unrelated_photo=False, visible_damage=False) if step == 'assessment' else {}
+                  appliances=[], unrelated_photo=False, visible_damage=False) if step in ('assessment', 'assessment_image') else {}
     return {'step': step, 'stop_reason': 'end_turn', 'content': {**values, **fields}}
 
 
@@ -102,12 +104,12 @@ def test_two_question_rounds_and_replayed_answer_are_bounded():
     ({'visible_damage': True, 'observations': ['Plastic is melted.']}, 'C', 'Plastic is melted.'),
 ])
 def test_photo_report_without_real_model_calls(fields, outcome, first_observation):
-    provider = RecordedProvider([recorded(**fields)])
+    provider = RecordedProvider([recorded('assessment_image', **fields)])
     app = PreviewApp(provider, live=True, photo_analysis=True)
     _, result = app.handle('/diagnose', report(photo=jpeg()))
     assert result['diagnosis']['outcome'] == outcome
     assert result['technician_report']['photo'] == {'status': 'provided', 'observations': [first_observation]}
-    assert provider.calls[0]['image'].startswith(b'\xff\xd8')
+    assert next(call['image'] for call in provider.calls if 'image' in call).startswith(b'\xff\xd8')
     if outcome == 'C':
         assert result['message_keys'][:2] == ['safety_keep_away', 'call_caretaker']
         assert result['technician_report']['safety_concerns'] == ['other_risk']
@@ -124,14 +126,14 @@ def test_fixture_provider_can_return_relevant_photo_findings(caplog):
     technician = result['technician_report']
     assert technician['photo'] == {'status': 'provided', 'observations': observations}
     assert technician['safety_concerns'] == ['other_risk'] and technician['components'] == ['Battery terminal']
-    assert [record.message for record in caplog.records if record.name == 'solarfix.assessment'] == [
-        f"event=photo_handling route=diagnose request_id={request['request_id']} outcome=used observations=1 components=1 reason=none",
+    assert [record.args[:6] for record in caplog.records if record.name == 'solarfix.assessment'] == [
+        ('diagnose', request['request_id'], 'used', 1, 1, 'none'),
     ]
 
 
 @pytest.mark.parametrize(('outcome', 'reason'), [('A', 'working_normally'), ('B', 'low_sun'), ('C', 'uncertain')])
 def test_unrelated_photo_is_only_a_notice(outcome, reason):
-    provider = RecordedProvider([recorded(outcome=outcome, reason=reason, unrelated_photo=True,
+    provider = RecordedProvider([recorded('assessment_image', outcome=outcome, reason=reason, unrelated_photo=True,
                                           observations=['A melted object.'], components=['Unknown object'],
                                           concerns=['smoke'], visible_damage=True)])
     app = PreviewApp(provider, photo_analysis=True)
@@ -156,19 +158,21 @@ def test_undecodable_photo_keeps_the_report():
     assert len(provider.calls) == 1 and 'image' not in provider.calls[0]
 
 
-@pytest.mark.parametrize(('stop_reason', 'reason'), [('refusal', 'refusal'), ('max_tokens', 'other'), ('end_turn', 'schema:explanation')])
+@pytest.mark.parametrize(('stop_reason', 'reason'), [
+    ('refusal', 'refusal'), ('max_tokens', 'other'), ('end_turn', 'schema:technician_check:required'),
+])
 def test_bad_photo_reply_retries_once_without_a_second_report(stop_reason, reason, caplog):
-    provider = RecordedProvider([{'step': 'assessment', 'stop_reason': stop_reason, 'content': {}}, recorded()])
+    provider = RecordedProvider([{'step': 'assessment_image', 'stop_reason': stop_reason, 'content': {}}, recorded()])
     app = PreviewApp(provider, photo_analysis=True)
     request = report(photo=jpeg())
     status, result = app.handle('/diagnose', request)
     assert status == 200 and result['diagnosis']['outcome'] == 'B'
     assert result['technician_report'] is None and result['message_keys'].count('photo_not_used') == 1
-    with_photo, text_only = provider.calls
+    text_only, with_photo = sorted(provider.calls, key=lambda call: 'image' in call)
     assert with_photo.pop('image').startswith(b'\xff\xd8') and with_photo == text_only
     assert list(app.store._counts.values()) == [1]
-    assert [record.message for record in caplog.records if record.name == 'solarfix.assessment'] == [
-        f"event=photo_handling route=diagnose request_id={request['request_id']} outcome=retried_without_photo observations=0 components=0 reason={reason}",
+    assert [record.args[:6] for record in caplog.records if record.name == 'solarfix.assessment'] == [
+        ('diagnose', request['request_id'], 'retried_without_photo', 0, 0, reason),
     ]
 
 
@@ -189,8 +193,9 @@ def test_bedrock_parse_failure_retries_with_text_only(caplog):
     status, result = app.handle('/diagnose', report(photo=jpeg()))
     assert status == 200 and result['diagnosis']['outcome'] == 'B'
     assert result['message_keys'].count('photo_not_used') == 1
-    assert len(calls) == 2 and len(calls[0]) == 2 and calls[1] == calls[0][:1]
-    assert any(record.message.endswith('reason=parse') for record in caplog.records)
+    text_only, with_photo = sorted(calls, key=len)
+    assert len(with_photo) == 2 and text_only == with_photo[:1]
+    assert any('reason=parse ' in record.message for record in caplog.records)
 
 
 def finding(length):
@@ -205,10 +210,10 @@ def test_assessment_accepts_photo_at_or_above_the_new_limits(over_limit, caplog)
     observations = [finding(250), *findings, 'Additional observation.'] if over_limit else findings
     components = observations.copy()
     concerns = ['corrosion'] if over_limit else []
-    provider = RecordedProvider([recorded(observations=observations, components=components, concerns=concerns)])
+    provider = RecordedProvider([recorded('assessment_image', observations=observations, components=components, concerns=concerns)])
     app = PreviewApp(provider, live=True, photo_analysis=True)
     status, result = app.handle('/diagnose', report(photo=jpeg()))
-    assert status == 200 and len(provider.calls) == 1
+    assert status == 200 and len(provider.calls) == 2
     technician = result['technician_report']
     assert technician['photo']['status'] == 'provided'
     for values in (technician['photo']['observations'], technician['components']):
@@ -222,15 +227,116 @@ def test_assessment_accepts_photo_at_or_above_the_new_limits(over_limit, caplog)
         assert result['status'] == 'safety'
         assert technician['safety_concerns'] == ['other_risk']
         assert result['message_keys'][:2] == ['safety_keep_away', 'call_caretaker']
-    assert any(record.message.endswith('outcome=used observations=8 components=8 reason=none') for record in caplog.records)
+    assert any('outcome=used observations=8 components=8 reason=none ' in record.message for record in caplog.records)
     validate('Response', result)
 
 
 def text_facts(**fields):
     facts = recorded(reported_weather='sunny', **fields)['content']
-    for key in ('outcome', 'reason', 'questions'):
+    for key in ('outcome', 'reason', 'questions', 'explanation'):
         del facts[key]
     return facts
+
+
+@pytest.mark.parametrize('remaining', [24, 12])
+def test_image_assessment_respects_remaining_time(remaining, caplog):
+    calls = []
+
+    class Client:
+        def converse(self, **request):
+            with_image = len(request['messages'][0]['content']) == 2
+            calls.append(with_image)
+            facts = text_facts(observations=['Controller screen.'] if with_image else [])
+            return {'stopReason': 'end_turn', 'output': {'message': {'content': [{'text': json.dumps(facts)}]}}}
+
+    app = PreviewApp(BedrockProvider(Client(), 'primary', 'fallback', lambda: remaining),
+                     live=True, photo_analysis=True)
+    code, result = app.handle('/diagnose', report(photo=jpeg(), slow_network=True))
+    assert code == 200
+    photo_log = next(record for record in caplog.records if record.message.startswith('event=photo_handling'))
+    if remaining == 24:
+        assert sorted(calls) == [False, True]
+        assert result['technician_report']['photo']['observations'] == ['Controller screen.']
+        assert photo_log.args[5] == 'none'
+    else:
+        assert calls == [False]
+        assert 'photo_not_used' in result['message_keys']
+        assert photo_log.args[5] == 'no_time' and photo_log.args[7] == 0
+
+
+def test_text_only_assessment_runs_once_on_request_thread():
+    request_thread = current_thread()
+
+    class Client:
+        calls = 0
+
+        def converse(self, **request):
+            assert current_thread() is request_thread
+            self.calls += 1
+            assert len(request['messages'][0]['content']) == 1
+            facts = text_facts(normal_operation_reported=True)
+            return {'stopReason': 'end_turn', 'output': {'message': {'content': [{'text': json.dumps(facts)}]}}}
+
+    client = Client()
+    app = PreviewApp(BedrockProvider(client, 'primary', 'fallback', lambda: 10), live=True, photo_analysis=True)
+    code, result = app.handle('/diagnose', report())
+    assert code == 200 and client.calls == 1 and result['diagnosis']['outcome'] == 'A'
+    assert result['diagnosis']['explanation'] == CATALOGS['en']['explain_working_normally']
+
+
+def test_urgent_photo_check_runs_with_twenty_seconds_left():
+    class Client:
+        def converse(self, **request):
+            assert len(request['messages'][0]['content']) == 2
+            fields = {'observations': ['Controller screen.'], 'components': ['Controller']}
+            return {'stopReason': 'end_turn', 'output': {'message': {'content': [{'text': json.dumps(fields)}]}}}
+
+    app = PreviewApp(BedrockProvider(Client(), 'primary', 'fallback', lambda: 20), live=True, photo_analysis=True)
+    _, urgent = app.handle('/diagnose', request_for('sparks', assessment_version=2))
+    code, checked = app.handle('/photo-check', {'case_token': urgent['case_token'], 'request_id': str(uuid4()),
+                                                'language': 'en', 'photo': jpeg()})
+    assert code == 200 and checked['observations'] == ['Controller screen.']
+
+
+@pytest.mark.parametrize('with_photo', [False, True])
+def test_assessment_fits_long_technician_check_and_tools(with_photo, caplog):
+    sentence = 'The technician can assess the battery terminals and cable condition during the visit.'
+    check = (sentence + ' ') * 3 + 'It may need a closer check before a visit.'
+    assert len(check) == 300
+    model = text_facts(fault_reported=True, technician_check=check, parts_or_tools=['Meter'] * 9,
+                       observations=['Battery terminal.'] if with_photo else [])
+    step = 'assessment_image' if with_photo else 'assessment'
+    provider = RecordedProvider([{'step': step, 'stop_reason': 'end_turn', 'content': model}])
+    app = PreviewApp(provider, live=True, photo_analysis=True)
+    code, result = app.handle('/diagnose', report(**({'photo': jpeg()} if with_photo else {})))
+    assert code == 200
+    repaired = result['diagnosis']['technician_check']
+    assert len(repaired) <= 180 and repaired.endswith('...')
+    assert check[len(repaired) - 3].isspace()
+    assert result['technician_report']['parts_or_tools'] == ['Meter'] * 6
+    if with_photo:
+        assert result['technician_report']['photo']['observations'] == ['Battery terminal.']
+        assert not {'photo_not_used', 'photo_unrelated_notice'}.intersection(result['message_keys'])
+        assert any('outcome=used ' in record.message for record in caplog.records)
+
+
+@pytest.mark.parametrize(('check', 'expected'), [
+    (['Inspect reported damage.', 'Assess on site.'], 'Inspect reported damage.; Assess on site.'),
+    (42, None),
+])
+def test_technician_check_list_or_number_is_repaired(check, expected):
+    fields = text_facts(fault_reported=True, technician_check=check)
+    provider = RecordedProvider([{'step': 'assessment', 'stop_reason': 'end_turn', 'content': fields}])
+    code, result = PreviewApp(provider, live=True).handle('/diagnose', report())
+    assert code == 200 and result['diagnosis'].get('technician_check') == expected
+
+
+def test_missing_decision_field_is_logged_and_fails(caplog):
+    reply = recorded()
+    del reply['content']['outcome']
+    code, result = PreviewApp(RecordedProvider([reply])).handle('/diagnose', report())
+    assert code == 503 and result['message_keys'] == ['temporarily_unavailable']
+    assert any(record.message == 'event=assessment_failed reason=schema:outcome:required' for record in caplog.records)
 
 
 def test_text_assessment_repairs_corrosion_as_other_risk():
@@ -263,35 +369,37 @@ def test_text_assessment_failure_logs_only_the_schema_field(caplog):
     assert status == 503 and result['message_keys'] == ['temporarily_unavailable']
     assert len(provider.calls) == 1 and 'image' not in provider.calls[0]
     assert [entry.message for entry in caplog.records if entry.name == 'solarfix.assessment'] == [
-        'event=assessment_failed reason=schema:visible_damage',
+        'event=assessment_failed reason=schema:visible_damage:required',
     ]
 
 
 @pytest.mark.parametrize('text_times_out', [False, True])
 def test_bedrock_image_timeout_retries_with_text_client(text_times_out, caplog):
-    calls = []
-    remaining = 26
+    calls = {}
+    started = Barrier(2, timeout=2)
 
     class Client:
         def __init__(self, name):
             self.name = name
 
         def converse(self, **request):
-            nonlocal remaining
-            calls.append((self.name, request['messages'][0]['content']))
-            if self.name == 'image':
-                remaining -= 14  # one second to connect and 13 seconds to read
+            calls[self.name] = request['messages'][0]['content']
+            # Scale 13s and 8s down for the test. The barrier fails if
+            # either call waits for the other to return before starting.
+            started.wait()
+            sleep(0.13 if self.name == 'image' else 0.08)
             if self.name == 'image' or text_times_out:
                 raise ReadTimeoutError(endpoint_url='https://bedrock.invalid')
             return {'stopReason': 'end_turn', 'output': {'message': {'content': [{'text': json.dumps(text_facts())}]}}}
 
-    bedrock = BedrockProvider(Client('text'), 'primary', 'fallback', lambda: remaining, image_client=Client('image'))
+    bedrock = BedrockProvider(Client('text'), 'primary', 'fallback', lambda: 24, image_client=Client('image'))
     app = PreviewApp(bedrock, live=True, photo_analysis=True)
     status, result = app.handle('/diagnose', report(photo=jpeg(), slow_network=True))
-    assert [name for name, _ in calls] == ['image', 'text']
-    assert len(calls[0][1]) == 2 and calls[1][1] == calls[0][1][:1]
-    assert any(record.message.endswith('reason=timeout') and record.message.startswith('event=photo_handling')
-               for record in caplog.records)
+    assert len(calls['image']) == 2 and calls['text'] == calls['image'][:1]
+    log = next(record for record in caplog.records if record.message.startswith('event=photo_handling'))
+    assert log.args[5] == 'timeout'
+    assert all(isinstance(value, int) for value in log.args[6:])
+    assert log.args[6] >= 60 and log.args[7] >= 110
     if text_times_out:
         assert status == 503 and result['message_keys'] == ['temporarily_unavailable']
         assert any(record.message == 'event=assessment_failed reason=timeout' for record in caplog.records)
@@ -319,16 +427,19 @@ def test_urgent_photo_check_repairs_over_limit_findings():
 ])
 def test_assessment_failure_after_photo_is_removed(with_photo, last_stop, calls, status, message):
     refusal = {'step': 'assessment', 'stop_reason': 'refusal'}
-    replies = [refusal] if not with_photo else [refusal, {'step': 'assessment', 'stop_reason': last_stop}]
+    replies = [refusal] if not with_photo else [
+        {'step': 'assessment_image', 'stop_reason': 'refusal'}, {'step': 'assessment', 'stop_reason': last_stop},
+    ]
     provider = RecordedProvider(replies)
     app = PreviewApp(provider, photo_analysis=True)
     code, result = app.handle('/diagnose', report(**({'photo': jpeg()} if with_photo else {})))
     assert code == status and result['message_keys'] == [message]
-    assert len(provider.calls) == calls and 'image' not in provider.calls[-1]
+    assert len(provider.calls) == calls and sum('image' in call for call in provider.calls) == int(with_photo)
 
 
 def test_photo_notice_survives_clarification():
-    provider = RecordedProvider([recorded(unrelated_photo=True, questions=['scope']), recorded(outcome='C', reason='uncertain')])
+    provider = RecordedProvider([recorded('assessment_image', unrelated_photo=True, questions=['scope']),
+                                 recorded(), recorded(outcome='C', reason='uncertain')])
     app = PreviewApp(provider, photo_analysis=True)
     _, first = app.handle('/diagnose', report(scope='unknown', photo=jpeg()))
     assert first['status'] == 'needs_info' and first['message_keys'] == ['photo_unrelated_notice']

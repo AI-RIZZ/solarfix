@@ -3,13 +3,15 @@ import hashlib
 import hmac
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from time import monotonic
 
 from jsonschema.exceptions import ValidationError
 from PIL import Image, ImageOps
 
-from solarfix.app import REPORT_TEXT, InvalidModelReply, ModelTimedOut, Refused, Unavailable, UnparseableModelReply, envelope, report_fields
-from solarfix.contracts import MAX_PHOTO_BYTES, SCHEMA, read_json, validate
+from solarfix.app import REPORT_TEXT, ImageDeadline, InvalidModelReply, ModelTimedOut, Refused, Unavailable, UnparseableModelReply, envelope, report_fields
+from solarfix.contracts import ASSESSMENT_DECISION_FIELDS, MAX_PHOTO_BYTES, SCHEMA, read_json, validate
 from solarfix.energy import appliance_name, calculate_energy, DEFAULTS, explicit_appliances, reported_appliances
 from solarfix.fixtures import CATALOGS, Reply, demo_report_id, match_demo
 from solarfix.safety import concerns_in, contains_personal_marker, phrase_text, redact, redact_verbatim, safe_report_text, safety_messages, scrub_output, unsafe_output_text
@@ -32,6 +34,7 @@ QUESTION_OPTIONS = {'scope': ('scope_single_house', 'scope_whole_longhouse', 'sc
                     'weather': ('question_sunny', 'question_cloudy', 'scope_unknown')}
 DEMO_WEATHER = read_json('config/demo_weather.json')
 REQUEST_ID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.I | re.ASCII)
+ASSESSMENT_ERRORS = (Refused, Unavailable, ValidationError, ValueError, KeyError, TypeError)
 log = logging.getLogger(__name__)
 log.setLevel(logging.INFO)
 CONCERN_VALUES = SCHEMA['$defs']['Concern']['enum']
@@ -79,25 +82,37 @@ def photo_copy(text):
     return bool(text and not BANNED.search(text) and not unsafe_output_text(text))
 
 
-def trim_photo_item(value):
-    if not isinstance(value, str) or len(value) <= 200:
+def trim_to_length(value, limit):
+    if not isinstance(value, str) or len(value) <= limit:
         return value
-    prefix = value[:197].rstrip()
-    if len(prefix) == 197 and not value[197].isspace():
+    boundary = limit - 3
+    prefix = value[:boundary].rstrip()
+    if len(prefix) == boundary and not value[boundary].isspace():
         words = prefix.rsplit(maxsplit=1)
         prefix = words[0] if len(words) == 2 else ''
     return prefix + '...'
 
 
-def repair_findings(content):
+def repair_findings(content, schema):
     if not isinstance(content, dict):
         return content
     repaired = content.copy()
-    for field in ('observations', 'components'):
-        if isinstance(repaired.get(field), list):
-            repaired[field] = [trim_photo_item(item) for item in repaired[field][:8]]
+    if 'technician_check' in repaired:
+        check = repaired['technician_check']
+        if isinstance(check, list):
+            repaired['technician_check'] = '; '.join(item for item in check if isinstance(item, str)) or None
+        elif check is not None and not isinstance(check, str):
+            repaired['technician_check'] = None
     if isinstance(repaired.get('concerns'), list):
         repaired['concerns'] = [value if value in CONCERN_VALUES else 'other_risk' for value in repaired['concerns']]
+    for field, rules in SCHEMA['$defs'][schema]['properties'].items():
+        value = repaired.get(field)
+        if isinstance(value, str) and 'maxLength' in rules:
+            repaired[field] = trim_to_length(value, rules['maxLength'])
+        elif isinstance(value, list):
+            items = value[:rules['maxItems']] if 'maxItems' in rules else value
+            item_limit = rules.get('items', {}).get('maxLength')
+            repaired[field] = items if item_limit is None else [trim_to_length(item, item_limit) for item in items]
     return repaired
 
 
@@ -106,11 +121,13 @@ def assessment_failure_reason(error):
         return 'refusal'
     if isinstance(error, ModelTimedOut):
         return 'timeout'
+    if isinstance(error, ImageDeadline):
+        return 'no_time'
     if isinstance(error, ValidationError):
         field = next(iter(error.path), 'reply')
         if not error.path and error.validator == 'required' and isinstance(error.instance, dict):
             field = next((key for key in error.validator_value if key not in error.instance), field)
-        return f'schema:{field}'
+        return f'schema:{field}:{error.validator}'
     if isinstance(error, UnparseableModelReply):
         return 'parse'
     return 'other'
@@ -149,6 +166,7 @@ class AssessmentPipeline:
         self.photo_handling = ('failed', 0, 0)
         self.photo_reason = 'other'
         self.assessment_reason = None
+        self.a_ms = self.b_ms = 0
 
     def tracked(self, path, payload, language, action):
         identity = payload.get('device_nonce') if path == '/diagnose' else payload.get('case_token')
@@ -182,8 +200,8 @@ class AssessmentPipeline:
             if path in ('/diagnose', '/photo-check') and payload.get('photo') and REQUEST_ID.fullmatch(request_id):
                 outcome = self.photo_handling[0]
                 reason = 'none' if outcome in ('used', 'unrelated') else self.photo_reason
-                log.info('event=photo_handling route=%s request_id=%s outcome=%s observations=%d components=%d reason=%s',
-                         path.strip('/').replace('-', '_'), request_id, *self.photo_handling, reason)
+                log.info('event=photo_handling route=%s request_id=%s outcome=%s observations=%d components=%d reason=%s a_ms=%d b_ms=%d',
+                         path.strip('/').replace('-', '_'), request_id, *self.photo_handling, reason, self.a_ms, self.b_ms)
             self.store.finish(key, result if result and result.get('status') != 'unavailable' else None)
 
     def diagnose(self, payload, language, token):
@@ -261,16 +279,7 @@ class AssessmentPipeline:
         if case.weather:
             context['estimated_sun'] = weather_line(case.weather)
         try:
-            try:
-                assessment, extracted, evidence = self.assessment_reply(case, language, context, image)
-            except (Refused, Unavailable, ValidationError, ValueError, KeyError, TypeError) as error:
-                if image is None:
-                    raise
-                self.photo_reason = assessment_failure_reason(error)
-                assessment, extracted, evidence = self.assessment_reply(case, language, context, None)
-                image = None
-                case.photo_notice = 'photo_not_used'
-                self.photo_handling = ('retried_without_photo', 0, 0)
+            (assessment, extracted, evidence), image = self.assessment_with_photo_fallback(case, language, context, image)
         except Refused as error:
             self.assessment_reason = assessment_failure_reason(error)
             return envelope(language, 'caretaker', 'call_caretaker')
@@ -384,6 +393,41 @@ class AssessmentPipeline:
                 result['weather_drier_than_reported'] = True
         return result
 
+    def timed_call(self, is_image, call, *args, **kwargs):
+        start = monotonic()
+        try:
+            return call(*args, **kwargs)
+        finally:
+            duration = int((monotonic() - start) * 1000)
+            if is_image:
+                self.b_ms = duration
+            else:
+                self.a_ms = duration
+
+    def assessment_with_photo_fallback(self, case, language, context, image):
+        args = (case, language, context)
+        if image is None:
+            return self.timed_call(False, self.assessment_reply, *args, None), None
+
+        can_start_image = getattr(self.app.provider, 'can_start_image', None)
+        if can_start_image is not None and not can_start_image():
+            self.photo_reason = 'no_time'
+            assessment = self.timed_call(False, self.assessment_reply, *args, None)
+        else:
+            # Both calls are bounded by their own Bedrock client timeouts. Drain
+            # both workers before mutating the case or returning the Lambda response.
+            with ThreadPoolExecutor(max_workers=2) as workers:
+                text = workers.submit(self.timed_call, False, self.assessment_reply, *args, None)
+                photo = workers.submit(self.timed_call, True, self.assessment_reply, *args, image)
+                try:
+                    return photo.result(), image
+                except ASSESSMENT_ERRORS as error:
+                    self.photo_reason = assessment_failure_reason(error)
+                    assessment = text.result()
+        case.photo_notice = 'photo_not_used'
+        self.photo_handling = ('retried_without_photo', 0, 0)
+        return assessment, None
+
     @staticmethod
     def fact_verdict(case, facts, energy, likely_fault):
         total = energy['total_wh']
@@ -429,7 +473,7 @@ class AssessmentPipeline:
     def assessment_reply(self, case, language, context, image):
         if case.demo_id == 'rainy_days':
             reply = Reply('end_turn', {
-                'explanation': CATALOGS[language]['explain_low_sun'], 'technician_check': None, 'concerns': [],
+                'technician_check': None, 'concerns': [],
                 'observations': [], 'components': [], 'parts_or_tools': [], 'unrelated_photo': False,
                 'visible_damage': False, 'reported_weather': 'rain', 'power_pattern': 'night_cutoff',
                 'repeated_night_cutoffs': True,
@@ -444,12 +488,13 @@ class AssessmentPipeline:
             raise Refused
         if reply.stop_reason != 'end_turn':
             raise InvalidModelReply
-        content = repair_findings(reply.content)
-        extracted = isinstance(content, dict) and 'outcome' not in content
+        content = reply.content
+        extracted = isinstance(content, dict) and not ASSESSMENT_DECISION_FIELDS.intersection(content)
         schema = 'AssessmentFacts' if extracted else 'AssessmentModel'
         evidence = report_evidence(content.get('evidence'), case) if extracted else []
         if extracted:
-            content = {key: value for key, value in content.items() if key != 'evidence'}
+            content = {key: value for key, value in content.items() if key not in ('evidence', 'explanation')}
+        content = repair_findings(content, schema)
         assessment = validate(schema, scrub_output(validate(schema, content)))
         if not extracted and assessment['reason'] not in REASONS[assessment['outcome']]:
             raise InvalidModelReply
@@ -504,12 +549,14 @@ class AssessmentPipeline:
                 if case.observations:
                     self.photo_handling = ('used', len(case.observations), len(case.components))
                     return {'observations': case.observations, 'components': case.components}
-                reply = self.app.provider.reply('photo_check', scenario=case.scenario, language=language, attempt=0, image=image)
+                reply = self.timed_call(True, self.app.provider.reply, 'photo_check',
+                                        scenario=case.scenario, language=language, attempt=0, image=image)
                 if reply.stop_reason == 'refusal':
                     raise Refused
                 if reply.stop_reason != 'end_turn':
                     raise Unavailable
-                fields = validate('PhotoFinding', scrub_output(validate('PhotoFinding', repair_findings(reply.content))))
+                content = repair_findings(reply.content, 'PhotoFinding')
+                fields = validate('PhotoFinding', scrub_output(validate('PhotoFinding', content)))
                 if 'unrelated_photo' in fields['observations']:
                     self.photo_handling = ('unrelated', 0, 0)
                     return {'observations': ['unrelated_photo'], 'components': []}

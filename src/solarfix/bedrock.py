@@ -4,7 +4,7 @@ from functools import cache
 
 from botocore.exceptions import ClientError, ConnectTimeoutError, ReadTimeoutError
 
-from solarfix.app import InvalidModelReply, ModelTimedOut, TOOL_SCHEMAS, Unavailable, UnparseableModelReply
+from solarfix.app import ImageDeadline, InvalidModelReply, ModelTimedOut, TOOL_SCHEMAS, Unavailable, UnparseableModelReply
 from solarfix.contracts import SCHEMA, decode_json, encode_json
 from solarfix.fixtures import Reply
 
@@ -59,7 +59,7 @@ Several similar reports may suggest a shared cause, such as the weather or share
 Never change the diagnosis, downplay danger, identify a person or area, or give any instructions for handling solar equipment. Output only the extra explanation sentence under explanation_addendum."""
 
 PHOTO_LIMITS = 'Give at most 5 observations and 5 components, each under 100 characters, most important first.'
-ASSESSMENT_INSTRUCTIONS += '\n' + PHOTO_LIMITS
+ASSESSMENT_INSTRUCTIONS += '\ntechnician_check is one short sentence under 150 characters, or null.\n' + PHOTO_LIMITS
 PHOTO_CHECK_INSTRUCTIONS += '\n' + PHOTO_LIMITS
 
 CONVERSE_STEPS = {
@@ -104,12 +104,14 @@ class BedrockProvider:
         self.models = (primary, fallback)
         self.remaining_seconds = remaining_seconds
 
+    def can_start_image(self):
+        return self.remaining_seconds() >= 15  # 1s connect + 13s read + 1s spare
+
     def reply(self, step: str, *, scenario: str, language: str, attempt: int, tool_results=(), **context) -> Reply:
-        # Two calls use up to (1 + 13) + (1 + 8) = 23 seconds, leaving 4 for
-        # other work in the 27-second diagnosis Lambda. Reserve the text retry.
-        has_image = context.get('image') is not None
-        minimum = (24 if step == 'assessment' else 15) if has_image else 10
-        if self.remaining_seconds() < minimum:
+        if context.get('image') is not None:
+            if not self.can_start_image():
+                raise ImageDeadline
+        elif self.remaining_seconds() < 10:
             raise Unavailable
         if step in CONVERSE_STEPS:
             return self._converse(step, language, context)

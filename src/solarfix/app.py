@@ -36,6 +36,10 @@ class ModelTimedOut(Unavailable):
     pass
 
 
+class ImageDeadline(Unavailable):
+    pass
+
+
 class InvalidModelReply(Unavailable):
     pass
 

@@ -22,8 +22,9 @@ class RecordedProvider(FixtureProvider):
 
     def reply(self, step, **context):
         self.calls.append({"step": step, **context})
-        if self.recordings[step]:
-            return self.recordings[step].popleft()
+        recording = "assessment_image" if step == "assessment" and context.get("image") is not None else step
+        if self.recordings[recording]:
+            return self.recordings[recording].popleft()
         return super().reply(step, **context)
 
 

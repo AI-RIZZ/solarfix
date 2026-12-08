@@ -16,8 +16,9 @@ def read_json(relative: str):
 
 SCHEMA = read_json("schemas/contracts.json")
 _assessment = SCHEMA['$defs']['AssessmentModel']
-_decision_fields = {'outcome', 'reason', 'questions'}
-_fact_properties = {key: value for key, value in _assessment['properties'].items() if key not in _decision_fields}
+ASSESSMENT_DECISION_FIELDS = {'outcome', 'reason', 'questions'}
+_omitted_fact_fields = ASSESSMENT_DECISION_FIELDS | {'explanation'}
+_fact_properties = {key: value for key, value in _assessment['properties'].items() if key not in _omitted_fact_fields}
 _appliance = SCHEMA['$defs']['Appliance']
 _fact_properties['appliances'] = {
     **_fact_properties['appliances'],
@@ -26,7 +27,7 @@ _fact_properties['appliances'] = {
 SCHEMA['$defs']['AssessmentFacts'] = {
     **_assessment,
     'properties': _fact_properties,
-    'required': [key for key in _assessment['required'] if key not in _decision_fields] + ['reported_weather'],
+    'required': [key for key in _assessment['required'] if key not in _omitted_fact_fields] + ['reported_weather'],
 }
 VALIDATORS = {
     name: Draft202012Validator({**SCHEMA, "$ref": f"#/$defs/{name}"}, format_checker=FormatChecker())

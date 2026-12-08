@@ -71,6 +71,8 @@ def test_live_fact_prompt_excludes_weather_estimates_and_model_calculations():
             schema = json.loads(prompt.split('Match this schema: ', 1)[1])
             assert set(schema['properties']['appliances']['items']['properties']) == {'name', 'qty', 'watts', 'hours'}
             assert 'outcome' not in schema['properties']
+            assert 'explanation' not in schema['properties'] and 'explanation' not in schema['required']
+            assert 'technician_check is one short sentence under 150 characters, or null.' in prompt
             assert json.loads(request['messages'][0]['content'][0]['text']) == {
                 'language': 'en', 'facts': {'symptoms': 'Lights go off at 8 pm every night.'}, 'answers': {},
             }
