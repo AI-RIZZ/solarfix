@@ -4,4 +4,6 @@
 
 Use no-store in the Lambda response and on both client summary reads. Refresh after the opted-in `/area/report` write succeeds, so the refresh cannot race ahead of the write. Keep the tab, report and demo flows independent. The helper already uses fixed order and location preference. Add a regression test for property-order independence.
 
-For the remaining work, bind the build hash to the offline entry point and static asset URLs, then verify cache transitions and offline fallback. Resolve district aliases against the existing picker options and repair invalid saved longhouse identifiers before creating a share URL.
+Put the build hash in the asset path because the CloudFront static cache policy ignores query strings. Static modules, styles and catalogs load from one build. The worker keeps a matching offline entry and tries the network first for the app page, scripts and styles. API requests bypass the worker.
+
+The district picker supplies the code and display name. The form intercepts district identifiers before longhouse lookup. On startup, migrate old district identifiers saved as longhouses. Also recognize the hyphenated form the old normalizer produced for inputs such as `DS 528`.

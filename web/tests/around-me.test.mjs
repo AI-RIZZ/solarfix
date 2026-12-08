@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { areaQuery, coarseCell, GPS_OPTIONS, normalizeHouseCode } from '../src/around-me-location.ts';
+import { areaQuery, coarseCell, districtCode, GPS_OPTIONS, normalizeHouseCode } from '../src/around-me-location.ts';
 
 test('longhouse codes normalize exactly without changing transposed letters', () => {
   for (const code of ['la-ugat ', 'LA UGAT', 'LA-UGAT']) assert.equal(normalizeHouseCode(code), 'LA-UGAT');
@@ -17,6 +17,15 @@ test('coarse location uses only two decimals and lookup prefers the code', () =>
   assert.equal(coarseCell(-0.002, 114.2), '0.00_114.20');
   assert.equal(areaQuery({ lh: 'LA-UGAT', cell: '1.27_111.83', district: 'Ds514' }), 'lh=LA-UGAT&district=Ds514');
   assert.equal(areaQuery({ cell: '1.27_111.83' }), 'cell=1.27_111.83');
+});
+
+test('district identifiers cannot be used as longhouse codes', () => {
+  for (const code of ['ds528', 'DS 528', 'Ds528', 'DS-528']) {
+    assert.equal(districtCode(code), 'Ds528');
+    assert.equal(normalizeHouseCode(code), undefined);
+  }
+  assert.equal(districtCode('DS999'), 'Ds999');
+  assert.equal(districtCode('BUJANG'), undefined);
 });
 
 test('area selector URLs use the same order regardless of object insertion order', () => {

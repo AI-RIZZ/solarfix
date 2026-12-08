@@ -39,7 +39,7 @@ function byId<T extends HTMLElement>(id: string): T {
 }
 
 async function loadJson<T>(path: string): Promise<T> {
-  const response = await fetch(path);
+  const response = await fetch(new URL(path, import.meta.url));
   if (!response.ok) throw new Error('Preview asset unavailable');
   return response.json() as Promise<T>;
 }

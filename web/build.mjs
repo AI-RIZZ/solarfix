@@ -11,10 +11,10 @@ const pageCopy = { ...catalog, og_image: 'https://d2goi3b8ejbbxq.cloudfront.net/
 const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const htmlEscape = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const page = html.replace(/\{\{(\w+)\}\}/g, (_, key) => {
+  if (key === 'build') return '{{build}}';
   if (typeof pageCopy[key] !== 'string') throw new Error(`Missing page text: ${key}`);
   return pageCopy[key].replace(/[&<>"]/g, char => htmlEscape[char]);
 });
-await writeFile(new URL('./dist/index.html', import.meta.url), page);
 await copyFile(new URL('./styles.css', import.meta.url), new URL('./dist/styles.css', import.meta.url));
 await cp(new URL('./content/', import.meta.url), new URL('./dist/content/', import.meta.url), { recursive: true });
 const districts = JSON.parse(await readFile(new URL('../config/districts.json', import.meta.url), 'utf8'));
@@ -29,14 +29,30 @@ for (const file of ['appliance_defaults.json', 'appliance_aliases.json', 'place_
   await copyFile(new URL(`../config/${file}`, import.meta.url), new URL(`./dist/content/${file}`, import.meta.url));
 }
 const scripts = (await readdir(new URL('./dist/', import.meta.url)))
-  .filter(file => file.endsWith('.js') && !['sw.js', 'area-qr.js'].includes(file)).sort();
-const shell = ['index.html', 'styles.css', 'manifest.webmanifest', ...scripts,
+  .filter(file => file.endsWith('.js') && file !== 'sw.js').sort();
+const shell = ['styles.css', 'manifest.webmanifest', ...scripts,
   'longhouse.webp', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   'content/demos.json', 'content/safety.json', 'content/district-names.json', 'content/appliance_defaults.json',
   'content/appliance_aliases.json', 'content/place_names.json', 'content/system_defaults.json', 'content/contacts.json',
   ...['en', 'ms', 'iba'].map(lang => `content/i18n/${lang}.json`)];
 const worker = await readFile(new URL('./sw.js', import.meta.url), 'utf8');
-const version = createHash('sha256').update(worker).update(`${process.env.GITHUB_RUN_ID ?? ''}:${process.env.GITHUB_RUN_ATTEMPT ?? ''}`);
+const version = createHash('sha256').update(worker).update(page)
+  .update(`${process.env.GITHUB_RUN_ID ?? ''}:${process.env.GITHUB_RUN_ATTEMPT ?? ''}`);
 for (const file of shell) version.update(await readFile(new URL(`./dist/${file}`, import.meta.url)));
-await writeFile(new URL('./dist/sw.js', import.meta.url), worker.replace('{{version}}', version.digest('hex').slice(0, 16))
-  .replace('{{shell}}', JSON.stringify(shell)));
+const build = version.digest('hex').slice(0, 16);
+const assetPath = `assets/${build}/`;
+const versioned = shell.filter(file => /\.(js|css)$/.test(file) || file.startsWith('content/'));
+await mkdir(new URL(`./dist/${assetPath}`, import.meta.url), { recursive: true });
+await Promise.all([
+  ...versioned.filter(file => !file.startsWith('content/')).map(file =>
+    copyFile(new URL(`./dist/${file}`, import.meta.url), new URL(`./dist/${assetPath}${file}`, import.meta.url))),
+  cp(new URL('./dist/content/', import.meta.url), new URL(`./dist/${assetPath}content/`, import.meta.url), { recursive: true }),
+]);
+const entry = page.replaceAll('{{build}}', build);
+await Promise.all([
+  writeFile(new URL('./dist/index.html', import.meta.url), entry),
+  writeFile(new URL(`./dist/${assetPath}index.html`, import.meta.url), entry),
+  writeFile(new URL('./dist/sw.js', import.meta.url), worker.replace('{{version}}', build)
+    .replace('{{shell}}', JSON.stringify([`${assetPath}index.html`,
+      ...shell.map(file => versioned.includes(file) ? assetPath + file : file)]))),
+]);

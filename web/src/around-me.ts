@@ -1,6 +1,6 @@
 import { element, type AreaSignal, type Language, type Result, type Text } from './results.js';
 import type { DistrictNames } from './forecast-location.js';
-import { areaQuery, coarseCell, GPS_OPTIONS, normalizeHouseCode, type AreaSelectors } from './around-me-location.js';
+import { areaQuery, coarseCell, districtCode, GPS_OPTIONS, normalizeHouseCode, type AreaSelectors } from './around-me-location.js';
 
 const AREA_STORAGE = 'solarfix.area';
 const CHOICE_STORAGE = 'solarfix.area-opt-in';
@@ -43,16 +43,16 @@ async function areaRequest<T>(path: string, payload?: object): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-function readSelection(read: (key: string) => string | null): Selection {
+function readSelection(read: (key: string) => string | null): { selection: Selection; legacyDistrict?: string } {
   try {
     const data = JSON.parse(read(AREA_STORAGE) ?? '{}') as Selection | null;
-    if (!data || typeof data !== 'object') return {};
-    return {
+    if (!data || typeof data !== 'object') return { selection: {} };
+    return { selection: {
       house: typeof data.house?.code === 'string' && normalizeHouseCode(data.house.code) === data.house.code ? data.house : undefined,
       cell: typeof data.cell?.value === 'string' && /^-?\d{1,2}\.\d{2}_-?\d{1,3}\.\d{2}$/.test(data.cell.value) ? data.cell : undefined,
       district: typeof data.district === 'string' ? data.district : undefined,
-    };
-  } catch { return {}; }
+    }, legacyDistrict: typeof data.house?.code === 'string' ? districtCode(data.house.code) : undefined };
+  } catch { return { selection: {} }; }
 }
 
 export function mountAroundMe(text: Text, language: () => Language, getDistricts: () => Promise<DistrictNames>,
@@ -82,7 +82,9 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   const qr = get('area-share-qr');
   const forget = get<HTMLButtonElement>('area-forget');
   const clearActions = get('area-clear-actions');
-  let saved = readSelection(read);
+  const stored = readSelection(read);
+  let saved = stored.selection;
+  let legacyDistrict = stored.legacyDistrict;
   let districts: DistrictNames = {};
   let availableDistricts: Promise<DistrictNames> | undefined;
   let summary: Summary | undefined;
@@ -91,6 +93,7 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   let editing = false;
   let locationPending = false;
   let setupKey = '';
+  let districtNotice: { code: string; district: string } | undefined;
   let statusKey = '';
   let sunLow = false;
   let requestVersion = 0;
@@ -131,7 +134,7 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     }
     clearActions.hidden = !clearActions.childElementCount;
     gps.disabled = locationPending;
-    setupStatus.textContent = setupKey ? text(setupKey) : '';
+    setupStatus.textContent = districtNotice ? replace(text('area_district_code_set'), districtNotice) : setupKey ? text(setupKey) : '';
     status.hidden = !statusKey || demo.checked;
     status.textContent = status.hidden ? '' : text(statusKey);
     const current = demo.checked ? demoSummary : summary;
@@ -216,16 +219,18 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     if (location.hash.startsWith('#around-me?')) history.replaceState(null, '', '#around-me');
   }
 
-  function saveArea(value: Selection): void {
+  function saveArea(value: Selection, notice?: typeof districtNotice): void {
+    legacyDistrict = undefined;
     saved = value;
     save(AREA_STORAGE, JSON.stringify(saved));
     setupKey = '';
-    editing = false;
+    districtNotice = notice;
+    editing = Boolean(notice);
     confirmation = undefined;
     closeLink();
     void refresh();
     onAreaChange();
-    if (visible && !demo.checked) aroundTab.focus();
+    if (visible && !demo.checked) (notice ? codeInput : aroundTab).focus();
   }
 
   async function acceptCode(choice: Confirmation): Promise<void> {
@@ -244,12 +249,25 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   }
 
   async function enterCode(raw: string, fromLink = false): Promise<void> {
+    const districtId = districtCode(raw);
     const code = normalizeHouseCode(raw);
     const version = ++codeVersion;
     editing = true;
     confirmation = undefined;
-    setupKey = code ? 'area_loading' : 'area_invalid_code';
+    districtNotice = undefined;
+    setupKey = code || districtId ? 'area_loading' : 'area_invalid_code';
     paint();
+    if (districtId) {
+      if (fromLink) { closeLink(); setupKey = 'area_district_code_unknown'; paint(); return; }
+      await fillDistricts();
+      if (version !== codeVersion || !visible || demo.checked) return;
+      const name = Array.from(districtPicker.options).find(option => option.value === districtId)?.text;
+      if (!name) { setupKey = 'area_district_code_unknown'; paint(); return; }
+      codeInput.value = '';
+      districtPicker.value = districtId;
+      saveArea({ ...saved, house: undefined, district: districtId }, { code: districtId.toUpperCase(), district: name });
+      return;
+    }
     if (!code) { if (fromLink) closeLink(); return; }
     try {
       await fillDistricts();
@@ -272,6 +290,14 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   async function fillDistricts(): Promise<void> {
     availableDistricts ??= getDistricts().catch(error => { availableDistricts = undefined; throw error; });
     districts = await availableDistricts.catch(() => ({}));
+    if (legacyDistrict && (saved.district || Object.keys(districts).length)) {
+      const migrated = saved.district ?? (Object.hasOwn(districts, legacyDistrict) ? legacyDistrict : undefined);
+      legacyDistrict = undefined;
+      saved = { ...saved, district: migrated };
+      save(AREA_STORAGE, JSON.stringify(saved));
+      void refresh();
+      onAreaChange();
+    }
     const previous = districtPicker.value || district() || '';
     districtPicker.replaceChildren(new Option(text('area_choose_district'), ''));
     for (const [id, names] of Object.entries(districts).sort((a, b) => a[1][0].localeCompare(b[1][0]))) {
@@ -312,7 +338,7 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
 
   async function offerShare(): Promise<void> {
     const house = saved.house;
-    if (!house) return;
+    if (!house || !normalizeHouseCode(house.code)) return;
     const url = new URL(location.href);
     url.search = '';
     url.hash = `around-me?lh=${encodeURIComponent(house.code)}`;
@@ -347,7 +373,7 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     const code = visible ? new URLSearchParams(rawQuery).get('lh') : null;
     confirmation = undefined;
     ++codeVersion;
-    if (visible) void fillDistricts().then(paint);
+    if (visible || legacyDistrict) void fillDistricts().then(paint);
     if (code !== null) void enterCode(code, true);
     void refresh();
   }

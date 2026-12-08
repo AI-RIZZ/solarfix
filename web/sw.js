@@ -1,10 +1,16 @@
-const cacheName = 'solarfix-shell-{{version}}';
+const build = '{{version}}';
+const cacheName = `solarfix-shell-${build}`;
 const scope = self.registration.scope;
 const shell = {{shell}}.map(file => new URL(file, scope).href);
-const entry = new URL('index.html', scope).href;
+const entry = new URL(`assets/${build}/index.html`, scope).href;
+const apiPaths = ['area', 'diagnose', 'chat', 'forecast', 'photo-check', 'longhouse-code'];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll(shell);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -23,7 +29,27 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  const key = url.href === scope ? entry : url.href;
-  if (!shell.includes(key)) return;
-  event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(key)) ?? fetch(event.request)));
+  if (!url.href.startsWith(scope) || apiPaths.some(api => {
+    const path = new URL(api, scope).pathname;
+    return url.pathname === path || url.pathname.startsWith(path + '/');
+  })) return;
+  const navigation = event.request.mode === 'navigate' && [new URL(scope).pathname, new URL('index.html', scope).pathname].includes(url.pathname);
+  const scriptOrStyle = /\.(js|css)$/.test(url.pathname);
+  const knownAsset = shell.includes(url.href);
+  if (!navigation && !scriptOrStyle && !knownAsset) return;
+  event.respondWith(caches.open(cacheName).then(async cache => {
+    if (!navigation && !scriptOrStyle) return (await cache.match(url.href)) ?? fetch(event.request);
+    const key = navigation ? entry : url.href;
+    try {
+      const response = await fetch(event.request);
+      if (response.ok && (knownAsset || (navigation && (await response.clone().text()).includes(`src="assets/${build}/app.js"`)))) {
+        await cache.put(key, response.clone()).catch(() => {});
+      }
+      return response;
+    } catch (error) {
+      const cached = await cache.match(key);
+      if (cached) return cached;
+      throw error;
+    }
+  }));
 });

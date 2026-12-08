@@ -51,6 +51,8 @@
   "area_yes": "Ya",
   "area_no": "Tidak",
   "area_invalid_code": "Guna 3–16 huruf, nombor atau tanda sempang.",
+  "area_district_code_set": "{code} ialah kod daerah untuk {district}. Daerah anda kini ditetapkan kepada {district}. Masukkan nama rumah panjang anda, contohnya BUJANG.",
+  "area_district_code_unknown": "Itu nampak seperti kod daerah. Pilih daerah anda daripada senarai.",
   "area_unlisted": "tiada dalam senarai",
   "area_district_only": "Hidupkan lokasi sekali atau masukkan kod rumah panjang untuk melihat laporan dari rumah panjang anda.",
   "area_loading": "Sedang memuatkan maklumat kawasan…",
