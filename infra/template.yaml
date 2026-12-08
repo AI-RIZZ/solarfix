@@ -217,7 +217,9 @@ Resources:
           HeaderBehavior: whitelist
           Headers: [Content-Type, CloudFront-Viewer-Address]
         CookiesConfig: {CookieBehavior: none}
-        QueryStringsConfig: {QueryStringBehavior: none}
+        QueryStringsConfig:
+          QueryStringBehavior: whitelist
+          QueryStrings: [lh, cell, district]
 
   Cases:
     Type: AWS::DynamoDB::Table
@@ -563,7 +565,7 @@ Resources:
             ViewerProtocolPolicy: https-only
             AllowedMethods: [GET, HEAD]
             Compress: true
-            CachePolicyId: !Ref AreaCache
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
             OriginRequestPolicyId: !Ref AreaRequestHeaders
             ResponseHeadersPolicyId: !Ref SecurityHeaders
           - PathPattern: /area/report
