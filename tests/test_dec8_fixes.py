@@ -1,0 +1,104 @@
+from datetime import datetime
+from decimal import Decimal
+
+import pytest
+
+from evals.run import RecordedProvider, request_for
+from solarfix.app import PreviewApp
+from solarfix.forecast import ForecastService, SARAWAK_TIME
+from solarfix.weather_evidence import past_sun, sign_weather
+
+
+def fact_reply(appliances=(), **changes):
+    return {'step': 'assessment', 'stop_reason': 'end_turn', 'content': {
+        'explanation': 'The report describes a cutoff.', 'technician_check': None, 'concerns': [],
+        'observations': [], 'components': [], 'parts_or_tools': [], 'appliances': list(appliances),
+        'unrelated_photo': False, 'visible_damage': False, 'reported_weather': 'rain',
+        'repeated_night_cutoffs': True, 'power_pattern': 'night_cutoff', **changes,
+    }}
+
+
+def appliance(name, qty=1, watts=None, hours=None):
+    return {'name': name, 'qty': qty, 'watts': watts, 'hours': hours}
+
+
+def report(**fields):
+    defaults = {'assessment_version': 2, 'location': 'Uma Daro, Sungai Asap, Belaga', 'scope': 'single_house',
+                'symptoms': 'Di Sungai Asap, lampu padam pukul 8 malam setiap malam.',
+                'weather_usage': 'Hujan lebat. Satu periuk nasi, peti sejuk dan pembesar suara karaoke.'}
+    return request_for('rain', **{**defaults, **fields})
+
+
+def history(*hours):
+    day = datetime(2026, 12, 8, 10, tzinfo=SARAWAK_TIME)
+    return past_sun(day, 'Belaga', {f'2026-12-0{date}': Decimal(value) for date, value in zip((5, 6, 7), hours)})
+
+
+def test_place_name_and_allowance_model_facts():
+    provider = RecordedProvider([fact_reply([appliance('periuk nasi'), appliance('peti sejuk'),
+                                              appliance('pembesar suara karaoke')], allowance_cutoff_reported=True)])
+    app = PreviewApp(provider, live=True)
+    _, result = app.handle('/diagnose', report(language='ms'))
+    assert result['diagnosis']['reason'] == 'allowance_used_up'
+    assert [(row['name'], row['wh']) for row in result['energy_check']['rows']] == [('fridge', 768), ('rice cooker', 350), ('speaker', 300)]
+    assert result['energy_check']['total_wh'] == 1418
+
+
+@pytest.mark.parametrize(('symptoms', 'fire'), [
+    ('Ada asap dari bilik bateri', True), ('Asap keluar dari inverter di Sungai Asap', True),
+    ('Smoke and a burning smell from the battery room', True), ('Sparks from the box', False),
+    ('Water in the battery box', False),
+])
+def test_danger_still_short_circuits_weather_and_model(symptoms, fire):
+    provider = RecordedProvider([])
+    app = PreviewApp(provider, live=True, weather_lookup=lambda *_: pytest.fail('Danger waited for forecast'))
+    _, result = app.handle('/diagnose', report(symptoms=symptoms, location='asap'))
+    assert result['diagnosis']['outcome'] == 'C' and result['technician_report']['priority'] == 'high'
+    assert result['message_keys'] == ['safety_keep_away', *(['fire_call_999'] if fire else []), 'call_caretaker']
+    assert not provider.calls
+
+
+@pytest.mark.parametrize(('wet', 'lines'), [(True, 5), (False, 3)])
+def test_repeated_cutoffs_with_normal_sun_and_usage(wet, lines):
+    provider = RecordedProvider([fact_reply([appliance('LED lights', 4), appliance('fridge')],
+                                              reported_weather='rain' if wet else 'sunny')])
+    app = PreviewApp(provider, live=True, evidence_key=b'test')
+    token = sign_weather(history('4.9', '6.3', '5.1'), app.store.now() + 60, b'test')
+    _, result = app.handle('/diagnose', report(symptoms='Lights go off at 8 pm every night.',
+                                              weather_usage=('Heavy rain' if wet else 'Sunny all week') + '. 4 LED lights and a fridge.',
+                                              weather_evidence=token))
+    assert result['diagnosis']['reason'] == 'battery_not_holding_charge'
+    assert result['technician_report']['priority'] == 'normal'
+    copy = result['diagnosis']['explanation'].splitlines()
+    assert len(copy) == lines and '968 Wh' in '\n'.join(copy)
+    if wet:
+        assert '"Heavy rain. 4 LED lights and a fridge."' in copy[0]
+    assert 'tonight_limit_wh' not in result
+
+
+def test_fallback_asks_about_incomplete_usage_before_weather_verdict():
+    called = []
+    def get_history(district):
+        called.append(district)
+        return history('4.9', '6.3', '5.1')
+    app = PreviewApp(RecordedProvider([fact_reply()]), live=True, weather_lookup=get_history)
+    _, result = app.handle('/diagnose', report(weather_usage='Heavy rain.', weather_evidence='invalid'))
+    assert called and result['status'] == 'needs_info'
+    assert result['questions'] == [{'id': 'appliances', 'text': 'Which appliances do you use in the evening, and for how long?'}]
+
+
+def test_two_low_days_produce_limit_and_known_subtotal():
+    app = PreviewApp(RecordedProvider([fact_reply([appliance('fridge'), appliance('blender')])]), live=True,
+                     weather_lookup=lambda _: history('1.1', '0.9', '4.7'))
+    _, result = app.handle('/diagnose', report(weather_usage='Heavy rain. A fridge and a blender.'))
+    assert result['diagnosis']['reason'] == 'low_sun' and 0 < result['tonight_limit_wh'] < 3000
+    assert result['energy_check']['known_total_wh'] == 768 and result['energy_check']['total_wh'] is None
+
+
+def test_weather_timeout_keeps_existing_no_history_path():
+    def timeout(_):
+        raise TimeoutError
+    forecast = ForecastService(fetch=timeout)
+    app = PreviewApp(RecordedProvider([fact_reply([appliance('fridge')])]), live=True, weather_lookup=forecast.diagnosis_history)
+    _, result = app.handle('/diagnose', report())
+    assert result['diagnosis']['reason'] == 'low_sun' and not result.get('past_sun')

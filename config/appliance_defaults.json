@@ -7,5 +7,6 @@
   "fan": { "watts": 50, "hours": 6, "estimated": true },
   "phone charger": { "watts": 10, "hours": 3, "estimated": true },
   "kettle": { "watts": 1500, "estimated": true },
-  "iron": { "watts": 1000, "estimated": true }
+  "iron": { "watts": 1000, "estimated": true },
+  "speaker": { "watts": 100, "hours": 3, "estimated": true }
 }

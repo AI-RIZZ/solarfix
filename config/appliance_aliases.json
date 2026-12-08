@@ -1,0 +1,13 @@
+{
+  "fridge": ["fridge", "fridges", "refrigerator", "peti sejuk", "peti ais"],
+  "freezer": ["freezer", "freezers", "peti beku", "peti ais beku"],
+  "rice cooker": ["rice cooker", "rice cookers", "periuk nasi", "periuk asi"],
+  "speaker": ["speaker", "speakers", "karaoke", "pembesar suara", "pembesar suara karaoke"],
+  "led light": ["led", "leds", "led light", "led lights", "led bulb", "led bulbs", "light", "lights", "lamp", "lamps", "lampu", "lampu led"],
+  "fan": ["fan", "fans", "kipas"],
+  "kettle": ["kettle", "kettles", "cerek"],
+  "iron": ["iron", "irons", "seterika"],
+  "tv": ["tv", "television", "televisions"],
+  "phone charger": ["phone charger", "phone chargers", "mobile phone charger", "pengecas telefon"],
+  "_review": {"periuk asi": true, "peti ais beku": true, "lampu": true, "kipas": true, "cerek": true}
+}

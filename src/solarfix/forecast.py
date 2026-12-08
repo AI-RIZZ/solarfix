@@ -32,8 +32,8 @@ MET_CONDITIONS = {
 WET = {"rain", "storm"}
 
 
-def _read_forecast(url: str):
-    with urlopen(url, timeout=2.5) as response:
+def _read_forecast(url: str, timeout=2.5):
+    with urlopen(url, timeout=timeout) as response:
         data = response.read(RESPONSE_LIMIT + 1)
     if len(data) > RESPONSE_LIMIT:
         raise ValueError("Forecast response exceeds the size limit")
@@ -93,6 +93,25 @@ def _whole_wh(value: int | Decimal) -> int:
     return int(Decimal(value).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
+def charge_limit(sun_hours) -> int:
+    allowance = SYSTEM['daily_allowance_wh']
+    limit = allowance * sum(Decimal(str(hours)) for hours in sun_hours) / len(sun_hours) / SYSTEM['normal_sun_hours']
+    return _whole_wh(max(SYSTEM['min_tonight_limit_wh'], min(allowance, limit)))
+
+
+def match_district(place):
+    if not place:
+        return None
+    normalized = phrase_text(place)
+    matches = [(len(phrase_text(name)), district_id) for district_id, district in DISTRICTS.items()
+               for name in (district['name'], *district.get('aliases', ())) if phrase_text(name) in normalized]
+    if not matches:
+        return None
+    longest = max(length for length, _ in matches)
+    districts = {district_id for length, district_id in matches if length == longest}
+    return next(iter(districts)) if len(districts) == 1 else None
+
+
 def summarize_forecast(dates: list[str], met: dict, solar: dict) -> dict:
     days = []
     run = longest_run = 0
@@ -113,10 +132,7 @@ def summarize_forecast(dates: list[str], met: dict, solar: dict) -> dict:
 
     tonight_limit = None
     if len(dates) >= 2 and all(date in solar for date in dates[:2]):
-        mean_sun = (solar[dates[0]] + solar[dates[1]]) / 2
-        allowance = SYSTEM["daily_allowance_wh"]
-        limit = allowance * mean_sun / SYSTEM["normal_sun_hours"]
-        tonight_limit = _whole_wh(max(SYSTEM["min_tonight_limit_wh"], min(allowance, limit)))
+        tonight_limit = charge_limit([solar[date] for date in dates[:2]])
     return {"days": days, "low_sun_days": longest_run if longest_run >= 2 else 0, "tonight_limit_wh": tonight_limit}
 
 
@@ -126,6 +142,29 @@ class ForecastService:
         self.clock = clock
         self.evidence_key = evidence_key
         self.cache: dict[tuple[str, str], tuple[datetime, dict]] = {}
+
+    def diagnosis_history(self, district_id):
+        district = DISTRICTS[district_id]
+        if not district['coordinates']:
+            return None
+        now = self.clock()
+        key = (district_id, 'diagnosis_solar')
+        saved = self.cache.get(key)
+        if saved and saved[0] > now:
+            return saved[1]
+        try:
+            fetch = (lambda url: _read_forecast(url, timeout=2)) if self.fetch is _read_forecast else self.fetch
+            solar = _solar_forecast(fetch, district['coordinates'])
+            history = past_sun(now, district['name'], solar)
+        except (OSError, HTTPException, ValueError):
+            return None
+        if history:
+            dates = [(now.date() + timedelta(days=offset)).isoformat() for offset in (0, 1)]
+            if all(date in solar for date in dates):
+                history['forecast_limit_wh'] = charge_limit([solar[date] for date in dates])
+            midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+            self.cache[key] = (min(now + timedelta(hours=1), midnight), history)
+        return history
 
     def handle(self, payload, resolve_districts) -> tuple[int, dict]:
         if not isinstance(payload, dict) or len(payload) != 1:
@@ -184,6 +223,8 @@ class ForecastService:
             result['today_sun_hours'] = today
             result['normal_sun_hours'] = SYSTEM['normal_sun_hours']
             if history:
+                if all(day in solar for day in (now.date().isoformat(), dates[0])):
+                    history['forecast_limit_wh'] = charge_limit([solar[now.date().isoformat()], solar[dates[0]]])
                 expiry, _ = self.cache[(district_id, 'solar')]
                 result['weather_evidence'] = sign_weather(history, expiry.timestamp(), self.evidence_key)
         return 200, result

@@ -12,6 +12,19 @@ export function detectDanger(catalog: DangerCatalog, fields: string[]): string[]
     .map(([concern]) => concern);
 }
 
+export function detectReportDanger(catalog: DangerCatalog, report: {
+  location?: string; symptoms?: string; weather_usage?: string; scope_detail?: string;
+}, placeNames: string[]): string[] {
+  const location = report.location ?? '';
+  const safeNames = [location, ...location.split(',')].filter(name => !detectDanger(catalog, [name]).length);
+  const names = [...new Set([...placeNames, ...safeNames].map(name => phraseText(name).trim()).filter(Boolean))];
+  names.sort((left, right) => right.length - left.length);
+  const spans = [report.symptoms, report.weather_usage, report.scope_detail].map(value => phraseText(value ?? ''));
+  if (!names.length) return detectDanger(catalog, spans);
+  const separator = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.join('|')})(?![\\p{L}\\p{N}])`, 'gu');
+  return detectDanger(catalog, spans.flatMap(span => span.split(separator)));
+}
+
 function maskIdentifiers(text: string): string {
   return text
     .replace(/(?<!\d)\d{6}[-–\s]\d{2}[-–\s]\d{4}(?!\d)/g, '[redacted]')

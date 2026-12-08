@@ -8,5 +8,5 @@
   {"name":"mixed defaults","appliances":[{"name":"LED light","watts":null,"hours":null},{"name":"Freezer","watts":null,"hours":null}],"total":1010,"percentage":33.7,"over":false},
   {"name":"above allowance","appliances":[{"name":"Kettle","watts":null,"hours":2.5}],"total":3750,"percentage":125,"over":true},
   {"name":"exact allowance","appliances":[{"name":"Kettle","watts":null,"hours":2}],"total":3000,"percentage":100,"over":false},
-  {"name":"round half up","appliances":[{"name":"Lamp","watts":100.5,"hours":1}],"total":100.5,"percentage":3.4,"over":false}
+  {"name":"round half up","appliances":[{"name":"led light","watts":100.5,"hours":1}],"total":101,"percentage":3.4,"over":false}
 ]

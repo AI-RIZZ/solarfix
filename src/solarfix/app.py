@@ -11,7 +11,7 @@ from solarfix.contracts import MAX_PHOTO_BYTES, validate
 from solarfix.energy import DEFAULTS, appliance_name, calculate_energy, merge_appliances, reported_appliances
 from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, match_demo
 from solarfix.safety import (
-    concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact,
+    concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact, report_concerns, safety_messages,
     redact_verbatim, safe_report_text, scrub_output, unsafe_output_text,
 )
 from solarfix.store import DAY, Case, CaseConflict, CaseStore
@@ -72,13 +72,15 @@ def valid_photo(photo: dict) -> bool:
 
 
 class PreviewApp:
-    def __init__(self, provider=None, store=None, *, live=False, evidence_key=None, photo_analysis=False, area_keys=None):
+    def __init__(self, provider=None, store=None, *, live=False, evidence_key=None, photo_analysis=False, area_keys=None,
+                 weather_lookup=None):
         self.provider = provider if provider is not None else FixtureProvider()
         self.store = store if store is not None else CaseStore()
         self.live = live
         self.evidence_key = evidence_key or secrets.token_bytes(32)
         self.photo_analysis = photo_analysis
         self.area_keys = area_keys
+        self.weather_lookup = weather_lookup
 
     def handle(self, path: str, data) -> tuple[int, dict]:
         payload = data if isinstance(data, dict) else {}
@@ -95,7 +97,7 @@ class PreviewApp:
         if path == '/chat' and isinstance(payload.get('answers'), list):
             masked['message'] = ' '.join(redact(answer['text']) for answer in payload['answers']
                                          if isinstance(answer, dict) and isinstance(answer.get('text'), str))[:1600]
-        danger = concerns_in(*masked.values())
+        danger = report_concerns(masked) if path == '/diagnose' else concerns_in(*masked.values())
         if danger and path != '/photo-check':
             if advanced and path == '/diagnose':
                 from solarfix.assessment import AssessmentPipeline, resident_facts
@@ -157,7 +159,7 @@ class PreviewApp:
             facts["symptoms"] = facts.get("message", "")
         if payload.get("scope") in ("single_house", "whole_longhouse", "unknown", "other"):
             facts["scope"] = payload["scope"]
-        result = envelope(language, "safety", "safety_keep_away", "call_caretaker")
+        result = envelope(language, 'safety', *safety_messages(concerns))
         result["diagnosis"] = {"outcome": "C", "reason": "danger_match", "explanation": None}
         result["technician_report"] = report_fields(
             facts, concerns, priority="high", photo="omitted" if payload.get("photo") else "none",
@@ -435,9 +437,14 @@ class PreviewApp:
                 for name in REPORT_TEXT:
                     if isinstance(original.get(name), str):
                         result[key][name] = redact_verbatim(original[name])
-        if any(unsafe_output_text(text) for key in fields for text in dynamic_strings(result[key])):
+        diagnosis = result.get('diagnosis') or {}
+        screened_fields = {key: result[key] for key in fields}
+        if diagnosis.get('reason') == 'battery_not_holding_charge':
+            screened_fields['diagnosis'] = {**diagnosis,
+                'explanation': (diagnosis.get('explanation') or '').replace('Open-Meteo', 'weather provider')}
+        if any(unsafe_output_text(text) for key in fields for text in dynamic_strings(screened_fields[key])):
             result["status"] = "safety"
-            result["message_keys"] = ["safety_keep_away", "call_caretaker"]
+            result['message_keys'] = safety_messages((result.get('technician_report') or {}).get('safety_concerns', []))
             result["chat_reply"], result["energy_check"], result["no_visit"] = None, None, False
             if result["diagnosis"]:
                 result["diagnosis"]["explanation"] = None

@@ -52,7 +52,8 @@ def _application(context):
     bedrock, store = _aws_resources()
     key = os.environ.get('SOLARFIX_COUNTER_KEY', '').encode()
     return PreviewApp(_provider(bedrock, context), store, live=True, evidence_key=key,
-                      photo_analysis=os.environ.get('SOLARFIX_PHOTO_ANALYSIS') == 'true', area_keys=_area_keys())
+                      photo_analysis=os.environ.get('SOLARFIX_PHOTO_ANALYSIS') == 'true', area_keys=_area_keys(),
+                      weather_lookup=_forecast_service().diagnosis_history)
 
 
 @cache

@@ -10,9 +10,9 @@ from PIL import Image, ImageOps
 
 from solarfix.app import REPORT_TEXT, Refused, Unavailable, envelope, report_fields
 from solarfix.contracts import MAX_PHOTO_BYTES, validate
-from solarfix.energy import appliance_name, calculate_energy, DEFAULTS, reported_appliances
+from solarfix.energy import appliance_name, calculate_energy, DEFAULTS, explicit_appliances, reported_appliances
 from solarfix.fixtures import CATALOGS, match_demo
-from solarfix.safety import concerns_in, contains_personal_marker, phrase_text, redact, redact_verbatim, safe_report_text, scrub_output, unsafe_output_text
+from solarfix.safety import concerns_in, contains_personal_marker, phrase_text, redact, redact_verbatim, safe_report_text, safety_messages, scrub_output, unsafe_output_text
 from solarfix.store import DAY, Case, CaseConflict
 from solarfix.weather_evidence import read_weather, weather_line
 
@@ -123,7 +123,7 @@ class AssessmentPipeline:
             return envelope(language, 'invalid_request', 'invalid_request')
         case = Case('live' if self.app.live else match_demo(facts) or 'unclear', 'pending', 'uncertain', [], [],
                     self.store.now() + DAY, facts=facts,
-                    weather=read_weather(payload.get('weather_evidence'), self.app.evidence_key, self.store.now()))
+                    weather=self.assessment_weather(payload, facts))
         reply = self.assess(case, language, bool(payload.get('slow_network')), image)
         if reply['status'] in ('complete', 'safety', 'needs_info'):
             reply['case_token'] = self.store.create(case, token)
@@ -131,6 +131,15 @@ class AssessmentPipeline:
         if payload.get('photo') and not self.app.photo_analysis:
             reply['message_keys'].append('photo_review')
         return reply
+
+    def assessment_weather(self, payload, facts):
+        from solarfix.forecast import DISTRICTS, match_district
+
+        district = match_district(facts.get('location'))
+        history = read_weather(payload.get('weather_evidence'), self.app.evidence_key, self.store.now())
+        if history and (not district or history['area_label'] == DISTRICTS[district]['name']):
+            return history
+        return self.app.weather_lookup(district) if district and self.app.weather_lookup else None
 
     def questions_for(self, case):
         facts = case.facts
@@ -170,10 +179,9 @@ class AssessmentPipeline:
                 raise Refused
             if reply.stop_reason != 'end_turn':
                 raise Unavailable
-            assessment = validate('AssessmentModel', scrub_output(validate('AssessmentModel', reply.content)))
-            outcome, reason = assessment['outcome'], assessment['reason']
-            if reason not in REASONS[outcome]:
-                raise Unavailable
+            extracted = isinstance(reply.content, dict) and 'outcome' not in reply.content
+            schema = 'AssessmentFacts' if extracted else 'AssessmentModel'
+            assessment = validate(schema, scrub_output(validate(schema, reply.content)))
         except Refused:
             return envelope(language, 'caretaker', 'call_caretaker')
         except (ValidationError, Unavailable, ValueError, KeyError, TypeError):
@@ -182,29 +190,52 @@ class AssessmentPipeline:
         if image is not None:
             case.observations = ([strings['photo_unrelated']] if assessment['unrelated_photo'] else
                                  [value for value in assessment['observations'] if friendly_copy(value, '')])
-        if not (image is not None and assessment['unrelated_photo']):
+        if (not extracted or image is not None) and not assessment['unrelated_photo']:
             case.concerns = list(dict.fromkeys(case.concerns + assessment['concerns']))
         photo_damage = image is not None and assessment['visible_damage'] and not assessment['unrelated_photo']
         if photo_damage and not case.concerns:
             case.concerns.append('other_risk')
-        if case.concerns or photo_damage or likely_fault or case.outcome == 'C':
+        weather = assessment.get('reported_weather', 'not_stated')
+        result['reported_weather'] = weather
+        raw_appliances = reported_appliances(assessment['appliances'], case.facts['weather_usage'], case.facts['symptoms']) if self.app.live else assessment['appliances']
+        energy = None
+        if extracted:
+            appliances = explicit_appliances(raw_appliances, case.facts['symptoms'], case.facts['weather_usage'], *case.answers.values())
+            energy = calculate_energy(appliances)
+            outcome, reason = self.fact_verdict(case, assessment, energy, likely_fault)
+        else:
+            appliances = raw_appliances
+            outcome, reason = assessment['outcome'], assessment['reason']
+            if reason not in REASONS.get(outcome, ()):
+                return envelope(language, 'unavailable', 'temporarily_unavailable')
+        if case.concerns or photo_damage or (likely_fault and not extracted) or case.outcome == 'C':
             outcome, reason = 'C', 'fault_evidence' if case.reason != 'danger_match' else 'danger_match'
-        questions = [key for key in assessment['questions'] if key in allowed]
+        if extracted:
+            ask_for_energy = (case.weather and case.weather['low_days'] == 0 and assessment.get('repeated_night_cutoffs')
+                              and energy['total_wh'] is None and 'appliances' not in case.answers and case.rounds < 2)
+            questions = ['appliances'] if ask_for_energy and outcome != 'B' and case.outcome != 'C' else (
+                allowed[:2] if reason == 'uncertain' else [])
+        else:
+            questions = [key for key in assessment['questions'] if key in allowed]
         self.power_pattern = assessment.get('power_pattern')
         self.scope = case.facts.get('scope')
         if questions and not case.concerns and not photo_damage and (outcome != 'C' or reason == 'uncertain'):
             case.rounds += 1
             case.questions = questions
             result['status'] = 'needs_info'
-            result['questions'] = self.question_text(questions, strings)
+            result['questions'] = ([{'id': 'appliances', 'text': strings['question_evening_appliances']}]
+                                   if extracted and ask_for_energy and questions == ['appliances'] else self.question_text(questions, strings))
             return result
 
         case.questions = []
         case.outcome, case.reason = outcome, reason
         combined = {**case.facts, 'symptoms': ' '.join([case.facts.get('symptoms', ''), *case.answers.values()])}
         case.priority = priority_for(combined, case.concerns)
-        explanation = friendly_copy(assessment['explanation'], strings[f'explain_{reason}'])
-        if likely_fault and not case.concerns:
+        default_explanation = strings.get(f'explain_{reason}', strings['explain_batteries'])
+        explanation = default_explanation if extracted else friendly_copy(assessment['explanation'], default_explanation)
+        if reason == 'battery_not_holding_charge':
+            explanation = self.weather_explanation(case, weather, energy, strings)
+        elif likely_fault and not case.concerns and not extracted:
             explanation = strings['explain_batteries']
         result['diagnosis'] = {'outcome': outcome, 'reason': reason, 'explanation': explanation}
         technician_check = strings['check_batteries'] if likely_fault and not case.concerns else friendly_copy(assessment['technician_check'], None)
@@ -215,10 +246,9 @@ class AssessmentPipeline:
             result['message_keys'].append('call_caretaker')
             if case.concerns:
                 result['status'] = 'safety'
-                result['message_keys'].insert(0, 'safety_keep_away')
+                result['message_keys'] = safety_messages(case.concerns)
         else:
-            appliances = reported_appliances(assessment['appliances'], case.facts['weather_usage'], case.facts['symptoms']) if self.app.live else assessment['appliances']
-            result['energy_check'] = calculate_energy(appliances)
+            result['energy_check'] = energy if energy is not None else calculate_energy(appliances)
             case.appliances = [row for row in appliances if appliance_name(row['name']) in DEFAULTS]
             result['no_visit'] = True
             if not result['energy_check']['rows']:
@@ -229,11 +259,52 @@ class AssessmentPipeline:
             result['technician_report'] = self.report(case, assessment['parts_or_tools'])
         if result['status'] != 'safety' and case.weather:
             result['past_sun'] = case.weather
+            if reason == 'low_sun':
+                from solarfix.forecast import charge_limit
+
+                limit = case.weather.get('forecast_limit_wh')
+                if limit is None:
+                    limit = charge_limit([day['sun_hours'] for day in case.weather['days'][-2:]])
+                result['tonight_limit_wh'] = limit
+            if reason == 'battery_not_holding_charge':
+                return result
             if weather_conflict and not ('open-meteo' in explanation.casefold() and SUNNY.search(phrase_text(explanation))):
                 result['weather_disagreement'] = True
             if drier_than_reported and not ('open-meteo' in explanation.casefold() and RAINY.search(phrase_text(explanation))):
                 result['weather_drier_than_reported'] = True
         return result
+
+    @staticmethod
+    def fact_verdict(case, facts, energy, likely_fault):
+        total = energy['total_wh']
+        if facts.get('allowance_cutoff_reported') or (total is not None and total >= energy['allowance_wh']):
+            return 'B', 'allowance_used_up'
+        if case.weather and case.weather['low_days'] == 0 and facts.get('repeated_night_cutoffs') and total is not None:
+            return 'C', 'battery_not_holding_charge'
+        if facts.get('fault_reported') or likely_fault and not case.weather:
+            return 'C', 'fault_evidence'
+        wet = facts['reported_weather'] in ('rain', 'cloud', 'rain_and_cloud')
+        if (case.weather and case.weather['low_days'] >= 2 and (wet or facts.get('power_pattern') == 'night_cutoff')) or (not case.weather and wet):
+            return 'B', 'low_sun'
+        if facts.get('normal_operation_reported'):
+            return 'A', 'working_normally'
+        return 'C', 'uncertain'
+
+    @staticmethod
+    def weather_explanation(case, weather, energy, strings):
+        sunlight = case.weather
+        values = {'area': sunlight['area_label'], 'normal': f"{sunlight['normal_sun_hours']:.1f}",
+                  **{f'd{i}': f"{day['sun_hours']:.1f}" for i, day in enumerate(sunlight['days'], 1)}}
+        wet = weather in ('rain', 'cloud', 'rain_and_cloud')
+        first = []
+        if wet:
+            usage = case.facts['weather_usage']
+            quote = usage if len(usage) <= 80 else usage[:79] + '…'
+            first.append(strings['assessment_weather_reported'].format(phrase=strings[f'reported_weather_{weather}'], quote=quote))
+        sunlight_key = 'assessment_weather_normal' if all(day['sun_hours'] >= sunlight['normal_sun_hours'] for day in sunlight['days']) else 'assessment_weather_above_low'
+        return '\n'.join([*first, strings[sunlight_key].format(**values),
+                          strings['assessment_weather_usage'].format(total=energy['total_wh'], allowance=energy['allowance_wh']),
+                          strings['explain_batteries_no_charge'], *([strings['assessment_weather_local']] if wet else [])])
 
     @staticmethod
     def question_text(keys, strings):

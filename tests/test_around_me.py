@@ -146,7 +146,7 @@ def test_safety_and_clarification_grants_are_separate_from_primary_results():
     app = PreviewApp(provider, live=True, area_keys=keys)
     sparks = request_for('sparks', assessment_version=2, area={'lh': 'DEMO-LH1', 'share': True})
     status, urgent = app.handle('/diagnose', sparks)
-    assert status == 200 and urgent['message_keys'][:2] == ['safety_keep_away', 'call_caretaker']
+    assert status == 200 and urgent['message_keys'] == ['safety_keep_away', 'fire_call_999', 'call_caretaker']
     assert not provider.calls and keys.verify(urgent['area_grant'], 'report', sparks['device_nonce'], app.store.now())['category'] == 'danger'
     report = request_for('rain', assessment_version=2, scope='unknown', symptoms='Lights sometimes go off', area=sparks['area'])
     _, pending = app.handle('/diagnose', report)

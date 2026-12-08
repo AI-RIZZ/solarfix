@@ -1,4 +1,4 @@
-import { detectDanger, redactDisplay, type DangerCatalog } from './safety.js';
+import { detectDanger, detectReportDanger, redactDisplay, type DangerCatalog } from './safety.js';
 import type { PreviewPhoto } from './photo.js';
 import { mountForecast } from './forecast.js';
 import type { DistrictNames } from './forecast-location.js';
@@ -80,12 +80,14 @@ async function request(path: string, body: { language: Language }): Promise<Resu
 }
 
 async function start(): Promise<void> {
-  const [en, ms, iba, safety, demos, defaults, system] = await Promise.all([
+  const [en, ms, iba, safety, demos, defaults, system, placeNames, aliases] = await Promise.all([
     loadJson<Catalog>('content/i18n/en.json'), loadJson<Catalog>('content/i18n/ms.json'),
     loadJson<Catalog>('content/i18n/iba.json'), loadJson<{ danger: DangerCatalog }>('content/safety.json'),
     loadJson<Record<DemoName, Demo>>('content/demos.json'),
     loadJson<Parameters<typeof mountOfflineEstimate>[1]>('content/appliance_defaults.json'),
     loadJson<{ daily_allowance_wh: number; low_sun_threshold_hours: number }>('content/system_defaults.json'),
+    loadJson<string[]>('content/place_names.json'),
+    loadJson<Parameters<typeof mountOfflineEstimate>[4]>('content/appliance_aliases.json'),
   ]);
   const catalogs = { en, ms, iba };
   const languageSelect = byId<HTMLSelectElement>('language');
@@ -161,7 +163,7 @@ async function start(): Promise<void> {
   const caretaker = mountCaretaker(text, () => { updateControls(); });
   const aroundMe = areaEnabled ? mountAroundMe(text, () => language,
     () => loadJson<DistrictNames>('content/district-names.json'), readStorage, saveStorage) : undefined;
-  const renderOfflineEstimate = mountOfflineEstimate(offlineEstimate, defaults, system.daily_allowance_wh, text);
+  const renderOfflineEstimate = mountOfflineEstimate(offlineEstimate, defaults, system.daily_allowance_wh, text, aliases);
   void registerOffline(byId<HTMLButtonElement>('app-update')).catch(() => { /* Online use remains available. */ });
 
   const forecast = mountForecast(byId('forecast'), cloudPreview, text, () => loadJson<DistrictNames>('content/district-names.json'), advice => {
@@ -298,8 +300,10 @@ async function start(): Promise<void> {
 
   function show(value: Result): void {
     result = value;
+    if (value.reported_weather) forecast.setReportedWeather(['rain', 'cloud', 'rain_and_cloud'].includes(value.reported_weather));
     if (value.diagnosis) reportTime ??= new Date();
-    const hideForecast = value.status === 'safety' || value.diagnosis?.outcome === 'C';
+    const hideForecast = value.status === 'safety' ||
+      (value.diagnosis?.outcome === 'C' && value.diagnosis.reason !== 'battery_not_holding_charge');
     forecast.setSuppressed(hideForecast);
     renderAssessment();
     updateControls();
@@ -436,6 +440,10 @@ async function start(): Promise<void> {
     if (!(event.target instanceof HTMLElement) || !fieldNames.includes(event.target.id as FieldName)) return;
     selectedDemo = null;
     if (event.target === fields.location) forecast.clearVillage();
+    if (event.target === fields.weather_usage || event.target === fields.symptoms) {
+      forecast.setReportedWeather(/\b(?:rain(?:y|ing)?|cloud(?:y|s)?|hujan|mendung|ujan)\b/iu.test(
+        `${fields.weather_usage.value} ${fields.symptoms.value}`));
+    }
     clearFieldError(event.target.id as FieldName);
     updateControls();
   });
@@ -559,7 +567,7 @@ async function start(): Promise<void> {
       location: redactDisplay(payload.location ?? ''), symptoms: redactDisplay(payload.symptoms ?? ''),
       scope: payload.scope, scope_detail: redactDisplay(payload.scope_detail ?? ''),
     };
-    const hazards = detectDanger(safety.danger, fieldNames.map(key => payload[key] ?? ''));
+    const hazards = detectReportDanger(safety.danger, payload, placeNames);
     const urgent = hazards.length ? dangerResult(language, hazards, payload.scope ?? '') : null;
     if (urgent?.technician_report && payload.photo) urgent.technician_report.photo.status = 'checking';
     if (urgent?.technician_report) {
@@ -594,6 +602,8 @@ async function start(): Promise<void> {
       }
       const requestBody = { ...payload, slow_network: payload.slow_network || slowNetwork };
       if (urgent) delete requestBody.photo;
+      else requestBody.weather_evidence = await forecast.evidenceFor(payload.location ?? '');
+      if (ticket !== generation) return;
       const response = await request('/diagnose', requestBody);
       if (ticket !== generation) return;
       if (performance.now() - started > 15000) slowNetwork = true;
@@ -643,7 +653,7 @@ async function start(): Promise<void> {
     const values = Object.fromEntries(fieldNames.map(key => [key, fields[key].value.trim()]));
     if (!values.scope) delete values.scope;
     void assess({ ...values, request_id: newId(), device_nonce: deviceNonce, language, assessment_version: 2,
-      weather_evidence: forecast.evidence(), area: selectedDemo ? undefined : aroundMe?.selection(),
+      area: selectedDemo ? undefined : aroundMe?.selection(),
       ...(photoEnabled && photo ? { photo } : {}) });
   });
 

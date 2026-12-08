@@ -113,7 +113,7 @@ def test_danger_never_calls_the_model_until_photo_check():
     app = PreviewApp(provider, live=True, photo_analysis=True)
     _, result = app.handle('/diagnose', request_for('sparks', assessment_version=2, photo=jpeg()))
     assert result['status'] == 'safety' and provider.calls == []
-    assert result['message_keys'] == ['safety_keep_away', 'call_caretaker']
+    assert result['message_keys'] == ['safety_keep_away', 'fire_call_999', 'call_caretaker']
     status, fields = app.handle('/photo-check', {'case_token': result['case_token'], 'request_id': str(uuid4()),
                                                  'language': 'en', 'photo': jpeg()})
     assert status == 200 and fields == {'observations': ['Broken cover.'], 'components': ['Battery cover']}

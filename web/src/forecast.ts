@@ -28,6 +28,8 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
   let suppressed = false;
   let villageVersion = 0;
   let checkedVillage = '';
+  let villagePending: Promise<void> | undefined;
+  let reportedWet = false;
   const snapshotKey = 'solarfix.forecast-summary';
   let fetchedAt = 0;
   try {
@@ -79,7 +81,7 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
       }
       region.append(days);
       if (response.low_sun_days) {
-        const limit = response.tonight_limit_wh;
+        const limit = response.tonight_limit_wh !== null && response.tonight_limit_wh < 3000 ? response.tonight_limit_wh : null;
         const message = text(limit === null ? 'forecast_low_sun_warning' : 'forecast_low_sun_limit')
           .replace('{days}', String(response.low_sun_days))
           .replace('{wh}', new Intl.NumberFormat('en-MY').format(limit ?? 0));
@@ -87,8 +89,9 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
       }
       if (response.low_sun_days) {
         region.append(element('p', 'status-message', text('weather_rain_midday')));
-      } else if (navigator.onLine && response.today_sun_hours != null && response.normal_sun_hours != null && response.today_sun_hours >= response.normal_sun_hours) {
-        region.append(element('p', 'status-message', text('weather_good_sun')));
+      }
+      if ((!response.low_sun_days || reportedWet) && navigator.onLine && response.today_sun_hours != null && response.normal_sun_hours != null && response.today_sun_hours >= response.normal_sun_hours) {
+        region.append(element('p', 'status-message', text(reportedWet ? 'weather_good_sun_local' : 'weather_good_sun')));
       }
       if (!navigator.onLine && fetchedAt) {
         region.append(element('p', 'table-caption', text('weather_as_of').replace('{time}', new Date(fetchedAt).toLocaleString(document.documentElement.lang))));
@@ -159,29 +162,50 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
     render();
   });
 
+  function fromVillage(village: string): Promise<void> | undefined {
+    const place = village.trim();
+    if (checkedVillage === place) return villagePending;
+    if (!enabled || suppressed || !place || active || response) return;
+    checkedVillage = place;
+    const version = ++villageVersion;
+    districtNames ??= loadDistrictNames().catch(() => ({}));
+    villagePending = districtNames.then(async names => {
+      if (version !== villageVersion || active || response) return;
+      const district = matchForecastDistrict(place, names);
+      if (district) await lookup({ district_id: district });
+      else details.open = true;
+    });
+    return villagePending;
+  }
+
   return {
     render,
     evidence(): string | undefined {
       return response?.status === 'complete' ? response.weather_evidence : undefined;
     },
-    async fromVillage(village: string): Promise<void> {
-      const place = village.trim();
-      if (!enabled || suppressed || !place || active || response || checkedVillage === place) return;
-      checkedVillage = place;
-      const version = ++villageVersion;
-      districtNames ??= loadDistrictNames().catch(() => ({}));
-      const names = await districtNames;
-      if (version !== villageVersion || active || response) return;
-      const district = matchForecastDistrict(place, names);
-      if (district) {
-        await lookup({ district_id: district });
-      } else {
-        details.open = true;
-      }
+    fromVillage,
+    async evidenceFor(village: string): Promise<string | undefined> {
+      if (response?.status === 'complete') return response.weather_evidence;
+      const pending = fromVillage(village);
+      if (!pending) return undefined;
+      const version = villageVersion;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([pending, new Promise<void>(resolve => { timer = setTimeout(resolve, 3000); })]);
+      } finally { clearTimeout(timer); }
+      const current = response as ForecastResponse | null;
+      return version === villageVersion && checkedVillage === village.trim() && current?.status === 'complete'
+        ? current.weather_evidence : undefined;
+    },
+    setReportedWeather(wet: boolean): void {
+      if (wet === reportedWet) return;
+      reportedWet = wet;
+      render();
     },
     clearVillage(): void {
       villageVersion++;
       checkedVillage = '';
+      villagePending = undefined;
       if (!active && !response && !input.value && !details.open) return;
       active?.abort();
       active = null;

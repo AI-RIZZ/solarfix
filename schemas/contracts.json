@@ -14,6 +14,7 @@
       "required": ["name", "watts", "hours"],
       "properties": {
         "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "qty": { "type": "integer", "minimum": 1, "maximum": 1000 },
         "watts": { "type": ["number", "null"], "minimum": 0 },
         "hours": { "type": ["number", "null"], "minimum": 0, "maximum": 24 },
         "estimated": { "type": "boolean" }
@@ -164,6 +165,11 @@
         "appliances": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/Appliance" } },
         "unrelated_photo": { "type": "boolean" },
         "visible_damage": { "type": "boolean" },
+        "reported_weather": { "enum": ["rain", "cloud", "rain_and_cloud", "sunny", "not_stated"] },
+        "repeated_night_cutoffs": { "type": "boolean" },
+        "allowance_cutoff_reported": { "type": "boolean" },
+        "normal_operation_reported": { "type": "boolean" },
+        "fault_reported": { "type": "boolean" },
         "power_pattern": { "enum": ["night_cutoff", "no_power", "other"] }
       }
     },
@@ -179,8 +185,8 @@
       "required": ["outcome", "reason", "explanation"],
       "properties": {
         "outcome": { "$ref": "#/$defs/Outcome" },
-        "reason": { "enum": ["working_normally", "allowance_used_up", "low_sun", "fault_evidence", "uncertain", "danger_match"] },
-        "explanation": { "type": ["string", "null"], "maxLength": 500 },
+        "reason": { "enum": ["working_normally", "allowance_used_up", "low_sun", "fault_evidence", "uncertain", "danger_match", "battery_not_holding_charge"] },
+        "explanation": { "type": ["string", "null"], "maxLength": 1100 },
         "technician_check": { "type": ["string", "null"], "maxLength": 180 }
       }
     },
@@ -193,6 +199,8 @@
         "watts": { "type": ["number", "null"], "minimum": 0 },
         "hours": { "type": ["number", "null"], "minimum": 0, "maximum": 24 },
         "wh": { "type": ["number", "null"], "minimum": 0 },
+        "qty": { "type": "integer", "minimum": 1 },
+        "duty_cycle": { "type": "number", "minimum": 0, "maximum": 1 },
         "estimated": { "type": "boolean" }
       }
     },
@@ -203,6 +211,7 @@
       "properties": {
         "rows": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/EnergyRow" } },
         "total_wh": { "type": ["number", "null"], "minimum": 0 },
+        "known_total_wh": { "type": "number", "minimum": 0 },
         "allowance_wh": { "const": 3000 },
         "percentage": { "type": ["number", "null"], "minimum": 0 },
         "over_allowance": { "type": ["boolean", "null"] }
@@ -249,13 +258,15 @@
         "chat_reply": { "type": ["string", "null"], "maxLength": 800 },
         "message_keys": {
           "type": "array",
-          "items": { "enum": ["safety_keep_away", "call_caretaker", "cause_uncertain", "energy_incomplete", "energy_unavailable", "temporarily_unavailable", "diagnosis_limit", "case_expired", "retry_question", "invalid_request", "remove_identifying_details", "photo_omitted", "photo_review"] }
+          "items": { "enum": ["safety_keep_away", "fire_call_999", "call_caretaker", "cause_uncertain", "energy_incomplete", "energy_unavailable", "temporarily_unavailable", "diagnosis_limit", "case_expired", "retry_question", "invalid_request", "remove_identifying_details", "photo_omitted", "photo_review"] }
         },
         "questions": { "type": "array", "maxItems": 2, "items": {
           "type": "object", "required": ["id", "text"], "additionalProperties": false,
           "properties": { "id": { "type": "string" }, "text": { "type": "string" }, "quick_replies": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string" } } }
         } },
         "past_sun": { "type": ["object", "null"] },
+        "reported_weather": { "enum": ["rain", "cloud", "rain_and_cloud", "sunny", "not_stated"] },
+        "tonight_limit_wh": { "type": "integer", "minimum": 0 },
         "weather_disagreement": { "type": "boolean" },
         "weather_drier_than_reported": { "type": "boolean" },
         "area_grant": { "type": "string", "maxLength": 1200 },

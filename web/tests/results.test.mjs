@@ -124,7 +124,7 @@ test('caretaker share text uses localized facts and excludes case tokens and pho
   assert.ok(shared.includes(strings.none_reported));
 });
 
-test('past-sun text does not alter the technician report and is hidden on safety responses', () => {
+test('past sun adds exactly one report row and stays hidden on safety responses', () => {
   globalThis.document = { createElement: () => new Element() };
   const strings = JSON.parse(readFileSync(new URL('../content/i18n/en.json', import.meta.url), 'utf8'));
   const text = key => strings[key] ?? key;
@@ -140,7 +140,14 @@ test('past-sun text does not alter the technician report and is hidden on safety
   renderResult(after, { ...result, past_sun: history }, 'en', text);
   renderResult(safety, { ...result, status: 'safety', past_sun: history }, 'en', text);
   const technician = parent => parent.children.find(child => child.children[0]?.textContent === 'Technician Report');
-  assert.deepEqual(technician(after), technician(before));
+  const fields = technician(after).children[1].children;
+  const added = fields.findIndex(field => field.textContent === 'Area weather data');
+  assert.ok(added >= 0);
+  assert.match(fields[added + 1].textContent, /Open-Meteo, Lubok Antu:/);
+  assert.match(contents(technician(after)), /None reported/);
+  fields.splice(added, 2);
+  assert.equal(JSON.stringify(technician(after)), JSON.stringify(technician(before)));
+  assert.equal(JSON.stringify(technician(safety)), JSON.stringify(technician(before)));
   assert.match(contents(after), /What's most likely happening/);
   assert.match(contents(after), /According to Open-Meteo.*1\.1 · 0\.9 · 4\.7/);
   assert.doesNotMatch(contents(safety), /According to Open-Meteo/);

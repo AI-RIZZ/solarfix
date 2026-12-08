@@ -15,6 +15,13 @@ def read_json(relative: str):
 
 
 SCHEMA = read_json("schemas/contracts.json")
+_assessment = SCHEMA['$defs']['AssessmentModel']
+_decision_fields = {'outcome', 'reason', 'questions'}
+SCHEMA['$defs']['AssessmentFacts'] = {
+    **_assessment,
+    'properties': {key: value for key, value in _assessment['properties'].items() if key not in _decision_fields},
+    'required': [key for key in _assessment['required'] if key not in _decision_fields] + ['reported_weather'],
+}
 VALIDATORS = {
     name: Draft202012Validator({**SCHEMA, "$ref": f"#/$defs/{name}"}, format_checker=FormatChecker())
     for name in SCHEMA["$defs"]

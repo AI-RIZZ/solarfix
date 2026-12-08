@@ -4,6 +4,7 @@ import unicodedata
 from solarfix.contracts import read_json
 
 CATALOG = read_json("web/content/safety.json")
+PLACE_NAMES = read_json('config/place_names.json')
 MYKAD = re.compile(r"(?<!\d)\d{6}[-–\s]\d{2}[-–\s]\d{4}(?!\d)")
 EMAIL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~+-]+@[\w-]+(?:\.[\w-]+)+", re.IGNORECASE)
 PHONE = re.compile(
@@ -53,6 +54,23 @@ def concerns_in(*fields: str) -> list[str]:
         concern for concern, phrases in CATALOG["danger"].items()
         if any(phrase_text(phrase) in field for phrase in phrases for field in normalized)
     ]
+
+
+def report_concerns(report: dict) -> list[str]:
+    location = report.get('location')
+    candidates = set(phrase_text(name).strip() for name in PLACE_NAMES)
+    if isinstance(location, str):
+        candidates.update(phrase_text(name).strip() for name in (location, *location.split(','))
+                          if not concerns_in(name))
+    pattern = re.compile(r'(?<!\w)(?:' + '|'.join(map(re.escape, sorted(candidates - {''}, key=len, reverse=True))) + r')(?!\w)')
+    fields = [report[key] for key in ('symptoms', 'weather_usage', 'scope_detail') if isinstance(report.get(key), str)]
+    # Separate the residual spans so masking cannot join words into a new danger phrase.
+    return concerns_in(*(span for field in fields for span in pattern.split(phrase_text(field))))
+
+
+def safety_messages(concerns):
+    fire = ['fire_call_999'] if set(concerns) & {'smoke', 'fire', 'burning_smell'} else []
+    return ['safety_keep_away', *fire, 'call_caretaker']
 
 
 def contains_handling_advice(text: str) -> bool:
