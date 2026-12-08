@@ -1,8 +1,10 @@
 import logging
 import os
 import re
+import secrets
 import time
 from functools import cache
+from ipaddress import ip_address
 
 from botocore.config import Config
 from botocore.exceptions import ClientError
@@ -24,6 +26,41 @@ CATEGORY_TEXT = {
     'low_sun': 'power running low after little sun', 'no_power': 'no power',
     'technician_other': 'a power problem needing a technician',
 }
+
+
+def viewer_ip(header):
+    address, _, port = header.rpartition(':')
+    if not re.fullmatch(r'[0-9]{1,5}', port) or not 0 < int(port) <= 65535 or '%' in address:
+        return None
+    try:
+        ip = ip_address(address.removeprefix('[').removesuffix(']'))
+        return str(getattr(ip, 'ipv4_mapped', None) or ip)
+    except ValueError:
+        return None
+
+
+class ViewerThrottle:
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.key = secrets.token_bytes(32)
+        self.window = None
+        self.counts = {}
+
+    def retry_after(self, address):
+        now = int(self.clock())
+        window, age = divmod(now, 300)
+        if self.window != window:
+            self.window = window
+            self.counts.clear()
+        fingerprint = hmac_hex(self.key, address or 'missing-viewer-address')
+        count = self.counts.get(fingerprint, 0)
+        if count >= 60:
+            return 300 - age
+        self.counts[fingerprint] = count + 1
+        return 0
+
+
+viewer_throttle = ViewerThrottle()
 
 
 class AreaStore:
@@ -160,6 +197,12 @@ def handler(event, context):
     expected = {'/area': 'GET', '/area/report': 'POST', '/longhouse-code': 'POST'}.get(route)
     if not expected or event.get('httpMethod') != expected:
         return _reply(404, {'status': 'unavailable'})
+    headers = {name.lower(): value for name, value in (event.get('headers') or {}).items()}
+    retry_after = viewer_throttle.retry_after(viewer_ip(headers.get('cloudfront-viewer-address') or ''))
+    if retry_after:
+        reply = _reply(429, {'status': 'rate_limited'})
+        reply['headers']['Retry-After'] = str(retry_after)
+        return reply
     try:
         if route == '/area':
             selectors = event.get('queryStringParameters') or {}
@@ -168,7 +211,6 @@ def handler(event, context):
             reply['headers']['Cache-Control'] = f'public, max-age=0, s-maxage={lifetime}, must-revalidate'
             return reply
         raw = event.get('body')
-        headers = {name.lower(): value for name, value in (event.get('headers') or {}).items()}
         if (not isinstance(raw, str) or len(raw) > 1800 or event.get('isBase64Encoded')
                 or headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
             return _reply(400, {'status': 'invalid_request'})

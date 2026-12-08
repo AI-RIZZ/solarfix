@@ -3,10 +3,6 @@ Transform: AWS::Serverless-2016-10-31
 Description: SolarFix Bedrock preview
 
 Parameters:
-  AreaWebAclArn:
-    Type: String
-    Default: ''
-    AllowedPattern: '^$|^arn:aws:wafv2:us-east-1:[0-9]{12}:global/webacl/[A-Za-z0-9_-]+/[a-f0-9-]+$'
   PhotoAnalysis:
     Type: String
     AllowedValues: ['true', 'false']
@@ -34,13 +30,9 @@ Rules:
             - !Equals [!Ref RefusalModel, global.anthropic.claude-sonnet-5-5]
         AssertDescription: Use Haiku 4.5 with Sonnet 4.6 or Haiku 5.5 with Sonnet 5.5.
 
-Conditions:
-  AroundMeEnabled: !Not [!Equals [!Ref AreaWebAclArn, '']]
-
 Resources:
   AroundMeEvents:
     Type: AWS::DynamoDB::Table
-    Condition: AroundMeEnabled
     Properties:
       TableName: !Sub '${AWS::StackName}-area-events'
       BillingMode: PAY_PER_REQUEST
@@ -54,21 +46,18 @@ Resources:
 
   AroundMeKey:
     Type: AWS::SecretsManager::Secret
-    Condition: AroundMeEnabled
     Properties:
       Name: !Sub '${AWS::StackName}/area-key'
       GenerateSecretString: {PasswordLength: 48, ExcludePunctuation: true}
 
   AreaLogs:
     Type: AWS::Logs::LogGroup
-    Condition: AroundMeEnabled
     Properties:
       LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-area'
       RetentionInDays: 7
 
   AreaRole:
     Type: AWS::IAM::Role
-    Condition: AroundMeEnabled
     Properties:
       RoleName: !Sub '${AWS::StackName}-AreaLambdaRole'
       AssumeRolePolicyDocument:
@@ -106,7 +95,6 @@ Resources:
 
   AreaHandler:
     Type: AWS::Serverless::Function
-    Condition: AroundMeEnabled
     Properties:
       FunctionName: !Sub '${AWS::StackName}-area'
       CodeUri: .build/lambda/
@@ -125,7 +113,6 @@ Resources:
 
   AreaApi:
     Type: AWS::Serverless::Api
-    Condition: AroundMeEnabled
     Properties:
       StageName: area
       EndpointConfiguration: REGIONAL
@@ -166,7 +153,6 @@ Resources:
 
   AreaSummaryPermission:
     Type: AWS::Lambda::Permission
-    Condition: AroundMeEnabled
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref AreaHandler
@@ -175,7 +161,6 @@ Resources:
 
   AreaReportPermission:
     Type: AWS::Lambda::Permission
-    Condition: AroundMeEnabled
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref AreaHandler
@@ -184,7 +169,6 @@ Resources:
 
   AreaCodePermission:
     Type: AWS::Lambda::Permission
-    Condition: AroundMeEnabled
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref AreaHandler
@@ -193,16 +177,15 @@ Resources:
 
   AreaUsage:
     Type: AWS::ApiGateway::UsagePlan
-    Condition: AroundMeEnabled
     Properties:
       ApiStages:
         - ApiId: !Ref AreaApi
           Stage: !Ref AreaApiareaStage
       Throttle: {BurstLimit: 4, RateLimit: 4}
+      Quota: {Limit: 15000, Period: MONTH}
 
   AreaUsageKey:
     Type: AWS::ApiGateway::UsagePlanKey
-    Condition: AroundMeEnabled
     Properties:
       KeyId: !Ref CloudFrontApiKey
       KeyType: API_KEY
@@ -210,7 +193,6 @@ Resources:
 
   AreaCache:
     Type: AWS::CloudFront::CachePolicy
-    Condition: AroundMeEnabled
     Properties:
       CachePolicyConfig:
         Name: !Sub '${AWS::StackName}-${AWS::Region}-area'
@@ -225,6 +207,17 @@ Resources:
           QueryStringsConfig:
             QueryStringBehavior: whitelist
             QueryStrings: [lh, cell, district]
+
+  AreaRequestHeaders:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: !Sub '${AWS::StackName}-${AWS::Region}-area'
+        HeadersConfig:
+          HeaderBehavior: whitelist
+          Headers: [Content-Type, CloudFront-Viewer-Address]
+        CookiesConfig: {CookieBehavior: none}
+        QueryStringsConfig: {QueryStringBehavior: none}
 
   Cases:
     Type: AWS::DynamoDB::Table
@@ -358,7 +351,7 @@ Resources:
           SOLARFIX_PRIMARY_MODEL: !Ref PrimaryModel
           SOLARFIX_REFUSAL_MODEL: !Ref RefusalModel
           SOLARFIX_PHOTO_ANALYSIS: !Ref PhotoAnalysis
-          SOLARFIX_AREA_KEY: !If [AroundMeEnabled, !Sub '{{resolve:secretsmanager:${AroundMeKey}:SecretString:::}}', !Ref 'AWS::NoValue']
+          SOLARFIX_AREA_KEY: !Sub '{{resolve:secretsmanager:${AroundMeKey}:SecretString:::}}'
       Events:
         Diagnose:
           Type: Api
@@ -522,7 +515,6 @@ Resources:
     Properties:
       DistributionConfig:
         Enabled: true
-        WebACLId: !If [AroundMeEnabled, !Ref AreaWebAclArn, !Ref 'AWS::NoValue']
         IPV6Enabled: true
         DefaultRootObject: index.html
         HttpVersion: http2
@@ -550,18 +542,15 @@ Resources:
             CustomOriginConfig:
               OriginProtocolPolicy: https-only
               OriginSSLProtocols: [TLSv1.2]
-          - !If
-            - AroundMeEnabled
-            - Id: area
-              DomainName: !Sub '${AreaApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
-              OriginPath: /area
-              OriginCustomHeaders:
-                - HeaderName: X-Api-Key
-                  HeaderValue: !Sub '{{resolve:secretsmanager:${ApiOriginKey}:SecretString:::}}'
-              CustomOriginConfig:
-                OriginProtocolPolicy: https-only
-                OriginSSLProtocols: [TLSv1.2]
-            - !Ref 'AWS::NoValue'
+          - Id: area
+            DomainName: !Sub '${AreaApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+            OriginPath: /area
+            OriginCustomHeaders:
+              - HeaderName: X-Api-Key
+                HeaderValue: !Sub '{{resolve:secretsmanager:${ApiOriginKey}:SecretString:::}}'
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
         DefaultCacheBehavior:
           TargetOriginId: site
           ViewerProtocolPolicy: https-only
@@ -569,36 +558,28 @@ Resources:
           CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
           ResponseHeadersPolicyId: !Ref SecurityHeaders
         CacheBehaviors:
-          - !If
-            - AroundMeEnabled
-            - PathPattern: /area
-              TargetOriginId: area
-              ViewerProtocolPolicy: https-only
-              AllowedMethods: [GET, HEAD]
-              Compress: true
-              CachePolicyId: !Ref AreaCache
-              ResponseHeadersPolicyId: !Ref SecurityHeaders
-            - !Ref 'AWS::NoValue'
-          - !If
-            - AroundMeEnabled
-            - PathPattern: /area/report
-              TargetOriginId: area
-              ViewerProtocolPolicy: https-only
-              AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
-              CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
-              OriginRequestPolicyId: !Ref ApiRequestHeaders
-              ResponseHeadersPolicyId: !Ref SecurityHeaders
-            - !Ref 'AWS::NoValue'
-          - !If
-            - AroundMeEnabled
-            - PathPattern: /longhouse-code
-              TargetOriginId: area
-              ViewerProtocolPolicy: https-only
-              AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
-              CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
-              OriginRequestPolicyId: !Ref ApiRequestHeaders
-              ResponseHeadersPolicyId: !Ref SecurityHeaders
-            - !Ref 'AWS::NoValue'
+          - PathPattern: /area
+            TargetOriginId: area
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: !Ref AreaCache
+            OriginRequestPolicyId: !Ref AreaRequestHeaders
+            ResponseHeadersPolicyId: !Ref SecurityHeaders
+          - PathPattern: /area/report
+            TargetOriginId: area
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: !Ref AreaRequestHeaders
+            ResponseHeadersPolicyId: !Ref SecurityHeaders
+          - PathPattern: /longhouse-code
+            TargetOriginId: area
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: !Ref AreaRequestHeaders
+            ResponseHeadersPolicyId: !Ref SecurityHeaders
           - PathPattern: /sw.js
             TargetOriginId: site
             ViewerProtocolPolicy: https-only

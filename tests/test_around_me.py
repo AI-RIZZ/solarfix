@@ -7,7 +7,7 @@ from botocore.exceptions import ClientError
 from evals.run import RecordedProvider, request_for
 from solarfix import area_lambda
 from solarfix.app import PreviewApp
-from solarfix.area_lambda import AreaService, AreaStore
+from solarfix.area_lambda import AreaService, AreaStore, ViewerThrottle, viewer_ip
 from solarfix.around_me import (DAY, RETENTION, AreaKeys, aggregate, area_event, day_slot, hmac_hex,
                                 longhouse_key, lookup_code, normalize_cell, normalize_code, selected_areas)
 from solarfix.fixtures import Reply
@@ -204,3 +204,40 @@ def test_dynamodb_conditional_failure_and_other_failures_are_distinguished(monke
     reply = area_lambda.handler({'resource': '/area/report', 'httpMethod': 'POST', 'headers': {'Content-Type': 'application/json'},
                                  'body': encode_json(payload).decode()}, object())
     assert reply['statusCode'] == 503 and reply['headers']['Cache-Control'] == 'no-store'
+
+
+@pytest.mark.parametrize(('header', 'expected'), [
+    ('198.51.100.10:46532', '198.51.100.10'),
+    ('2001:0db8::a:46532', '2001:db8::a'),
+    ('[2001:db8::a]:1234', '2001:db8::a'),
+    ('[::ffff:198.51.100.10]:46532', '198.51.100.10'),
+    ('198.51.100.10', None),
+    ('198.51.100.10:99999', None),
+    ('198.51.100.10:46532, 203.0.113.2:456', None),
+])
+def test_cloudfront_viewer_ip_ignores_source_port(header, expected):
+    assert viewer_ip(header) == expected
+
+
+def test_uncached_area_requests_are_throttled_without_persisting_viewer_ip(monkeypatch):
+    now = [10]
+    limiter = ViewerThrottle(lambda: now[0])
+    service = AreaService(AreaKeys(b'key'), Events(), REGISTRY, lambda: NOW)
+    monkeypatch.setattr(area_lambda, '_service', lambda: service)
+    monkeypatch.setattr(area_lambda, 'viewer_throttle', limiter)
+    event = {'resource': '/area', 'httpMethod': 'GET', 'queryStringParameters': {'lh': 'LA-UGAT'},
+             'headers': {'CloudFront-Viewer-Address': '198.51.100.10:1111'}}
+    for _ in range(60):
+        assert area_lambda.handler(event, object())['statusCode'] == 200
+    event['headers'] = {'CloudFront-Viewer-Address': '198.51.100.10:2222', 'X-Forwarded-For': '203.0.113.7'}
+    throttled = area_lambda.handler(event, object())
+    assert throttled['statusCode'] == 429
+    assert throttled['headers']['Retry-After'] == '290' and throttled['headers']['Cache-Control'] == 'no-store'
+    assert len(service.store.queries) == 120 and not service.store.events
+    assert list(limiter.counts.values()) == [60] and '198.51.100.10' not in limiter.counts
+    event['headers']['CloudFront-Viewer-Address'] = '203.0.113.7:1234'
+    assert area_lambda.handler(event, object())['statusCode'] == 200
+    now[0] = 300
+    event['headers']['CloudFront-Viewer-Address'] = '198.51.100.10:2222'
+    assert area_lambda.handler(event, object())['statusCode'] == 200
+    assert list(limiter.counts.values()) == [1]

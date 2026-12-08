@@ -30,8 +30,7 @@ jobs:
       SOLARFIX_PRIMARY_MODEL: ${{ vars.SOLARFIX_PRIMARY_MODEL }}
       SOLARFIX_REFUSAL_MODEL: ${{ vars.SOLARFIX_REFUSAL_MODEL }}
       SOLARFIX_PHOTO_ANALYSIS: ${{ inputs.photo_analysis && 'true' || 'false' }}
-      SOLARFIX_AREA_WAF_ARN: ${{ vars.SOLARFIX_AREA_WAF_ARN }}
-      SOLARFIX_AROUND_ME: ${{ vars.SOLARFIX_AREA_WAF_ARN != '' && 'true' || 'false' }}
+      SOLARFIX_AROUND_ME: 'true'
       SAM_DEPLOY_BUCKET: ${{ vars.SAM_DEPLOY_BUCKET }}
       SAM_CLI_TELEMETRY: '0'
       STACK_NAME: SolarFixPreview
@@ -72,7 +71,7 @@ jobs:
           AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
         run: |
           missing=0
-          for setting in AWS_ROLE_ARN SAM_DEPLOY_BUCKET SOLARFIX_PRIMARY_MODEL SOLARFIX_REFUSAL_MODEL SOLARFIX_AREA_WAF_ARN; do
+          for setting in AWS_ROLE_ARN SAM_DEPLOY_BUCKET SOLARFIX_PRIMARY_MODEL SOLARFIX_REFUSAL_MODEL; do
             if [[ -z "${!setting}" ]]; then
               echo "::error::Set the $setting repository variable."
               missing=1
@@ -93,7 +92,7 @@ jobs:
             --stack-name "$STACK_NAME" --region "$AWS_REGION" \
             --s3-bucket "$SAM_DEPLOY_BUCKET" --s3-prefix solarfix-preview \
             --capabilities CAPABILITY_NAMED_IAM \
-            --parameter-overrides "PrimaryModel=$SOLARFIX_PRIMARY_MODEL" "RefusalModel=$SOLARFIX_REFUSAL_MODEL" "PhotoAnalysis=$SOLARFIX_PHOTO_ANALYSIS" "AreaWebAclArn=$SOLARFIX_AREA_WAF_ARN" \
+            --parameter-overrides "PrimaryModel=$SOLARFIX_PRIMARY_MODEL" "RefusalModel=$SOLARFIX_REFUSAL_MODEL" "PhotoAnalysis=$SOLARFIX_PHOTO_ANALYSIS" \
             --no-confirm-changeset --no-fail-on-empty-changeset
       - name: Publish the website
         if: inputs.deploy
