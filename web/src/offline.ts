@@ -64,24 +64,7 @@ export function removeQueuedReport(id: string): Promise<undefined> {
   return editQueue(store => requestValue(store.delete(id)));
 }
 
-export async function registerOffline(update: HTMLButtonElement): Promise<void> {
+export async function registerOffline(): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
-  const registration = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  let reloadRequested = false;
-  const offerUpdate = () => {
-    if (registration.waiting && navigator.serviceWorker.controller) update.hidden = false;
-  };
-  registration.addEventListener('updatefound', () => {
-    registration.installing?.addEventListener('statechange', offerUpdate);
-  });
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloadRequested) location.reload();
-  });
-  update.addEventListener('click', () => {
-    if (registration.waiting) {
-      reloadRequested = true;
-      registration.waiting.postMessage('activate-solarfix-update');
-    }
-  });
-  offerUpdate();
+  await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
 }

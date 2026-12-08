@@ -23,14 +23,14 @@ const demoSummary: Summary = {
     last_7d: { status: 'complete', homes: 18, categories: { low_sun: 14, no_power: 6 }, danger_reported: false } },
 };
 
-export function similarAreaSignal(summary: Summary, reason: string, demo: boolean): AreaSignal | undefined {
+function resultSignal(window: WindowSummary, result: Result, name: string, saved: boolean, demo: boolean): AreaSignal {
+  const reason = result.diagnosis?.reason;
   const category: Category = reason === 'low_sun' || reason === 'allowance_used_up' ? reason :
-    reason === 'battery_not_holding_charge' ? 'night_cutoff' : 'technician_other';
-  const count = Math.max(0, ...[summary.longhouse, summary.district].map(area => {
-    const window = area?.last_24h;
-    return window?.status === 'complete' && (window.homes ?? 0) >= 3 ? window.categories?.[category] ?? 0 : 0;
-  }));
-  return count >= 3 ? { count, demo } : undefined;
+    result.report_pattern === 'no_power' ? 'no_power' :
+    result.report_pattern === 'night_cutoff' || reason === 'battery_not_holding_charge' ? 'night_cutoff' : 'technician_other';
+  const count = window.categories?.[category] ?? 0;
+  return { count: window.status === 'complete' && (window.homes ?? 0) >= 3 && count >= 3 ? count : null,
+    name, saved, demo, category };
 }
 
 async function areaRequest<T>(path: string, payload?: object): Promise<T> {
@@ -448,12 +448,26 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     selection: () => hasArea() ? { ...allAreas(), share: optIn.checked } : undefined,
     assessmentSignal: async (result: Result): Promise<AreaSignal | undefined> => {
       if (!result.diagnosis || result.status !== 'complete' || result.diagnosis.outcome === 'A') return undefined;
-      if (demo.checked) return similarAreaSignal(demoSummary, result.diagnosis.reason, true);
-      if (!hasArea() || !navigator.onLine) return undefined;
-      const query = areaQuery(allAreas());
+      if (demo.checked && result.demo_id && demoSummary.district) {
+        return resultSignal(demoSummary.district.last_24h, result, result.past_sun?.area_label ?? text('area_district'), false, true);
+      }
+      if (result.demo_id || !navigator.onLine) return undefined;
+      const reportDistrict = result.report_district;
+      if (!reportDistrict && !hasArea()) return undefined;
+      const query = areaQuery(reportDistrict ? { district: reportDistrict } : allAreas());
       try {
-        const current = summary ?? await areaRequest<Summary>(`/area?${query}`);
-        if (query === areaQuery(allAreas()) && !demo.checked) return similarAreaSignal(current, result.diagnosis.reason, false);
+        const current = (!reportDistrict || query === areaQuery(allAreas()) ? summary : undefined) ??
+          await areaRequest<Summary>(`/area?${query}`);
+        if (!reportDistrict && query !== areaQuery(allAreas())) return undefined;
+        availableDistricts ??= getDistricts().catch(error => { availableDistricts = undefined; throw error; });
+        const names = await availableDistricts.catch((): DistrictNames => ({}));
+        if (!reportDistrict && query !== areaQuery(allAreas())) return undefined;
+        const window = (reportDistrict ? current.district : current.longhouse ?? current.district)?.last_24h;
+        if (!window) return undefined;
+        const name = reportDistrict ? names[reportDistrict]?.[0] ?? reportDistrict
+          : current.longhouse ? saved.house?.name ?? saved.house?.code ?? names[district() ?? '']?.[0] ?? text('area_nearby')
+          : names[district() ?? '']?.[0] ?? district() ?? text('area_district');
+        return resultSignal(window, result, name, !reportDistrict, false);
       } catch { /* The assessment can be used without the area summary. */ }
       return undefined;
     },

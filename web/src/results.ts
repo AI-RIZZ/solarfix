@@ -2,7 +2,7 @@ export type Language = 'en' | 'ms' | 'iba';
 export type Outcome = 'A' | 'B' | 'C';
 export type Text = (key: string) => string;
 export type ForecastAdvice = { tonightLimitWh: number | null; lowSunDays: number };
-export type AreaSignal = { count: number; demo: boolean };
+export type AreaSignal = { count: number | null; demo: boolean; name: string; saved: boolean; category: string };
 
 interface EnergyRow {
   name: string;
@@ -50,6 +50,9 @@ export interface Result {
   message_keys: string[];
   missing_fields: string[];
   priority?: 'high' | 'normal';
+  demo_id?: 'rainy_days' | 'sparks';
+  report_district?: string;
+  report_pattern?: 'night_cutoff' | 'no_power' | 'other';
   photo_delivery?: 'weak_signal';
   weather_disagreement?: boolean;
   weather_drier_than_reported?: boolean;
@@ -278,7 +281,7 @@ export function renderEnergy(energy: Energy | null, text: Text, advice: Forecast
 
 function pastSunSection(sun: NonNullable<Result['past_sun']>, language: Language, text: Text, threshold: number): HTMLElement {
   const section = element('section', 'past-sun');
-  const locale = language === 'ms' ? 'ms-MY' : 'en-MY';
+  const locale = language === 'en' ? 'en-MY' : 'ms-MY';
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const format = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const area = sun.area_label === 'your area' ? text('your_area') : sun.area_label;
@@ -381,7 +384,7 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
     if (!safety && result.past_sun?.days.length === 3) {
       const sun = result.past_sun;
       const hours = sun.days.map(day => day.sun_hours.toFixed(1)).join(' · ');
-      const item = bullet(text('evidence_sun'), text('evidence_sun_value').replace('{hours}', hours)
+      const item = bullet(text('evidence_sun'), text(result.demo_id ? 'evidence_sun_example' : 'evidence_sun_value').replace('{hours}', hours)
         .replace('{area}', sun.area_label).replace('{normal}', sun.normal_sun_hours.toFixed(1)));
       if (result.weather_disagreement || result.weather_drier_than_reported ||
           (result.diagnosis.reason === 'battery_not_holding_charge' &&
@@ -419,7 +422,12 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
       title.append(assessmentIcon('map-pin'), document.createTextNode(text('area_situation')));
       const link = element('a', '', text('area_see_more'));
       link.href = '#around-me';
-      nearby.append(title, element('p', '', text('area_similar_reports').replace('{count}', String(areaSignal.count))), link);
+      const area = areaSignal.saved ? text('area_result_saved').replace('{area}', areaSignal.name)
+        : text('area_result_district').replace('{area}', areaSignal.name);
+      const detail = areaSignal.count === null ? text('area_few') :
+        text('area_result_count').replace('{count}', String(areaSignal.count))
+          .replace('{problem}', text(`area_category_${areaSignal.category}`));
+      nearby.append(title, element('p', '', `${area}: ${detail}`), link);
       if (areaSignal.demo) nearby.append(element('p', 'area-demo-banner', text('area_demo_signal')));
       target.append(nearby);
     }

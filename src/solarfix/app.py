@@ -9,7 +9,7 @@ from PIL import Image
 
 from solarfix.contracts import MAX_PHOTO_BYTES, validate
 from solarfix.energy import DEFAULTS, appliance_name, calculate_energy, merge_appliances, reported_appliances
-from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, match_demo
+from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, demo_report_id, match_demo
 from solarfix.safety import (
     concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact, report_concerns, safety_messages,
     redact_verbatim, safe_report_text, scrub_output, unsafe_output_text,
@@ -87,7 +87,8 @@ class PreviewApp:
         language = payload.get("language")
         if language not in LANGUAGES:
             language = "en"
-        advanced = payload.get('assessment_version') == 2 or 'answers' in payload or path == '/photo-check'
+        advanced = (payload.get('assessment_version') == 2 or 'answers' in payload or path == '/photo-check'
+                    or (path == '/diagnose' and bool(demo_report_id(payload))))
         contract = {"/diagnose": "DiagnoseRequest", "/chat": "ChatRequest", '/photo-check': 'PhotoCheckRequest'}.get(path)
         if contract is None:
             return 404, envelope(language, "invalid_request", "invalid_request")
@@ -160,6 +161,8 @@ class PreviewApp:
         if payload.get("scope") in ("single_house", "whole_longhouse", "unknown", "other"):
             facts["scope"] = payload["scope"]
         result = envelope(language, 'safety', *safety_messages(concerns))
+        if path == '/diagnose' and (demo_id := demo_report_id(payload)):
+            result['demo_id'] = demo_id
         result["diagnosis"] = {"outcome": "C", "reason": "danger_match", "explanation": None}
         result["technician_report"] = report_fields(
             facts, concerns, priority="high", photo="omitted" if payload.get("photo") else "none",

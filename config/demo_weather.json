@@ -1,0 +1,13 @@
+{
+  "rainy_days": {
+    "source": "example",
+    "area_label": "Lubok Antu",
+    "normal_sun_hours": 4.5,
+    "low_days": 3,
+    "days": [
+      { "date": "2026-12-05", "weekday": "Sat", "sun_hours": 1.2 },
+      { "date": "2026-12-06", "weekday": "Sun", "sun_hours": 0.8 },
+      { "date": "2026-12-07", "weekday": "Mon", "sun_hours": 1.5 }
+    ]
+  }
+}

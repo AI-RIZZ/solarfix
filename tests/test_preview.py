@@ -46,11 +46,10 @@ def test_iban_uses_the_review_fallback_for_each_feature():
     pending = iban["_review"]
     assert pending and all(flag is True for flag in pending.values())
     for key in pending:
-        # Existing energy and forecast strings use Malay. The polish copy uses English.
-        use_malay = key in {"appliance_fridge", "energy_total", "energy_partial"} or (
-            key.startswith("forecast_") and key != "forecast_day_unknown"
-        )
-        assert iban[key] == CATALOGS["ms" if use_malay else "en"][key]
+        assert iban[key] == CATALOGS["ms"][key]
+    for key in ('fire_call_999', 'next_action', 'area_tab', 'explain_low_sun', 'evidence_sun_example'):
+        assert iban[key] == CATALOGS['ms'][key] != CATALOGS['en'][key]
+    assert iban['chat_title'] == 'Tanya SolarFix'
 
 
 def test_danger_report_preserves_other_scope_and_masks_identifiers():

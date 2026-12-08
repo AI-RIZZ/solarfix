@@ -15,6 +15,8 @@ type Forecast = {
 };
 type ForecastResponse = Forecast | { status: 'confirm'; districts: District[] }
   | { status: 'invalid_place' | 'no_match' | 'unavailable' };
+type ForecastSnapshot = { key?: string; response: ForecastResponse; at: number };
+const HOUR = 60 * 60 * 1000;
 
 export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
   loadDistrictNames: () => Promise<DistrictNames>, onAdvice: (advice: ForecastAdvice | null) => void) {
@@ -24,17 +26,21 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
   const results = panel.querySelector('#forecast-result')!;
   let districtNames: Promise<DistrictNames> | null = null;
   let active: AbortController | null = null;
+  let activeKey = '';
   let response: ForecastResponse | null = null;
   let suppressed = false;
   let villageVersion = 0;
   let checkedVillage = '';
+  let checkedDistrict: string | null = null;
   let villagePending: Promise<void> | undefined;
   let reportedWet = false;
   const snapshotKey = 'solarfix.forecast-summary';
+  let snapshot: ForecastSnapshot | null = null;
   let fetchedAt = 0;
   try {
-    const saved = JSON.parse(localStorage.getItem(snapshotKey) ?? 'null') as { response: Forecast; at: number } | null;
-    if (!navigator.onLine && saved && Date.now() - saved.at <= 24 * 60 * 60 * 1000) {
+    const saved = JSON.parse(localStorage.getItem(snapshotKey) ?? 'null') as ForecastSnapshot | null;
+    if (saved && Date.now() - saved.at <= 24 * HOUR) snapshot = saved;
+    if (!navigator.onLine && saved && Date.now() - saved.at <= 24 * HOUR) {
       response = saved.response;
       fetchedAt = saved.at;
     }
@@ -60,13 +66,16 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
         options.append(button);
       }
       results.append(options);
+    } else if (response.status === 'unavailable') {
+      results.append(element('p', 'table-caption', text('forecast_unavailable')));
     } else if (response.status === 'invalid_place' || response.status === 'no_match') {
       results.append(element('p', 'table-caption', text('forecast_no_match')));
     } else if (response.status === 'complete') {
       const region = element('section', 'result-section');
       region.append(element('h3', '', `${text('forecast_next_days')} · ${response.district}`));
       const days = element('ul', 'forecast-days');
-      const date = new Intl.DateTimeFormat(document.documentElement.lang, {
+      const locale = document.documentElement.lang === 'en' ? 'en-MY' : 'ms-MY';
+      const date = new Intl.DateTimeFormat(locale, {
         weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
       });
       for (const day of response.days) {
@@ -94,7 +103,7 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
         region.append(element('p', 'status-message', text(reportedWet ? 'weather_good_sun_local' : 'weather_good_sun')));
       }
       if (!navigator.onLine && fetchedAt) {
-        region.append(element('p', 'table-caption', text('weather_as_of').replace('{time}', new Date(fetchedAt).toLocaleString(document.documentElement.lang))));
+        region.append(element('p', 'table-caption', text('weather_as_of').replace('{time}', new Date(fetchedAt).toLocaleString(locale))));
       }
       region.append(element('p', 'table-caption', text('forecast_guide')));
       for (const source of response.sources) {
@@ -110,9 +119,20 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
 
   async function lookup(payload: { place: string } | { district_id: string }): Promise<void> {
     if (!enabled || suppressed || !navigator.onLine) return;
+    const key = 'district_id' in payload ? payload.district_id : payload.place.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (active && activeKey === key) return;
     active?.abort();
+    if (snapshot?.key === key && Date.now() - snapshot.at < HOUR) {
+      active = null;
+      response = snapshot.response;
+      fetchedAt = snapshot.at;
+      onAdvice(response.status === 'complete' ? { tonightLimitWh: response.tonight_limit_wh, lowSunDays: response.low_sun_days } : null);
+      render();
+      return;
+    }
     const controller = new AbortController();
     active = controller;
+    activeKey = key;
     response = null;
     onAdvice(null);
     render();
@@ -121,19 +141,24 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
         cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
       });
-      const reply = await result.json() as ForecastResponse;
+      const reply = result.ok ? await result.json() as ForecastResponse : { status: 'unavailable' } as const;
       if (active !== controller) return;
       response = reply;
+      fetchedAt = Date.now();
+      snapshot = { key, response: reply, at: fetchedAt };
       if (reply.status === 'complete') {
-        fetchedAt = Date.now();
         const { weather_evidence: _evidence, ...summary } = reply;
-        try { localStorage.setItem(snapshotKey, JSON.stringify({ response: summary, at: fetchedAt })); }
+        try { localStorage.setItem(snapshotKey, JSON.stringify({ key, response: summary, at: fetchedAt })); }
         catch { /* The forecast still displays without a saved summary. */ }
         details.open = false;
         onAdvice({ tonightLimitWh: reply.tonight_limit_wh, lowSunDays: reply.low_sun_days });
       }
     } catch {
-      if (active === controller) response = null;
+      if (active === controller) {
+        fetchedAt = Date.now();
+        response = { status: 'unavailable' };
+        snapshot = { key, response, at: fetchedAt };
+      }
     } finally {
       if (active === controller) {
         active = null;
@@ -144,7 +169,13 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
 
   function searchForPlace(): void {
     const place = input.value.trim();
-    if (place) void lookup({ place });
+    if (!place) return;
+    districtNames ??= loadDistrictNames().catch(() => ({}));
+    void districtNames.then(names => {
+      if (input.value.trim() !== place) return;
+      const district = matchForecastDistrict(place, names);
+      void lookup(district ? { district_id: district } : { place });
+    });
   }
 
   search.addEventListener('click', searchForPlace);
@@ -164,16 +195,19 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
 
   function fromVillage(village: string): Promise<void> | undefined {
     const place = village.trim();
-    if (checkedVillage === place) return villagePending;
-    if (!enabled || suppressed || !place || active || response) return;
+    if (!enabled || suppressed || !place) return;
+    if (checkedVillage === place && (!checkedDistrict || activeKey === checkedDistrict && active ||
+        snapshot?.key === checkedDistrict && Date.now() - snapshot.at < HOUR)) return villagePending;
     checkedVillage = place;
+    checkedDistrict = null;
+    response = null;
     const version = ++villageVersion;
     districtNames ??= loadDistrictNames().catch(() => ({}));
     villagePending = districtNames.then(async names => {
-      if (version !== villageVersion || active || response) return;
-      const district = matchForecastDistrict(place, names);
-      if (district) await lookup({ district_id: district });
-      else details.open = true;
+      if (version !== villageVersion) return;
+      checkedDistrict = matchForecastDistrict(place, names);
+      if (checkedDistrict) await lookup({ district_id: checkedDistrict });
+      else { details.open = true; onAdvice(null); render(); }
     });
     return villagePending;
   }
@@ -185,16 +219,16 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
     },
     fromVillage,
     async evidenceFor(village: string): Promise<string | undefined> {
-      if (response?.status === 'complete') return response.weather_evidence;
       const pending = fromVillage(village);
-      if (!pending) return undefined;
+      if (!pending) return !village.trim() && response?.status === 'complete' ? response.weather_evidence : undefined;
       const version = villageVersion;
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         await Promise.race([pending, new Promise<void>(resolve => { timer = setTimeout(resolve, 3000); })]);
       } finally { clearTimeout(timer); }
       const current = response as ForecastResponse | null;
-      return version === villageVersion && checkedVillage === village.trim() && current?.status === 'complete'
+      return version === villageVersion && checkedVillage === village.trim() &&
+        checkedDistrict === snapshot?.key && current?.status === 'complete'
         ? current.weather_evidence : undefined;
     },
     setReportedWeather(wet: boolean): void {
@@ -205,6 +239,7 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
     clearVillage(): void {
       villageVersion++;
       checkedVillage = '';
+      checkedDistrict = null;
       villagePending = undefined;
       if (!active && !response && !input.value && !details.open) return;
       active?.abort();
@@ -221,8 +256,10 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
       if (hidden) {
         villageVersion++;
         checkedVillage = '';
+        checkedDistrict = null;
         active?.abort();
         active = null;
+        response = null;
       }
       render();
     },

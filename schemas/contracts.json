@@ -108,6 +108,7 @@
         "offline_replay": { "type": "boolean" },
         "slow_network": { "type": "boolean" },
         "weather_evidence": { "type": "string", "maxLength": 2048 },
+        "demo_id": { "type": "string", "maxLength": 40 },
         "area": {}
       }
     },
@@ -273,6 +274,9 @@
           "properties": { "id": { "type": "string" }, "text": { "type": "string" }, "quick_replies": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string" } } }
         } },
         "past_sun": { "type": ["object", "null"] },
+        "demo_id": { "enum": ["rainy_days", "sparks"] },
+        "report_district": { "type": "string", "pattern": "^Ds[0-9]{3}$" },
+        "report_pattern": { "enum": ["night_cutoff", "no_power", "other"] },
         "reported_weather": { "enum": ["rain", "cloud", "rain_and_cloud", "sunny", "not_stated"] },
         "tonight_limit_wh": { "type": "integer", "minimum": 0 },
         "weather_disagreement": { "type": "boolean" },

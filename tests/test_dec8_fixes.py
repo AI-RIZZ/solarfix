@@ -119,3 +119,36 @@ def test_assessment_drops_invalid_and_ungrounded_evidence_without_losing_the_res
     code, response = app.handle('/diagnose', report(symptoms=symptoms, weather_usage=usage))
     assert code == 200
     assert response['diagnosis']['evidence'] == evidence[3:]
+
+
+def test_unchanged_video_demos_use_example_weather_and_never_share():
+    from solarfix.around_me import AreaKeys
+
+    provider = RecordedProvider([])
+    app = PreviewApp(provider, live=True, area_keys=AreaKeys(b'test'),
+                     weather_lookup=lambda *_: pytest.fail('Demo requested live weather'))
+    for scenario, demo_id in [('rain', 'rainy_days'), ('sparks', 'sparks')]:
+        body = request_for(scenario, assessment_version=2, demo_id=demo_id, area={'district': 'Ds528', 'share': True})
+        status, response = app.handle('/diagnose', body)
+        assert status == 200 and response['demo_id'] == demo_id
+        assert 'area_grant' not in response and 'area_pending' not in response
+        if scenario == 'rain':
+            assert response['diagnosis']['reason'] == 'low_sun'
+            assert response['past_sun']['source'] == 'example' and response['past_sun']['low_days'] == 3
+            assert response['energy_check']['total_wh'] == 1630
+            assert response['report_district'] == 'Ds514'
+        else:
+            assert response['status'] == 'safety'
+            assert 'fire_call_999' in response['message_keys']
+    assert not provider.calls
+
+
+@pytest.mark.parametrize('demo_id', ['rainy_days', 'unknown-demo'])
+def test_edited_or_unknown_demos_resolve_the_report_district_and_use_live_weather(demo_id):
+    checked = []
+    provider = RecordedProvider([fact_reply([appliance('fridge')])])
+    app = PreviewApp(provider, live=True, weather_lookup=lambda district: checked.append(district))
+    body = report(location='Rh Sambau, Engkari, Lubok Antu', demo_id=demo_id, area={'district': 'Ds528', 'share': False})
+    status, response = app.handle('/diagnose', body)
+    assert status == 200 and checked == ['Ds514']
+    assert response['report_district'] == 'Ds514' and 'demo_id' not in response

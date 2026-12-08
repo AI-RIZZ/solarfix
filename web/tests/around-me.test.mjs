@@ -35,12 +35,18 @@ test('area selector URLs use the same order regardless of object insertion order
   assert.equal(areaQuery({ district: 'Ds528', cell: '2.01_112.91', lh: '' }), 'cell=2.01_112.91&district=Ds528');
 });
 
-test('Around me strings are complete in Bahasa Malaysia and flagged for Iban review', async () => {
+test('Iban omits English duplicates and the translation backlog covers the Malay fallbacks', async () => {
   const load = async lang => JSON.parse(await readFile(new URL(`../content/i18n/${lang}.json`, import.meta.url), 'utf8'));
   const [en, ms, iba] = await Promise.all(['en', 'ms', 'iba'].map(load));
-  for (const key of Object.keys(en).filter(key => key.startsWith('area_'))) {
+  const allow = new Set(['footer_team', 'watts', 'wh', 'appliance_tv']);
+  const todo = await readFile(new URL('../content/i18n/iba_todo.md', import.meta.url), 'utf8');
+  for (const key of Object.keys(en)) {
     assert.equal(typeof ms[key], 'string', key);
-    assert.equal(iba[key], en[key], key);
-    assert.equal(iba._review[key], true, key);
+    if (!allow.has(key)) assert.notEqual(iba[key], en[key], key);
   }
+  for (const key of ['fire_call_999', 'next_action', 'area_tab', 'forecast_unavailable']) {
+    assert.equal(iba[key], undefined);
+    assert.ok(todo.includes(`| \`${key}\` |`));
+  }
+  assert.equal(iba.chat_title, 'Tanya SolarFix');
 });

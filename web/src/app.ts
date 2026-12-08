@@ -24,6 +24,7 @@ type DiagnosisRequest = Partial<Record<FieldName, string>> & {
   assessment_version: 2;
   offline_replay?: boolean;
   slow_network?: boolean;
+  demo_id?: Result['demo_id'];
   weather_evidence?: string;
   area?: ReturnType<ReturnType<typeof mountAroundMe>['selection']>;
 };
@@ -158,7 +159,7 @@ async function start(): Promise<void> {
   } catch { /* Treat a malformed stored case as expired. */ }
 
   const text = (key: string) => {
-    const value = catalogs[language][key] ?? en[key];
+    const value = catalogs[language][key] ?? (language === 'iba' ? ms[key] : undefined) ?? en[key];
     return typeof value === 'string' ? value : key;
   };
   byId('photo-field').hidden = !photoEnabled;
@@ -170,7 +171,7 @@ async function start(): Promise<void> {
       if (result) { renderAssessment(); refreshNearby(result); }
     }) : undefined;
   const renderOfflineEstimate = mountOfflineEstimate(offlineEstimate, defaults, system.daily_allowance_wh, text, aliases);
-  void registerOffline(byId<HTMLButtonElement>('app-update')).catch(() => { /* Online use remains available. */ });
+  void registerOffline().catch(() => { /* Online use remains available. */ });
 
   const forecast = mountForecast(byId('forecast'), cloudPreview, text, () => loadJson<DistrictNames>('content/district-names.json'), advice => {
     forecastAdvice = advice;
@@ -211,7 +212,7 @@ async function start(): Promise<void> {
   }
 
   function reportDate(): string {
-    return (reportTime ?? new Date()).toLocaleString(language === 'ms' ? 'ms-MY' : 'en-MY', { dateStyle: 'medium', timeStyle: 'short' });
+    return (reportTime ?? new Date()).toLocaleString(language === 'en' ? 'en-MY' : 'ms-MY', { dateStyle: 'medium', timeStyle: 'short' });
   }
 
   function renderAssessment(): void {
@@ -320,6 +321,7 @@ async function start(): Promise<void> {
   function fillDemo(name: DemoName): void {
     const example = demos[name];
     selectedDemo = name;
+    forecast.setSuppressed(true);
     fields.location.value = example.location;
     fields.scope.value = example.scope;
     fields.scope_detail.value = '';
@@ -332,7 +334,7 @@ async function start(): Promise<void> {
     nearby = undefined;
     if (value.reported_weather) forecast.setReportedWeather(['rain', 'cloud', 'rain_and_cloud'].includes(value.reported_weather));
     if (value.diagnosis) reportTime ??= new Date();
-    const hideForecast = value.status === 'safety' ||
+    const hideForecast = Boolean(value.demo_id || selectedDemo) || value.status === 'safety' ||
       (value.diagnosis?.outcome === 'C' && value.diagnosis.reason !== 'battery_not_holding_charge');
     forecast.setSuppressed(hideForecast);
     renderAssessment();
@@ -352,10 +354,12 @@ async function start(): Promise<void> {
 
   function followAreaResult(response: Result, ticket: number): void {
     const grant = response.area_grant;
-    if (!aroundMe || !grant) return;
+    if (!aroundMe || !grant || response.demo_id) return;
     requestAnimationFrame(() => setTimeout(async () => {
       if (ticket !== generation) return;
-      const addendum = await aroundMe.publish(grant, deviceNonce, response.status === 'complete');
+      const explain = response.status === 'complete' &&
+        (!response.report_district || response.report_district === aroundMe.selection()?.district);
+      const addendum = await aroundMe.publish(grant, deviceNonce, explain);
       if (ticket === generation && result === response) refreshNearby(response);
       if (addendum && ticket === generation && result === response && response.status === 'complete') {
         result.area_explanation = addendum;
@@ -471,12 +475,14 @@ async function start(): Promise<void> {
       clearPhoto();
       const demo = button.dataset.demo as DemoName;
       fillDemo(demo);
-      if (demo === 'rain') void forecast.fromVillage(fields.location.value);
     });
   }
-  fields.location.addEventListener('change', () => void forecast.fromVillage(fields.location.value));
+  fields.location.addEventListener('change', () => {
+    if (!selectedDemo) void forecast.fromVillage(fields.location.value);
+  });
   reportForm.addEventListener('input', event => {
     if (!(event.target instanceof HTMLElement) || !fieldNames.includes(event.target.id as FieldName)) return;
+    if (selectedDemo) forecast.setSuppressed(false);
     selectedDemo = null;
     if (event.target === fields.location) forecast.clearVillage();
     if (event.target === fields.weather_usage || event.target === fields.symptoms) {
@@ -490,6 +496,10 @@ async function start(): Promise<void> {
   photoInput.addEventListener('change', async () => {
     const version = ++photoVersion;
     const file = photoInput.files?.[0];
+    if (file && selectedDemo) {
+      selectedDemo = null;
+      forecast.setSuppressed(false);
+    }
     photo = null;
     photoState = 'photo_optional';
     if (!file) { updateControls(); return; }
@@ -509,7 +519,7 @@ async function start(): Promise<void> {
 
   function queueMessage(key: string, timestamp?: number): void {
     queueNotice.hidden = false;
-    queueNotice.textContent = timestamp === undefined ? text(key) : text(key).replace('{time}', new Date(timestamp).toLocaleString(language === 'ms' ? 'ms-MY' : 'en-MY'));
+    queueNotice.textContent = timestamp === undefined ? text(key) : text(key).replace('{time}', new Date(timestamp).toLocaleString(language === 'en' ? 'en-MY' : 'ms-MY'));
   }
 
   async function saveOffline(payload: DiagnosisRequest): Promise<void> {
@@ -599,6 +609,7 @@ async function start(): Promise<void> {
   async function assess(payload: DiagnosisRequest, omittedPhoto = false): Promise<Result | undefined> {
     if (reportPending) return;
     resetCase();
+    if (payload.demo_id) forecast.setSuppressed(true);
     const ticket = generation;
     activeReportId = payload.request_id;
     reportTime = new Date();
@@ -608,6 +619,7 @@ async function start(): Promise<void> {
     };
     const hazards = detectReportDanger(safety.danger, payload, placeNames);
     const urgent = hazards.length ? dangerResult(language, hazards, payload.scope ?? '') : null;
+    if (urgent && payload.demo_id) urgent.demo_id = payload.demo_id;
     if (urgent?.technician_report && payload.photo) urgent.technician_report.photo.status = 'checking';
     if (urgent?.technician_report) {
       urgent.technician_report.location = reportFacts.location ?? null;
@@ -636,12 +648,12 @@ async function start(): Promise<void> {
           urgent.technician_report.photo.status = 'review';
           show(urgent);
         }
-        await saveOffline(payload);
+        if (!payload.demo_id) await saveOffline(payload);
         return;
       }
       const requestBody = { ...payload, slow_network: payload.slow_network || slowNetwork };
       if (urgent) delete requestBody.photo;
-      else requestBody.weather_evidence = await forecast.evidenceFor(payload.location ?? '');
+      else if (!payload.demo_id) requestBody.weather_evidence = await forecast.evidenceFor(payload.location ?? '');
       if (ticket !== generation) return;
       const response = await request('/diagnose', requestBody);
       if (ticket !== generation) return;
@@ -653,7 +665,7 @@ async function start(): Promise<void> {
         retryWithoutPhoto = networkFailed;
         slowNetwork = true;
       }
-      if (networkFailed) await saveOffline(payload);
+      if (networkFailed && !payload.demo_id) await saveOffline(payload);
       const outcome = response.diagnosis?.outcome;
       if (urgent && (outcome !== 'C' || response.technician_report?.priority !== 'high')) {
         if (urgent.technician_report && payload.photo) urgent.technician_report.photo.status = 'review';
@@ -692,7 +704,7 @@ async function start(): Promise<void> {
     const values = Object.fromEntries(fieldNames.map(key => [key, fields[key].value.trim()]));
     if (!values.scope) delete values.scope;
     void assess({ ...values, request_id: newId(), device_nonce: deviceNonce, language, assessment_version: 2,
-      area: selectedDemo ? undefined : aroundMe?.selection(),
+      ...(selectedDemo ? { demo_id: selectedDemo === 'rain' ? 'rainy_days' : selectedDemo } : { area: aroundMe?.selection() }),
       ...(photoEnabled && photo ? { photo } : {}) });
   });
 

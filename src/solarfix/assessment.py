@@ -9,9 +9,9 @@ from jsonschema.exceptions import ValidationError
 from PIL import Image, ImageOps
 
 from solarfix.app import REPORT_TEXT, Refused, Unavailable, envelope, report_fields
-from solarfix.contracts import MAX_PHOTO_BYTES, validate
+from solarfix.contracts import MAX_PHOTO_BYTES, read_json, validate
 from solarfix.energy import appliance_name, calculate_energy, DEFAULTS, explicit_appliances, reported_appliances
-from solarfix.fixtures import CATALOGS, match_demo
+from solarfix.fixtures import CATALOGS, Reply, demo_report_id, match_demo
 from solarfix.safety import concerns_in, contains_personal_marker, phrase_text, redact, redact_verbatim, safe_report_text, safety_messages, scrub_output, unsafe_output_text
 from solarfix.store import DAY, Case, CaseConflict
 from solarfix.weather_evidence import read_weather, weather_line
@@ -30,6 +30,7 @@ RAINY = re.compile(r'\b(rain|rainy|cloudy|hujan|mendung|ujan)\b')
 NORMAL_USE = re.compile(r'\b(normal use|usual use|penggunaan biasa|pengena karan baka biasa)\b')
 QUESTION_OPTIONS = {'scope': ('scope_single_house', 'scope_whole_longhouse', 'scope_unknown'),
                     'weather': ('question_sunny', 'question_cloudy', 'scope_unknown')}
+DEMO_WEATHER = read_json('config/demo_weather.json')
 
 
 def priority_for(facts, concerns):
@@ -122,7 +123,7 @@ class AssessmentPipeline:
             result = action(token)
             if 'status' in result:
                 result = self.app._finalize(result, preserve_report=True)
-                if self.app.area_keys:
+                if self.app.area_keys and not result.get('demo_id'):
                     try:
                         return self.app.area_keys.attach(path, payload, result, self.store.now(), self.power_pattern,
                                                          self.scope or payload.get('scope'))
@@ -145,9 +146,14 @@ class AssessmentPipeline:
         image = jpeg_bytes(payload['photo']) if self.app.photo_analysis and payload.get('photo') else None
         if self.app.photo_analysis and payload.get('photo') and image is None:
             return envelope(language, 'invalid_request', 'invalid_request')
+        from solarfix.forecast import match_district
+
+        demo_id = demo_report_id(payload)
+        district = match_district(facts.get('location'))
         case = Case('live' if self.app.live else match_demo(facts) or 'unclear', 'pending', 'uncertain', [], [],
                     self.store.now() + DAY, facts=facts,
-                    weather=self.assessment_weather(payload, facts))
+                    weather=DEMO_WEATHER.get(demo_id) if demo_id else self.assessment_weather(payload, district),
+                    demo_id=demo_id, report_district=district)
         reply = self.assess(case, language, bool(payload.get('slow_network')), image)
         if reply['status'] in ('complete', 'safety', 'needs_info'):
             reply['case_token'] = self.store.create(case, token)
@@ -156,10 +162,9 @@ class AssessmentPipeline:
             reply['message_keys'].append('photo_review')
         return reply
 
-    def assessment_weather(self, payload, facts):
-        from solarfix.forecast import DISTRICTS, match_district
+    def assessment_weather(self, payload, district):
+        from solarfix.forecast import DISTRICTS
 
-        district = match_district(facts.get('location'))
         history = read_weather(payload.get('weather_evidence'), self.app.evidence_key, self.store.now())
         if history and (not district or history['area_label'] == DISTRICTS[district]['name']):
             return history
@@ -180,6 +185,10 @@ class AssessmentPipeline:
 
     def assess(self, case, language, slow, image=None):
         result = envelope(language)
+        if case.demo_id:
+            result['demo_id'] = case.demo_id
+        if case.report_district:
+            result['report_district'] = case.report_district
         strings = CATALOGS[language]
         symptoms = phrase_text(case.facts['symptoms'])
         usage = phrase_text(case.facts['weather_usage'])
@@ -198,7 +207,17 @@ class AssessmentPipeline:
         if image is not None:
             context['image'] = image
         try:
-            reply = self.app.provider.reply('assessment', scenario=case.scenario, language=language, attempt=0, **context)
+            if case.demo_id == 'rainy_days':
+                reply = Reply('end_turn', {
+                    'explanation': strings['explain_low_sun'], 'technician_check': None, 'concerns': [],
+                    'observations': [], 'components': [], 'parts_or_tools': [], 'unrelated_photo': False,
+                    'visible_damage': False, 'reported_weather': 'rain', 'power_pattern': 'night_cutoff',
+                    'repeated_night_cutoffs': True,
+                    'appliances': [{'name': name, 'qty': 1, 'watts': None, 'hours': None}
+                                   for name in ('freezer', 'tv', 'rice cooker')],
+                })
+            else:
+                reply = self.app.provider.reply('assessment', scenario=case.scenario, language=language, attempt=0, **context)
             if reply.stop_reason == 'refusal':
                 raise Refused
             if reply.stop_reason != 'end_turn':
@@ -246,6 +265,8 @@ class AssessmentPipeline:
         else:
             questions = [key for key in assessment['questions'] if key in allowed]
         self.power_pattern = assessment.get('power_pattern')
+        if self.power_pattern:
+            result['report_pattern'] = self.power_pattern
         self.scope = case.facts.get('scope')
         if questions and not case.concerns and not photo_damage and (outcome != 'C' or reason == 'uncertain'):
             case.rounds += 1

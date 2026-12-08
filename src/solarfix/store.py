@@ -32,6 +32,8 @@ class Case:
     observations: list[str] = field(default_factory=list)
     components: list[str] = field(default_factory=list)
     priority: str = 'normal'
+    demo_id: str | None = None
+    report_district: str | None = None
 
 
 class CaseStore:

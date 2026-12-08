@@ -6,7 +6,12 @@ from solarfix.contracts import read_json
 from solarfix.safety import phrase_text
 
 LANGUAGES = ("en", "ms", "iba")
-CATALOGS = {lang: read_json(f"web/content/i18n/{lang}.json") for lang in LANGUAGES}
+_catalogs = {lang: read_json(f"web/content/i18n/{lang}.json") for lang in LANGUAGES}
+CATALOGS = {
+    "en": _catalogs["en"],
+    "ms": {**_catalogs["en"], **_catalogs["ms"]},
+    "iba": {**_catalogs["en"], **_catalogs["ms"], **_catalogs["iba"]},
+}
 GUIDANCE = read_json("guidance/entries.json")
 TOPICS = {
     "energy": ("energy", "allowance", "wh", "appliance", "appliances", "tenaga", "watt", "peruntukan", "karan"),
@@ -29,6 +34,19 @@ def demo_cases() -> dict:
 @cache
 def _fixture_replies() -> dict:
     return read_json("prompts/fixtures/replies.json")
+
+
+def demo_report_id(payload):
+    demo_id = payload.get('demo_id')
+    if demo_id not in ('rainy_days', 'sparks') or payload.get('photo'):
+        return None
+    demo = demo_cases()['rain' if demo_id == 'rainy_days' else 'sparks']
+    language = payload.get('language')
+    symptoms, usage = demo[language] if language in LANGUAGES else demo['en']
+    fields = {'symptoms': symptoms, 'weather_usage': usage, 'location': demo['location'], 'scope': demo['scope']}
+    if all(payload.get(key) == value for key, value in fields.items()) and not payload.get('scope_detail'):
+        return demo_id
+    return None
 
 
 def match_demo(report: dict) -> str | None:
@@ -76,7 +94,8 @@ class FixtureProvider:
             content = deepcopy(_fixture_replies()[scenario][step])
             if step == "diagnosis":
                 translations = content["explanation"]
-                content["explanation"] = translations.get(language, translations["en"])
+                content["explanation"] = translations.get(language) or (
+                    translations.get("ms") if language == "iba" else None) or translations["en"]
             return Reply("end_turn", content)
 
         if not tool_results:

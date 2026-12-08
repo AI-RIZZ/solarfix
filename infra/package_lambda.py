@@ -11,6 +11,7 @@ ASSETS = (
     "schemas/contracts.json", "guidance/entries.json", "web/content/safety.json", "web/content/i18n",
     "config/appliance_defaults.json", "config/appliance_aliases.json", "config/place_names.json",
     "config/districts.json", "config/longhouses.json", "config/system_defaults.json",
+    "config/demo_weather.json", "web/content/demos.json",
 )
 
 
