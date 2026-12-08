@@ -1,4 +1,4 @@
-import { element, type Language, type Text } from './results.js';
+import { element, type AreaSignal, type Language, type Result, type Text } from './results.js';
 import type { DistrictNames } from './forecast-location.js';
 import { areaQuery, coarseCell, GPS_OPTIONS, normalizeHouseCode, type AreaSelectors } from './around-me-location.js';
 
@@ -23,6 +23,16 @@ const demoSummary: Summary = {
     last_7d: { status: 'complete', homes: 18, categories: { low_sun: 14, no_power: 6 }, danger_reported: false } },
 };
 
+export function similarAreaSignal(summary: Summary, reason: string, demo: boolean): AreaSignal | undefined {
+  const category: Category = reason === 'low_sun' || reason === 'allowance_used_up' ? reason :
+    reason === 'battery_not_holding_charge' ? 'night_cutoff' : 'technician_other';
+  const count = Math.max(0, ...[summary.longhouse, summary.district].map(area => {
+    const window = area?.last_24h;
+    return window?.status === 'complete' && (window.homes ?? 0) >= 3 ? window.categories?.[category] ?? 0 : 0;
+  }));
+  return count >= 3 ? { count, demo } : undefined;
+}
+
 async function areaRequest<T>(path: string, payload?: object): Promise<T> {
   const response = await fetch(path, {
     ...(payload ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), cache: 'no-store' } : {}),
@@ -45,7 +55,8 @@ function readSelection(read: (key: string) => string | null): Selection {
 }
 
 export function mountAroundMe(text: Text, language: () => Language, getDistricts: () => Promise<DistrictNames>,
-  read: (key: string) => string | null, save: (key: string, value: string) => void) {
+  read: (key: string) => string | null, save: (key: string, value: string) => void,
+  onAreaChange: () => void = () => {}) {
   const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const tablist = get('app-tabs');
   const reportTab = get<HTMLButtonElement>('report-tab');
@@ -212,6 +223,7 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     confirmation = undefined;
     closeLink();
     void refresh();
+    onAreaChange();
     if (visible && !demo.checked) aroundTab.focus();
   }
 
@@ -376,7 +388,7 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     statusKey = 'area_unavailable';
     paint();
   } });
-  demo.addEventListener('change', () => { confirmation = undefined; ++codeVersion; void refresh(); });
+  demo.addEventListener('change', () => { confirmation = undefined; ++codeVersion; void refresh(); onAreaChange(); });
   get('area-period').addEventListener('change', event => {
     period = (event.target as HTMLInputElement).value === 'last_7d' ? 'last_7d' : 'last_24h';
     paint();
@@ -411,6 +423,17 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     repaint: () => { if (visible) void fillDistricts().then(paint); },
     restoreConsent,
     selection: () => hasArea() ? { ...allAreas(), share: optIn.checked } : undefined,
+    assessmentSignal: async (result: Result): Promise<AreaSignal | undefined> => {
+      if (!result.diagnosis || result.status !== 'complete' || result.diagnosis.outcome === 'A') return undefined;
+      if (demo.checked) return similarAreaSignal(demoSummary, result.diagnosis.reason, true);
+      if (!hasArea() || !navigator.onLine) return undefined;
+      const query = areaQuery(allAreas());
+      try {
+        const current = summary ?? await areaRequest<Summary>(`/area?${query}`);
+        if (query === areaQuery(allAreas()) && !demo.checked) return similarAreaSignal(current, result.diagnosis.reason, false);
+      } catch { /* The assessment can be used without the area summary. */ }
+      return undefined;
+    },
     publish: async (grant: string, nonce: string, explain: boolean): Promise<string | undefined> => {
       try {
         const reply = await areaRequest<{ explanation_addendum?: string }>('/area/report', {

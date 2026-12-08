@@ -105,3 +105,17 @@ def test_weather_timeout_keeps_existing_no_history_path():
     app = PreviewApp(RecordedProvider([fact_reply([appliance('fridge')])]), live=True, weather_lookup=forecast.diagnosis_history)
     _, result = app.handle('/diagnose', report())
     assert result['diagnosis']['reason'] == 'low_sun' and not result.get('past_sun')
+
+
+def test_assessment_drops_invalid_and_ungrounded_evidence_without_losing_the_result():
+    symptoms = 'Lights go off at 8 pm every night.'
+    usage = 'Heavy rain. A fridge.'
+    evidence = [{'label': 'Outcome B', 'text': symptoms},
+                {'label': 'Invented', 'text': 'The battery failed.'},
+                {'label': 'Too long', 'text': 'rain ' * 21},
+                {'label': 'Timing', 'text': symptoms},
+                {'label': 'Reported weather', 'text': 'Heavy rain.'}]
+    app = PreviewApp(RecordedProvider([fact_reply([appliance('fridge')], evidence=evidence)]), live=True)
+    code, response = app.handle('/diagnose', report(symptoms=symptoms, weather_usage=usage))
+    assert code == 200
+    assert response['diagnosis']['evidence'] == evidence[3:]

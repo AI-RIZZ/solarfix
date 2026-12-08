@@ -179,6 +179,13 @@
       "required": ["explanation_addendum"],
       "properties": { "explanation_addendum": { "type": "string", "minLength": 1, "maxLength": 200 } }
     },
+    "ReportEvidence": {
+      "type": "object", "additionalProperties": false, "required": ["label", "text"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 240 }
+      }
+    },
     "Diagnosis": {
       "type": "object",
       "additionalProperties": false,
@@ -187,7 +194,8 @@
         "outcome": { "$ref": "#/$defs/Outcome" },
         "reason": { "enum": ["working_normally", "allowance_used_up", "low_sun", "fault_evidence", "uncertain", "danger_match", "battery_not_holding_charge"] },
         "explanation": { "type": ["string", "null"], "maxLength": 1100 },
-        "technician_check": { "type": ["string", "null"], "maxLength": 180 }
+        "technician_check": { "type": ["string", "null"], "maxLength": 180 },
+        "evidence": { "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/ReportEvidence" } }
       }
     },
     "EnergyRow": {

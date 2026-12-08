@@ -25,7 +25,7 @@ await writeFile(new URL('./dist/content/district-names.json', import.meta.url), 
 await cp(new URL('./public/', import.meta.url), new URL('./dist/', import.meta.url), { recursive: true });
 await copyFile(new URL('./node_modules/uqr/dist/index.mjs', import.meta.url), new URL('./dist/area-qr.js', import.meta.url));
 await copyFile(new URL('./node_modules/uqr/LICENSE', import.meta.url), new URL('./dist/area-qr-license.txt', import.meta.url));
-for (const file of ['appliance_defaults.json', 'appliance_aliases.json', 'place_names.json', 'system_defaults.json']) {
+for (const file of ['appliance_defaults.json', 'appliance_aliases.json', 'place_names.json', 'system_defaults.json', 'contacts.json']) {
   await copyFile(new URL(`../config/${file}`, import.meta.url), new URL(`./dist/content/${file}`, import.meta.url));
 }
 const scripts = (await readdir(new URL('./dist/', import.meta.url)))
@@ -33,7 +33,7 @@ const scripts = (await readdir(new URL('./dist/', import.meta.url)))
 const shell = ['index.html', 'styles.css', 'manifest.webmanifest', ...scripts,
   'longhouse.webp', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   'content/demos.json', 'content/safety.json', 'content/district-names.json', 'content/appliance_defaults.json',
-  'content/appliance_aliases.json', 'content/place_names.json', 'content/system_defaults.json',
+  'content/appliance_aliases.json', 'content/place_names.json', 'content/system_defaults.json', 'content/contacts.json',
   ...['en', 'ms', 'iba'].map(lang => `content/i18n/${lang}.json`)];
 const worker = await readFile(new URL('./sw.js', import.meta.url), 'utf8');
 const version = createHash('sha256').update(worker).update(`${process.env.GITHUB_RUN_ID ?? ''}:${process.env.GITHUB_RUN_ATTEMPT ?? ''}`);

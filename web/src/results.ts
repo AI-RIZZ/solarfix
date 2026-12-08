@@ -2,6 +2,7 @@ export type Language = 'en' | 'ms' | 'iba';
 export type Outcome = 'A' | 'B' | 'C';
 export type Text = (key: string) => string;
 export type ForecastAdvice = { tonightLimitWh: number | null; lowSunDays: number };
+export type AreaSignal = { count: number; demo: boolean };
 
 interface EnergyRow {
   name: string;
@@ -40,7 +41,8 @@ export interface Result {
   language: Language;
   case_token: string | null;
   expires_at: number | null;
-  diagnosis: { outcome: Outcome; reason: string; explanation: string | null; technician_check?: string | null } | null;
+  diagnosis: { outcome: Outcome; reason: string; explanation: string | null; technician_check?: string | null;
+    evidence?: { label: string; text: string }[] } | null;
   energy_check: Energy | null;
   technician_report: Report | null;
   no_visit: boolean;
@@ -68,6 +70,28 @@ export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className
   if (className) node.className = className;
   if (content !== undefined) node.textContent = content;
   return node;
+}
+
+export function assessmentIcon(name: string): SVGElement {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(namespace, 'svg');
+  const use = document.createElementNS(namespace, 'use');
+  use.setAttribute('href', `#icon-${name}`);
+  icon.setAttribute('class', 'icon');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.append(use);
+  return icon;
+}
+
+export function assessmentDetails(key: string, label: string, open = false): HTMLDetailsElement {
+  const details = element('details', 'assessment-detail');
+  const summary = element('summary', '', label);
+  details.dataset.disclosure = key;
+  details.open = open;
+  summary.setAttribute('aria-expanded', String(open));
+  details.addEventListener('toggle', () => summary.setAttribute('aria-expanded', String(details.open)));
+  details.append(summary);
+  return details;
 }
 
 export function emptyResult(language: Language, status: string, messages: string[] = []): Result {
@@ -305,7 +329,9 @@ function reportSection(report: Report, text: Text, weather?: string): HTMLElemen
 }
 
 export function renderResult(target: HTMLElement, result: Result | null, language: Language, text: Text,
-  forecast: ForecastAdvice | null = null, lowSunThreshold = 3): void {
+  forecast: ForecastAdvice | null = null, lowSunThreshold = 3, areaSignal?: AreaSignal): void {
+  const opened = new Set(Array.from(target.querySelectorAll<HTMLDetailsElement>('details[open][data-disclosure]'),
+    detail => detail.dataset.disclosure));
   target.replaceChildren();
   if (!result) {
     const empty = element('div', 'empty-result');
@@ -326,29 +352,80 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
   }
   if (result.diagnosis) {
     const { outcome } = result.diagnosis;
-    const summary = element('div', `outcome outcome-${outcome.toLowerCase()}`);
+    const safety = result.status === 'safety';
+    const summary = element('div', `outcome outcome-${safety ? 'c' : outcome === 'C' ? 'a' : outcome.toLowerCase()}`);
+    const mark = element('span', 'outcome-code');
+    mark.append(assessmentIcon(safety ? 'shield-alert' : outcome === 'C' ? 'wrench' : outcome === 'B' ? 'battery-low' : 'circle-check'));
     const copy = element('div');
-    copy.append(element('h3', '', diagnosisLabel(result, text)));
-    summary.append(copy);
-    target.append(summary);
-    const actions = element('section', outcome === 'C' ? 'next-action urgent-action' : 'next-action');
+    copy.append(element('p', 'assessment-eyebrow', text('preliminary_assessment')),
+      element('h3', '', diagnosisLabel(result, text)));
+    summary.append(mark, copy);
+    const actions = element('section', safety ? 'next-action urgent-action' : 'next-action');
     actions.append(element('h3', '', text('next_action')));
     for (const key of actionLines) {
       const screenKey = key === 'action_b_low_sun' ? 'action_low_sun_screen' : key === 'action_b_allowance' ? 'action_allowance_screen' : key;
       actions.append(element('p', 'action-line', text(screenKey)));
     }
-    target.append(actions);
-    if (result.diagnosis.explanation && result.language === language) {
-      target.append(element('h3', 'result-reason', text('likely_cause')));
-      for (const line of result.diagnosis.explanation.split('\n')) target.append(element('p', 'result-description', line));
-      if (result.area_explanation) target.append(element('p', 'result-description', result.area_explanation));
-      if (result.diagnosis.technician_check) target.append(element('p', 'result-description', result.diagnosis.technician_check));
+    target.append(...(safety ? [actions, summary] : [summary, actions]));
+    const evidence = element('section', 'assessment-section');
+    const bullets = element('ul', 'assessment-evidence');
+    function bullet(label: string, sentence: string): HTMLLIElement {
+      const item = element('li');
+      item.append(element('strong', '', label), document.createTextNode(`: ${sentence}`));
+      bullets.append(item);
+      return item;
+    }
+    if (!safety && result.language === language) {
+      for (const item of result.diagnosis.evidence?.slice(0, 2) ?? []) bullet(item.label, item.text);
+    }
+    if (!safety && result.past_sun?.days.length === 3) {
+      const sun = result.past_sun;
+      const hours = sun.days.map(day => day.sun_hours.toFixed(1)).join(' · ');
+      const item = bullet(text('evidence_sun'), text('evidence_sun_value').replace('{hours}', hours)
+        .replace('{area}', sun.area_label).replace('{normal}', sun.normal_sun_hours.toFixed(1)));
+      if (result.weather_disagreement || result.weather_drier_than_reported ||
+          (result.diagnosis.reason === 'battery_not_holding_charge' &&
+            ['rain', 'cloud', 'rain_and_cloud'].includes(result.reported_weather ?? ''))) {
+        item.append(element('p', 'table-caption', text('evidence_weather_local')
+          .replace('{weather}', text(`reported_weather_${result.reported_weather ?? 'not_stated'}`))));
+      }
+    }
+    const energy = result.energy_check;
+    if (!safety && energy?.total_wh != null && energy.percentage != null) {
+      bullet(text('evidence_energy'), text('evidence_energy_value')
+        .replace('{total}', NUMBER.format(energy.total_wh)).replace('{pct}', NUMBER.format(energy.percentage))
+        .replace('{allowance}', NUMBER.format(energy.allowance_wh)));
+    }
+    if (bullets.children.length) {
+      evidence.append(element('h3', '', text('evidence_heading')), bullets);
+      target.append(evidence);
+    }
+    if (!safety && result.diagnosis.explanation && result.language === language) {
+      const cause = element('section', 'assessment-section');
+      cause.append(element('h3', '', text('likely_cause')));
+      for (const line of result.diagnosis.explanation.split('\n')) cause.append(element('p', 'result-description', line));
+      if (result.area_explanation) cause.append(element('p', 'result-description', result.area_explanation));
+      if (result.diagnosis.technician_check) cause.append(element('p', 'result-description', result.diagnosis.technician_check));
+      target.append(cause);
+    }
+    if (!safety) {
+      const note = element('p', 'assessment-guidance');
+      note.append(assessmentIcon('info'), document.createTextNode(text('assessment_guidance')));
+      target.append(note);
+    }
+    if (!safety && areaSignal) {
+      const nearby = element('section', 'assessment-section');
+      const title = element('h3', 'assessment-icon-label');
+      title.append(assessmentIcon('map-pin'), document.createTextNode(text('area_situation')));
+      const link = element('a', '', text('area_see_more'));
+      link.href = '#around-me';
+      nearby.append(title, element('p', '', text('area_similar_reports').replace('{count}', String(areaSignal.count))), link);
+      if (areaSignal.demo) nearby.append(element('p', 'area-demo-banner', text('area_demo_signal')));
+      target.append(nearby);
     }
   }
-  if (result.status !== 'safety' && result.past_sun?.days.length === 3) {
-    if (result.weather_disagreement) target.append(element('p', 'result-description', text('weather_disagreement')));
-    if (result.weather_drier_than_reported) target.append(element('p', 'result-description', text('weather_drier_than_reported')));
-    if (result.diagnosis?.reason !== 'battery_not_holding_charge') target.append(pastSunSection(result.past_sun, language, text, lowSunThreshold));
+  if (result.status !== 'safety' && result.past_sun?.days.length === 3 && !result.diagnosis) {
+    target.append(pastSunSection(result.past_sun, language, text, lowSunThreshold));
   }
   if (result.status === 'needs_input') {
     const missing = result.missing_fields.map(key => text(key)).filter((label, index) => label !== result.missing_fields[index]).join(', ');
@@ -365,11 +442,19 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
   if (result.status !== 'safety' &&
       (result.diagnosis?.outcome !== 'C' || result.diagnosis.reason === 'battery_not_holding_charge') &&
       (result.energy_check || advice)) {
-    target.append(renderEnergy(result.energy_check, text, advice));
+    const energy = assessmentDetails('energy', text('energy_show_details'), opened.has('energy'));
+    energy.append(renderEnergy(result.energy_check, text, advice));
+    target.append(energy);
   }
   if (result.no_visit && result.diagnosis?.outcome !== 'C') target.append(element('p', 'visit-note', text('no_visit')));
   if (result.photo_delivery === 'weak_signal') target.append(element('p', 'status-message', text('photo_weak_signal')));
-  if (result.technician_report) {
+  if (result.diagnosis || result.technician_report) {
+    const prepared = element('section', 'assessment-section prepared-report');
+    const title = element('h3', 'assessment-icon-label');
+    title.append(assessmentIcon('file-text'), document.createTextNode(text('prepared_report')));
+    prepared.append(title, element('p', '', text('prepared_report_intro')));
+    target.append(prepared);
+    if (!result.technician_report) return;
     const sun = result.status === 'safety' ? undefined : result.past_sun;
     let weather: string | undefined;
     if (sun?.days.length === 3) {
@@ -378,6 +463,8 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
         .replace('{weather}', text(`reported_weather_${result.reported_weather ?? 'not_stated'}`));
       sun.days.forEach((day, i) => { weather = weather!.replace(`{d${i + 1}}`, day.sun_hours.toFixed(1)); });
     }
-    target.append(reportSection(result.technician_report, text, weather));
+    const details = assessmentDetails('technician', text('technician_view'), opened.has('technician'));
+    details.append(reportSection(result.technician_report, text, weather));
+    prepared.append(details);
   }
 }

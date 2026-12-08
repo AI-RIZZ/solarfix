@@ -227,6 +227,37 @@ button, select, .brand, .file-button { min-height: 44px; min-width: 44px; }
 .clarification-form .assessment-controls { margin-top: 0; }
 .assessment-controls a { text-decoration: none; min-height: 44px; min-width: 44px; }
 .report-list dd { white-space: pre-wrap; }
+.assessment-card #results { display: grid; gap: 12px; }
+.assessment-card #results:empty { display: none; }
+.assessment-card .outcome, .assessment-card .next-action,
+.assessment-section, .assessment-detail, .assessment-guidance {
+  margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; min-width: 0;
+}
+.assessment-card .outcome { border-color: var(--outcome-border); }
+.assessment-card .outcome-code { width: 42px; height: 42px; border-radius: 50%; }
+.assessment-card .urgent-action { border-color: var(--alert); }
+.assessment-eyebrow { margin: 0 0 2px; font-size: .8rem; }
+.assessment-section h3 { margin: 0 0 8px; font-size: 1rem; }
+.assessment-section p, .prepared-official p { margin: 4px 0; }
+.assessment-section a { color: var(--pine); }
+.assessment-evidence { margin: 0; padding-inline-start: 1.2rem; }
+.assessment-evidence li + li { margin-top: 6px; }
+.assessment-guidance { background: var(--outcome-bg, #fff4d8); color: #52360d; }
+.assessment-guidance, .assessment-icon-label { display: flex; align-items: center; gap: 8px; }
+.assessment-card .icon { flex: 0 0 auto; }
+.assessment-detail > summary { cursor: pointer; font-weight: 700; }
+.assessment-detail > .result-section { margin-top: 10px; }
+.assessment-detail[data-disclosure="energy"] .result-section { border-top: 0; padding-top: 0; }
+.prepared-actions { margin-block: 12px; display: grid; justify-items: start; gap: 8px; }
+.prepared-actions .assessment-controls { margin: 0; }
+.prepared-official { display: flex; flex-wrap: wrap; gap: 8px; }
+.prepared-official .demo-button { min-height: 44px; text-decoration: none; }
+.prepared-official .seb-call { background: var(--pine); border-color: var(--pine); color: #fff; }
+.prepared-official p { flex-basis: 100%; }
+@media (max-width: 767px) {
+  .prepared-actions, .prepared-official, .prepared-actions .assessment-controls { display: grid; width: 100%; justify-items: stretch; }
+  .assessment-card .prepared-actions .demo-button { width: 100%; }
+}
 #caretaker-dialog { width: min(100% - 2rem, 29rem); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 20px; }
 #caretaker-dialog::backdrop { background: #162b2480; }
 

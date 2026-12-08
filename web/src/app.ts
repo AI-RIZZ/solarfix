@@ -2,7 +2,7 @@ import { detectDanger, detectReportDanger, redactDisplay, type DangerCatalog } f
 import type { PreviewPhoto } from './photo.js';
 import { mountForecast } from './forecast.js';
 import type { DistrictNames } from './forecast-location.js';
-import { dangerResult, diagnosisLabel, element, emptyResult, formatCaretakerReport, messageCopy, renderPending, renderResult, retainReportContext, type ForecastAdvice, type Language, type ReportFacts, type Result } from './results.js';
+import { assessmentDetails, assessmentIcon, dangerResult, diagnosisLabel, element, emptyResult, formatCaretakerReport, messageCopy, renderPending, renderResult, retainReportContext, type AreaSignal, type ForecastAdvice, type Language, type ReportFacts, type Result } from './results.js';
 import { mountCaretaker } from './caretaker.js';
 import { queueReport, queuedReports, registerOffline, removeQueuedReport } from './offline.js';
 import { mountOfflineEstimate } from './energy-offline.js';
@@ -12,6 +12,7 @@ type Catalog = Record<string, string | Record<string, boolean>>;
 type DemoName = 'rain' | 'sparks';
 type Demo = Record<Language, [string, string]> & { location: string; scope: string };
 type CaseSession = { token: string; expiry: number };
+type Contacts = { seb_hotline: string; seb_hotline_tel: string; seb_cares_url: string };
 
 const fieldNames = ['location', 'scope', 'scope_detail', 'symptoms', 'weather_usage'] as const;
 type FieldName = typeof fieldNames[number];
@@ -80,7 +81,7 @@ async function request(path: string, body: { language: Language }): Promise<Resu
 }
 
 async function start(): Promise<void> {
-  const [en, ms, iba, safety, demos, defaults, system, placeNames, aliases] = await Promise.all([
+  const [en, ms, iba, safety, demos, defaults, system, placeNames, aliases, contacts] = await Promise.all([
     loadJson<Catalog>('content/i18n/en.json'), loadJson<Catalog>('content/i18n/ms.json'),
     loadJson<Catalog>('content/i18n/iba.json'), loadJson<{ danger: DangerCatalog }>('content/safety.json'),
     loadJson<Record<DemoName, Demo>>('content/demos.json'),
@@ -88,6 +89,7 @@ async function start(): Promise<void> {
     loadJson<{ daily_allowance_wh: number; low_sun_threshold_hours: number }>('content/system_defaults.json'),
     loadJson<string[]>('content/place_names.json'),
     loadJson<Parameters<typeof mountOfflineEstimate>[4]>('content/appliance_aliases.json'),
+    loadJson<Contacts>('content/contacts.json').catch(() => undefined),
   ]);
   const catalogs = { en, ms, iba };
   const languageSelect = byId<HTMLSelectElement>('language');
@@ -137,7 +139,8 @@ async function start(): Promise<void> {
   let retryPayload: DiagnosisRequest | null = null;
   let reportFacts: ReportFacts = {};
   let reportTime: Date | null = null;
-  let useCopy = typeof navigator.share !== 'function';
+  let nearby: AreaSignal | undefined;
+  let nearbyVersion = 0;
   let chatPending = false;
   let session: CaseSession | null = null;
   let networkFailed = false;
@@ -162,7 +165,10 @@ async function start(): Promise<void> {
   if (photoEnabled) document.querySelector<HTMLElement>('[data-text="footer_photo_privacy"]')!.dataset.text = 'footer_photo_privacy_enabled';
   const caretaker = mountCaretaker(text, () => { updateControls(); });
   const aroundMe = areaEnabled ? mountAroundMe(text, () => language,
-    () => loadJson<DistrictNames>('content/district-names.json'), readStorage, saveStorage) : undefined;
+    () => loadJson<DistrictNames>('content/district-names.json'), readStorage, saveStorage, () => {
+      nearby = undefined;
+      if (result) { renderAssessment(); refreshNearby(result); }
+    }) : undefined;
   const renderOfflineEstimate = mountOfflineEstimate(offlineEstimate, defaults, system.daily_allowance_wh, text, aliases);
   void registerOffline(byId<HTMLButtonElement>('app-update')).catch(() => { /* Online use remains available. */ });
 
@@ -191,9 +197,9 @@ async function start(): Promise<void> {
     removePhoto.hidden = !photo;
     retryReport.hidden = !retryPayload || reportPending;
     retryTextOnly.hidden = !retryPayload?.photo || !retryWithoutPhoto || reportPending;
-    shareReport.hidden = !result?.technician_report && result?.diagnosis?.outcome !== 'B';
-    shareReport.textContent = text(useCopy ? 'copy_report' : 'share_report');
-    assessmentControls.hidden = retryReport.hidden && retryTextOnly.hidden && shareReport.hidden;
+    shareReport.hidden = !result?.technician_report && !result?.diagnosis;
+    shareReport.textContent = text('copy_report');
+    assessmentControls.hidden = retryReport.hidden && retryTextOnly.hidden;
     caretakerActions.hidden = shareReport.hidden;
     if (result && reportTime && !caretakerActions.hidden) {
       caretaker.controls(caretakerActions, result, reportFacts, reportDate(), offline());
@@ -209,14 +215,37 @@ async function start(): Promise<void> {
   }
 
   function renderAssessment(): void {
+    const helpOpen = Boolean(results.querySelector('details[data-disclosure="help"][open]'));
     assessment.append(assessmentControls, caretakerActions);
+    assessmentControls.append(shareReport, shareStatus);
     results.setAttribute('aria-busy', String(reportPending && !result));
     if (reportPending && !result) renderPending(results, slowReport, text);
-    else renderResult(results, result, language, text, forecastAdvice, system.low_sun_threshold_hours);
-    const actions = results.querySelector('.next-action');
-    if (actions && result?.diagnosis?.outcome === 'C') {
-      if (offline()) actions.after(caretakerActions, assessmentControls);
-      else actions.after(assessmentControls, caretakerActions);
+    else renderResult(results, result, language, text, forecastAdvice, system.low_sun_threshold_hours, nearby);
+    const prepared = results.querySelector('.prepared-report');
+    if (!prepared) return;
+    const actions = element('div', 'prepared-actions');
+    actions.append(caretakerActions, shareReport, shareStatus);
+    const reportDetails = prepared.querySelector('details');
+    prepared.insertBefore(actions, reportDetails);
+    if (!contacts) return;
+    const urgent = result?.status === 'safety' || result?.diagnosis?.outcome === 'C';
+    const official = element('div', 'prepared-official');
+    const phone = element('a', 'demo-button seb-call');
+    phone.href = `tel:${contacts.seb_hotline_tel}`;
+    phone.append(assessmentIcon('phone'), document.createTextNode(text('seb_call').replace('{number}', contacts.seb_hotline)));
+    const portal = element('a', 'demo-button');
+    portal.href = contacts.seb_cares_url;
+    portal.target = '_blank';
+    portal.rel = 'noopener';
+    portal.append(assessmentIcon('external-link'), document.createTextNode(text('seb_open')));
+    official.append(phone, portal, element('p', 'table-caption', text('seb_login')));
+    if (urgent) {
+      official.append(element('p', 'table-caption', text('seb_sares_hint')));
+      actions.append(official);
+    } else {
+      const help = assessmentDetails('help', text('seb_still_help'), helpOpen);
+      help.append(official);
+      actions.append(help);
     }
   }
 
@@ -300,6 +329,7 @@ async function start(): Promise<void> {
 
   function show(value: Result): void {
     result = value;
+    nearby = undefined;
     if (value.reported_weather) forecast.setReportedWeather(['rain', 'cloud', 'rain_and_cloud'].includes(value.reported_weather));
     if (value.diagnosis) reportTime ??= new Date();
     const hideForecast = value.status === 'safety' ||
@@ -310,6 +340,14 @@ async function start(): Promise<void> {
     if (value.status === 'needs_info') showQuestions(value.questions ?? []);
     else { clarification.hidden = true; clarification.replaceChildren(); }
     if (!hideForecast) void forecast.fromVillage(fields.location.value);
+    refreshNearby(value);
+  }
+
+  function refreshNearby(value: Result): void {
+    const version = ++nearbyVersion;
+    if (aroundMe) void aroundMe.assessmentSignal(value).then(signal => {
+      if (signal && result === value && version === nearbyVersion) { nearby = signal; renderAssessment(); }
+    });
   }
 
   function followAreaResult(response: Result, ticket: number): void {
@@ -671,23 +709,10 @@ async function start(): Promise<void> {
     if (!result || !reportTime) return;
     const ticket = generation;
     const timestamp = reportDate();
-    const share = { title: text('share_title'), text: formatCaretakerReport(result, reportFacts, timestamp, text) };
+    const report = formatCaretakerReport(result, reportFacts, timestamp, text);
     shareStatus.textContent = '';
-    if (!useCopy && (!navigator.canShare || navigator.canShare(share))) {
-      try {
-        await navigator.share(share);
-      } catch (error) {
-        if (ticket !== generation || (error instanceof Error && error.name === 'AbortError')) return;
-        console.error('Report sharing failed', error instanceof Error ? error.name : 'Unknown error');
-        useCopy = true;
-        updateControls();
-      }
-      return;
-    }
-    useCopy = true;
-    updateControls();
     try {
-      await navigator.clipboard.writeText(share.text);
+      await navigator.clipboard.writeText(report);
       if (ticket === generation) shareStatus.textContent = text('share_copied');
     } catch (error) {
       console.error('Report clipboard write failed', error instanceof Error ? error.name : 'Unknown error');

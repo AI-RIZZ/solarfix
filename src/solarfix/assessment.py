@@ -70,6 +70,30 @@ def friendly_copy(text, alternative, word_limit=59):
     return text
 
 
+def report_evidence(raw, case):
+    if not isinstance(raw, list):
+        return []
+    sources = [case.facts.get(key, '') for key in ('symptoms', 'weather_usage', 'scope_detail')]
+    excerpts = [phrase_text(source) for source in (*sources, *case.answers.values())]
+    evidence = []
+    for item in raw[:5]:
+        try:
+            validate('ReportEvidence', item)
+        except ValidationError:
+            continue
+        label, text = (redact(item[key]) for key in ('label', 'text'))
+        if (not label or not text or len(label.split()) > 3 or len(text.split()) > 20
+                or BANNED.search(f'{label} {text}') or any(unsafe_output_text(value) for value in (label, text))
+                or '[redacted]' in f'{label} {text}' or phrase_text(text) == '  '
+                or not any(phrase_text(text) in excerpt for excerpt in excerpts)):
+            continue
+        if {'label': label, 'text': text} not in evidence:
+            evidence.append({'label': label, 'text': text})
+        if len(evidence) == 2:
+            break
+    return evidence
+
+
 class AssessmentPipeline:
     def __init__(self, app):
         self.app = app
@@ -181,7 +205,11 @@ class AssessmentPipeline:
                 raise Unavailable
             extracted = isinstance(reply.content, dict) and 'outcome' not in reply.content
             schema = 'AssessmentFacts' if extracted else 'AssessmentModel'
-            assessment = validate(schema, scrub_output(validate(schema, reply.content)))
+            content = reply.content
+            evidence = report_evidence(content.get('evidence'), case) if extracted else []
+            if extracted:
+                content = {key: value for key, value in content.items() if key != 'evidence'}
+            assessment = validate(schema, scrub_output(validate(schema, content)))
         except Refused:
             return envelope(language, 'caretaker', 'call_caretaker')
         except (ValidationError, Unavailable, ValueError, KeyError, TypeError):
@@ -238,6 +266,8 @@ class AssessmentPipeline:
         elif likely_fault and not case.concerns and not extracted:
             explanation = strings['explain_batteries']
         result['diagnosis'] = {'outcome': outcome, 'reason': reason, 'explanation': explanation}
+        if evidence and not case.concerns:
+            result['diagnosis']['evidence'] = evidence
         technician_check = strings['check_batteries'] if likely_fault and not case.concerns else friendly_copy(assessment['technician_check'], None)
         if outcome == 'C' and technician_check:
             result['diagnosis']['technician_check'] = technician_check

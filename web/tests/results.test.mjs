@@ -7,10 +7,13 @@ import { actionKeys, dangerResult, emptyResult, formatCaretakerReport, renderRes
 class Element {
   children = [];
   textContent = '';
+  dataset = {};
 
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren() { this.children = []; }
   setAttribute() {}
+  addEventListener() {}
+  querySelectorAll() { return []; }
   createTHead() { return this.insertRow(); }
   createTBody() { return this.insertRow(); }
   createTFoot() { return this.insertRow(); }
@@ -21,6 +24,9 @@ class Element {
     return node;
   }
 }
+
+const fakeDocument = { createElement: () => new Element(), createElementNS: () => new Element(),
+  createTextNode: textContent => Object.assign(new Element(), { textContent }) };
 
 function contents(node) {
   return [node.textContent, ...node.children.map(contents)].join(' ');
@@ -35,7 +41,7 @@ test('village input resolves only one verified district or comma-separated alias
 });
 
 test('outcome B shows the forecast limit even before an energy total is available', () => {
-  globalThis.document = { createElement: () => new Element() };
+  globalThis.document = fakeDocument;
   const section = new Element();
   const result = {
     ...emptyResult('en', 'complete'),
@@ -47,7 +53,7 @@ test('outcome B shows the forecast limit even before an energy total is availabl
 });
 
 test('outcome B shows practical low-sun advice when MET has only weather descriptions', () => {
-  globalThis.document = { createElement: () => new Element() };
+  globalThis.document = fakeDocument;
   const section = new Element();
   const result = {
     ...emptyResult('en', 'complete'),
@@ -63,7 +69,7 @@ test('outcome B shows practical low-sun advice when MET has only weather descrip
 });
 
 test('safety status and outcome C suppress both forecast and energy', () => {
-  globalThis.document = { createElement: () => new Element() };
+  globalThis.document = fakeDocument;
   const section = new Element();
   const energy = { rows: [], total_wh: null, allowance_wh: 3000, percentage: null, over_allowance: null };
   for (const result of [
@@ -125,7 +131,7 @@ test('caretaker share text uses localized facts and excludes case tokens and pho
 });
 
 test('past sun adds exactly one report row and stays hidden on safety responses', () => {
-  globalThis.document = { createElement: () => new Element() };
+  globalThis.document = fakeDocument;
   const strings = JSON.parse(readFileSync(new URL('../content/i18n/en.json', import.meta.url), 'utf8'));
   const text = key => strings[key] ?? key;
   const result = dangerResult('en', [], 'whole_longhouse');
@@ -139,7 +145,8 @@ test('past sun adds exactly one report row and stays hidden on safety responses'
   renderResult(before, result, 'en', text);
   renderResult(after, { ...result, past_sun: history }, 'en', text);
   renderResult(safety, { ...result, status: 'safety', past_sun: history }, 'en', text);
-  const technician = parent => parent.children.find(child => child.children[0]?.textContent === 'Technician Report');
+  const technician = parent => parent.children.find(child => child.className === 'assessment-section prepared-report')
+    .children.find(child => child.dataset.disclosure === 'technician').children[1];
   const fields = technician(after).children[1].children;
   const added = fields.findIndex(field => field.textContent === 'Area weather data');
   assert.ok(added >= 0);
@@ -149,7 +156,8 @@ test('past sun adds exactly one report row and stays hidden on safety responses'
   assert.equal(JSON.stringify(technician(after)), JSON.stringify(technician(before)));
   assert.equal(JSON.stringify(technician(safety)), JSON.stringify(technician(before)));
   assert.match(contents(after), /What's most likely happening/);
-  assert.match(contents(after), /According to Open-Meteo.*1\.1 · 0\.9 · 4\.7/);
-  assert.doesNotMatch(contents(safety), /According to Open-Meteo/);
+  assert.match(contents(after), /1\.1 · 0\.9 · 4\.7 hours \(Open-Meteo, Lubok Antu\)/);
+  assert.doesNotMatch(contents(safety), /Open-Meteo/);
+  assert.equal(safety.children[0].className, 'next-action urgent-action');
   assert.match(contents(technician(after)), /None reported/);
 });
