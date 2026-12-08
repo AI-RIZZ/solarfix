@@ -20,10 +20,10 @@ def _aws_session():
 
 
 @cache
-def _bedrock_client():
+def _bedrock_client(*, image=False):
     from botocore.config import Config
 
-    config = Config(connect_timeout=1, read_timeout=8, retries={"total_max_attempts": 1})
+    config = Config(connect_timeout=1, read_timeout=13 if image else 8, retries={"total_max_attempts": 1})
     return _aws_session().client("bedrock-runtime", config=config)
 
 
@@ -41,18 +41,21 @@ def _aws_resources():
     return _bedrock_client(), store
 
 
-def _provider(bedrock, context):
+def _provider(bedrock, context, *, image_client=None):
     return BedrockProvider(
         bedrock, os.environ["SOLARFIX_PRIMARY_MODEL"], os.environ["SOLARFIX_REFUSAL_MODEL"],
         lambda: context.get_remaining_time_in_millis() / 1000,
+        image_client=image_client,
     )
 
 
 def _application(context):
     bedrock, store = _aws_resources()
     key = os.environ.get('SOLARFIX_COUNTER_KEY', '').encode()
-    return PreviewApp(_provider(bedrock, context), store, live=True, evidence_key=key,
-                      photo_analysis=os.environ.get('SOLARFIX_PHOTO_ANALYSIS') == 'true', area_keys=_area_keys(),
+    photo_analysis = os.environ.get('SOLARFIX_PHOTO_ANALYSIS') == 'true'
+    image_client = _bedrock_client(image=True) if photo_analysis else None
+    return PreviewApp(_provider(bedrock, context, image_client=image_client), store, live=True, evidence_key=key,
+                      photo_analysis=photo_analysis, area_keys=_area_keys(),
                       weather_lookup=_forecast_service().diagnosis_history)
 
 

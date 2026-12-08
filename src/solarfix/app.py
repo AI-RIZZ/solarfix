@@ -32,6 +32,10 @@ class Unavailable(Exception):
     pass
 
 
+class ModelTimedOut(Unavailable):
+    pass
+
+
 class InvalidModelReply(Unavailable):
     pass
 

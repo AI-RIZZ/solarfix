@@ -2,7 +2,9 @@ import logging
 import re
 from functools import cache
 
-from solarfix.app import InvalidModelReply, TOOL_SCHEMAS, Unavailable, UnparseableModelReply
+from botocore.exceptions import ClientError, ConnectTimeoutError, ReadTimeoutError
+
+from solarfix.app import InvalidModelReply, ModelTimedOut, TOOL_SCHEMAS, Unavailable, UnparseableModelReply
 from solarfix.contracts import SCHEMA, decode_json, encode_json
 from solarfix.fixtures import Reply
 
@@ -56,14 +58,13 @@ AREA_CONTEXT_INSTRUCTIONS = """You receive one anonymized sentence counting repo
 Several similar reports may suggest a shared cause, such as the weather or shared solar equipment. Say that this is possible and unconfirmed. If the resident independently says only their own home is affected, a local cause is also possible. Never infer isolation from the counts.
 Never change the diagnosis, downplay danger, identify a person or area, or give any instructions for handling solar equipment. Output only the extra explanation sentence under explanation_addendum."""
 
-PHOTO_LIMITS = ('Give at most 8 observations and 8 components, each under 180 characters. '
-                'Use only the listed concern values; use other_risk for corrosion, leaks or other visible damage not listed.')
+PHOTO_LIMITS = 'Give at most 5 observations and 5 components, each under 100 characters, most important first.'
 ASSESSMENT_INSTRUCTIONS += '\n' + PHOTO_LIMITS
 PHOTO_CHECK_INSTRUCTIONS += '\n' + PHOTO_LIMITS
 
 CONVERSE_STEPS = {
-    'assessment': ('AssessmentFacts', ASSESSMENT_INSTRUCTIONS, 1536),
-    'photo_check': ('PhotoFinding', PHOTO_CHECK_INSTRUCTIONS, 1536),
+    'assessment': ('AssessmentFacts', ASSESSMENT_INSTRUCTIONS, 1024),
+    'photo_check': ('PhotoFinding', PHOTO_CHECK_INSTRUCTIONS, 1024),
     'area_context': ('AreaExplanation', AREA_CONTEXT_INSTRUCTIONS, 128),
 }
 
@@ -97,13 +98,18 @@ def model_schema(name: str) -> dict:
 
 
 class BedrockProvider:
-    def __init__(self, client, primary: str, fallback: str, remaining_seconds):
+    def __init__(self, client, primary: str, fallback: str, remaining_seconds, *, image_client=None):
         self.client = client
+        self.image_client = client if image_client is None else image_client
         self.models = (primary, fallback)
         self.remaining_seconds = remaining_seconds
 
     def reply(self, step: str, *, scenario: str, language: str, attempt: int, tool_results=(), **context) -> Reply:
-        if self.remaining_seconds() < 10:
+        # Two calls use up to (1 + 13) + (1 + 8) = 23 seconds, leaving 4 for
+        # other work in the 27-second diagnosis Lambda. Reserve the text retry.
+        has_image = context.get('image') is not None
+        minimum = (24 if step == 'assessment' else 15) if has_image else 10
+        if self.remaining_seconds() < minimum:
             raise Unavailable
         if step in CONVERSE_STEPS:
             return self._converse(step, language, context)
@@ -185,14 +191,18 @@ class BedrockProvider:
         if image is not None:
             content.append({'image': {'format': 'jpeg', 'source': {'bytes': image}}})
         try:
-            result = self.client.converse(
+            client = self.image_client if image is not None else self.client
+            result = client.converse(
                 modelId=self.models[0], system=[{'text': f'{system}\n\n{instructions}\nReturn one raw JSON object without Markdown or commentary. Match this schema: {contract_text}'}],
                 messages=[{'role': 'user', 'content': content}],
                 inferenceConfig={'maxTokens': max_tokens, **({'temperature': 0} if step == 'assessment' else {})},
             )
         except Exception as exc:
             log.warning('event=bedrock_assessment_failed step=%s error=%s', step, type(exc).__name__)
-            if getattr(exc, 'response', {}).get('Error', {}).get('Code') == 'ValidationException':
+            code = exc.response.get('Error', {}).get('Code') if isinstance(exc, ClientError) else None
+            if isinstance(exc, (ReadTimeoutError, ConnectTimeoutError, TimeoutError)) or code == 'ModelTimeoutException':
+                raise ModelTimedOut from None
+            if code == 'ValidationException':
                 raise InvalidModelReply from None
             raise Unavailable from None
         try:

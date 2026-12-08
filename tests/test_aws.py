@@ -21,6 +21,24 @@ PRIMARY = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
 REFUSAL = "global.anthropic.claude-sonnet-4-6"
 
 
+def test_bedrock_client_has_separate_image_and_text_timeouts(monkeypatch):
+    class Session:
+        def client(self, service, *, config):
+            assert service == 'bedrock-runtime'
+            return config
+
+    monkeypatch.setattr(lambda_handler, '_aws_session', Session)
+    lambda_handler._bedrock_client.cache_clear()
+    try:
+        image = lambda_handler._bedrock_client(image=True)
+        text = lambda_handler._bedrock_client()
+        assert (image.read_timeout, text.read_timeout) == (13, 8)
+        assert all(config.retries == {'total_max_attempts': 1} for config in (image, text))
+        assert sum(config.connect_timeout + config.read_timeout for config in (image, text)) == 23 < 27
+    finally:
+        lambda_handler._bedrock_client.cache_clear()
+
+
 @pytest.mark.parametrize(('response_format', 'valid'), [
     ('{}', True),
     ('```json\n{}\n```', True),

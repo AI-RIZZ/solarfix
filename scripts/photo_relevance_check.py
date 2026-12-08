@@ -89,7 +89,9 @@ def main():
     logging.getLogger('solarfix.assessment').addHandler(photo_log)
     client = boto3.client('bedrock-runtime', region_name=args.region,
                           config=Config(connect_timeout=1, read_timeout=8, retries={'total_max_attempts': 1}))
-    provider = PhotoProvider(client, args.model, args.model, lambda: 27)
+    image_client = boto3.client('bedrock-runtime', region_name=args.region,
+                                config=Config(connect_timeout=1, read_timeout=13, retries={'total_max_attempts': 1}))
+    provider = PhotoProvider(client, args.model, args.model, lambda: 27, image_client=image_client)
     app = PreviewApp(provider, live=True, photo_analysis=True)
     baseline = None
     passed = True
