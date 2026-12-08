@@ -11,6 +11,8 @@ from solarfix.app import Unavailable
 from solarfix.contracts import decode_json, encode_json
 from solarfix.store import DAY, Case, CaseConflict
 
+DAILY_DIAGNOSIS_LIMIT = 0
+
 
 class DynamoCaseStore:
     def __init__(self, table, counter_key: bytes, clock=time.time):
@@ -22,6 +24,8 @@ class DynamoCaseStore:
         return int(self.clock())
 
     def allow_diagnosis(self, nonce: str) -> bool:
+        if not DAILY_DIAGNOSIS_LIMIT:
+            return True
         day = self.now() // DAY
         digest = hmac.new(self.counter_key, f"{day}:{nonce.lower()}".encode(), "sha256").hexdigest()
         try:
@@ -29,7 +33,7 @@ class DynamoCaseStore:
                 Key={"pk": f"limit#{digest}"},
                 UpdateExpression="SET expires_at = :expiry ADD diagnosis_count :one",
                 ConditionExpression="attribute_not_exists(diagnosis_count) OR diagnosis_count < :limit",
-                ExpressionAttributeValues={":expiry": (day + 1) * DAY, ":one": 1, ":limit": 10},
+                ExpressionAttributeValues={":expiry": (day + 1) * DAY, ":one": 1, ":limit": DAILY_DIAGNOSIS_LIMIT},
             )
         except ClientError as exc:
             if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
