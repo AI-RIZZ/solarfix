@@ -330,8 +330,8 @@ Resources:
       MethodSettings:
         - ResourcePath: '/*'
           HttpMethod: '*'
-          ThrottlingBurstLimit: 1
-          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
 
   Handler:
     Type: AWS::Serverless::Function
@@ -420,12 +420,10 @@ Resources:
       ApiStages:
         - ApiId: !Ref ForecastApi
           Stage: !Ref ForecastApiforecastStage
-      Quota:
-        Limit: 100
-        Period: DAY
+      # TEMP (8 Dec): /forecast quota removed for the demo video. Put a daily quota back after judging.
       Throttle:
-        BurstLimit: 1
-        RateLimit: 1
+        BurstLimit: 10
+        RateLimit: 5
 
   ForecastUsageKey:
     Type: AWS::ApiGateway::UsagePlanKey
