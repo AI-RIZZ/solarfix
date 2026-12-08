@@ -340,7 +340,7 @@ async function start(): Promise<void> {
     if (value.status === 'needs_info') showQuestions(value.questions ?? []);
     else { clarification.hidden = true; clarification.replaceChildren(); }
     if (!hideForecast) void forecast.fromVillage(fields.location.value);
-    refreshNearby(value);
+    if (!value.area_grant) refreshNearby(value);
   }
 
   function refreshNearby(value: Result): void {
@@ -356,6 +356,7 @@ async function start(): Promise<void> {
     requestAnimationFrame(() => setTimeout(async () => {
       if (ticket !== generation) return;
       const addendum = await aroundMe.publish(grant, deviceNonce, response.status === 'complete');
+      if (ticket === generation && result === response) refreshNearby(response);
       if (addendum && ticket === generation && result === response && response.status === 'complete') {
         result.area_explanation = addendum;
         renderAssessment();

@@ -35,7 +35,8 @@ export function similarAreaSignal(summary: Summary, reason: string, demo: boolea
 
 async function areaRequest<T>(path: string, payload?: object): Promise<T> {
   const response = await fetch(path, {
-    ...(payload ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), cache: 'no-store' } : {}),
+    cache: 'no-store',
+    ...(payload ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) } : {}),
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error('Area request unavailable');
@@ -279,34 +280,30 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     districtPicker.value = previous;
   }
 
-  async function refresh(): Promise<void> {
+  async function refresh(afterReport = false): Promise<void> {
     const version = ++requestVersion;
     clearTimeout(expires);
     summary = undefined;
     sunLow = false;
     statusKey = '';
-    if (!visible || demo.checked || !hasArea()) { paint(); return; }
+    if ((!visible && !afterReport) || demo.checked || !hasArea() || !navigator.onLine) { paint(); return; }
     statusKey = 'area_loading';
     paint();
     const selectedDistrict = district();
-    if (selectedDistrict) void areaRequest<{past_sun?: {low_days: number}}>('/forecast', { district_id: selectedDistrict })
+    if (visible && selectedDistrict) void areaRequest<{past_sun?: {low_days: number}}>('/forecast', { district_id: selectedDistrict })
       .then(reply => { if (version === requestVersion) { sunLow = (reply.past_sun?.low_days ?? 0) >= 3; paint(); } })
       .catch(() => {});
     try {
-      const response = await fetch(`/area?${areaQuery(allAreas())}`, { signal: AbortSignal.timeout(15000) });
-      if (!response.ok) throw new Error('Area unavailable');
-      const data = await response.json() as Summary;
+      const data = await areaRequest<Summary>(`/area?${areaQuery(allAreas())}`);
       if (version !== requestVersion) return;
       summary = data;
       statusKey = '';
-      const ttl = Number(response.headers.get('Cache-Control')?.match(/s-maxage=(\d+)/)?.[1] ?? 300);
-      const age = Number(response.headers.get('Age') ?? 0);
       expires = setTimeout(() => {
         if (version !== requestVersion) return;
         summary = undefined;
         paint();
-        if (navigator.onLine && ttl > age) void refresh();
-      }, Math.max(0, Math.min(300, ttl - age)) * 1000);
+        if (visible && navigator.onLine) void refresh();
+      }, 300_000);
       paint();
     } catch {
       if (version === requestVersion) { statusKey = 'area_unavailable'; paint(); }
@@ -436,9 +433,11 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     },
     publish: async (grant: string, nonce: string, explain: boolean): Promise<string | undefined> => {
       try {
+        const share = optIn.checked;
         const reply = await areaRequest<{ explanation_addendum?: string }>('/area/report', {
-          grant, device_nonce: nonce, share: optIn.checked, explain,
+          grant, device_nonce: nonce, share, explain,
         });
+        if (share) await refresh(true);
         return reply.explanation_addendum;
       } catch { return undefined; }
     },

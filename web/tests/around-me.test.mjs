@@ -19,6 +19,13 @@ test('coarse location uses only two decimals and lookup prefers the code', () =>
   assert.equal(areaQuery({ cell: '1.27_111.83' }), 'cell=1.27_111.83');
 });
 
+test('area selector URLs use the same order regardless of object insertion order', () => {
+  const expected = '/area?lh=BUJANG&district=Ds528';
+  assert.equal(`/area?${areaQuery({ district: 'Ds528', lh: 'BUJANG' })}`, expected);
+  assert.equal(`/area?${areaQuery({ lh: 'BUJANG', district: 'Ds528' })}`, expected);
+  assert.equal(areaQuery({ district: 'Ds528', cell: '2.01_112.91', lh: '' }), 'cell=2.01_112.91&district=Ds528');
+});
+
 test('Around me strings are complete in Bahasa Malaysia and flagged for Iban review', async () => {
   const load = async lang => JSON.parse(await readFile(new URL(`../content/i18n/${lang}.json`, import.meta.url), 'utf8'));
   const [en, ms, iba] = await Promise.all(['en', 'ms', 'iba'].map(load));

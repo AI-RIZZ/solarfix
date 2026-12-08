@@ -15,8 +15,8 @@ export function coarseCell(latitude: number, longitude: number): string {
 
 export function areaQuery(selectors: AreaSelectors): string {
   const query = new URLSearchParams();
-  if (selectors.lh) query.set('lh', selectors.lh);
-  else if (selectors.cell) query.set('cell', selectors.cell);
-  if (selectors.district) query.set('district', selectors.district);
+  if (selectors.lh) query.append('lh', selectors.lh);
+  else if (selectors.cell) query.append('cell', selectors.cell);
+  if (selectors.district) query.append('district', selectors.district);
   return query.toString();
 }

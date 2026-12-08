@@ -228,7 +228,8 @@ def test_uncached_area_requests_are_throttled_without_persisting_viewer_ip(monke
     event = {'resource': '/area', 'httpMethod': 'GET', 'queryStringParameters': {'lh': 'LA-UGAT'},
              'headers': {'CloudFront-Viewer-Address': '198.51.100.10:1111'}}
     for _ in range(60):
-        assert area_lambda.handler(event, object())['statusCode'] == 200
+        response = area_lambda.handler(event, object())
+        assert response['statusCode'] == 200 and response['headers']['Cache-Control'] == 'no-store'
     event['headers'] = {'CloudFront-Viewer-Address': '198.51.100.10:2222', 'X-Forwarded-For': '203.0.113.7'}
     throttled = area_lambda.handler(event, object())
     assert throttled['statusCode'] == 429

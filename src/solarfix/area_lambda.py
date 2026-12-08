@@ -78,6 +78,7 @@ class AreaStore:
         query = {
             'KeyConditionExpression': 'pk = :partition AND sk >= :begin',
             'ExpressionAttributeValues': {':partition': partition, ':begin': day_slot(earliest)},
+            'ConsistentRead': True,
             'Limit': 1000,
         }
         rows = []
@@ -206,10 +207,8 @@ def handler(event, context):
     try:
         if route == '/area':
             selectors = event.get('queryStringParameters') or {}
-            summary, lifetime = _service().summary(selectors)
-            reply = _reply(200, summary)
-            reply['headers']['Cache-Control'] = f'public, max-age=0, s-maxage={lifetime}, must-revalidate'
-            return reply
+            summary, _ = _service().summary(selectors)
+            return _reply(200, summary)
         raw = event.get('body')
         if (not isinstance(raw, str) or len(raw) > 1800 or event.get('isBase64Encoded')
                 or headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
