@@ -17,9 +17,15 @@ def read_json(relative: str):
 SCHEMA = read_json("schemas/contracts.json")
 _assessment = SCHEMA['$defs']['AssessmentModel']
 _decision_fields = {'outcome', 'reason', 'questions'}
+_fact_properties = {key: value for key, value in _assessment['properties'].items() if key not in _decision_fields}
+_appliance = SCHEMA['$defs']['Appliance']
+_fact_properties['appliances'] = {
+    **_fact_properties['appliances'],
+    'items': {**_appliance, 'properties': {key: value for key, value in _appliance['properties'].items() if key != 'estimated'}},
+}
 SCHEMA['$defs']['AssessmentFacts'] = {
     **_assessment,
-    'properties': {key: value for key, value in _assessment['properties'].items() if key not in _decision_fields},
+    'properties': _fact_properties,
     'required': [key for key in _assessment['required'] if key not in _decision_fields] + ['reported_weather'],
 }
 VALIDATORS = {

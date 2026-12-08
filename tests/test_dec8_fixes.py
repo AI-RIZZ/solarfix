@@ -69,6 +69,9 @@ def test_repeated_cutoffs_with_normal_sun_and_usage(wet, lines):
                                               weather_evidence=token))
     assert result['diagnosis']['reason'] == 'battery_not_holding_charge'
     assert result['technician_report']['priority'] == 'normal'
+    assert [(row['name'], row.get('qty', 1), row['wh']) for row in result['energy_check']['rows']] == [
+        ('fridge', 1, 768), ('led light', 4, 200),
+    ]
     copy = result['diagnosis']['explanation'].splitlines()
     assert len(copy) == lines and '968 Wh' in '\n'.join(copy)
     if wet:

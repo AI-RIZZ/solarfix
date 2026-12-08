@@ -244,6 +244,8 @@ class AssessmentPipeline:
         result['priority'] = case.priority
         if outcome == 'C':
             result['message_keys'].append('call_caretaker')
+            if reason == 'battery_not_holding_charge':
+                result['energy_check'] = energy
             if case.concerns:
                 result['status'] = 'safety'
                 result['message_keys'] = safety_messages(case.concerns)

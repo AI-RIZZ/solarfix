@@ -362,7 +362,9 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
   }
   const advice = result.diagnosis?.outcome === 'B'
     ? result.tonight_limit_wh !== undefined ? { tonightLimitWh: result.tonight_limit_wh, lowSunDays: 2 } : forecast : null;
-  if (result.status !== 'safety' && result.diagnosis?.outcome !== 'C' && (result.energy_check || advice)) {
+  if (result.status !== 'safety' &&
+      (result.diagnosis?.outcome !== 'C' || result.diagnosis.reason === 'battery_not_holding_charge') &&
+      (result.energy_check || advice)) {
     target.append(renderEnergy(result.energy_check, text, advice));
   }
   if (result.no_visit && result.diagnosis?.outcome !== 'C') target.append(element('p', 'visit-note', text('no_visit')));

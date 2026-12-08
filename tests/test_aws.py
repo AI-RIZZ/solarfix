@@ -46,6 +46,25 @@ def test_converse_photo_reply_accepts_a_single_json_object(response_format, vali
             provider.reply('photo_check', **args)
 
 
+def test_live_fact_prompt_excludes_weather_estimates_and_model_calculations():
+    class RecordedConverse:
+        def converse(self, **request):
+            prompt = request['system'][0]['text']
+            schema = json.loads(prompt.split('Match this schema: ', 1)[1])
+            assert set(schema['properties']['appliances']['items']['properties']) == {'name', 'qty', 'watts', 'hours'}
+            assert 'outcome' not in schema['properties']
+            assert json.loads(request['messages'][0]['content'][0]['text']) == {
+                'language': 'en', 'facts': {'symptoms': 'Lights go off at 8 pm every night.'}, 'answers': {},
+            }
+            assert request['inferenceConfig']['temperature'] == 0
+            return {'stopReason': 'end_turn', 'output': {'message': {'content': [{'text': '{}'}]}}}
+
+    provider = BedrockProvider(RecordedConverse(), PRIMARY, REFUSAL, lambda: 27)
+    provider.reply('assessment', scenario='live', language='en', attempt=0,
+                   facts={'symptoms': 'Lights go off at 8 pm every night.'}, answers={},
+                   estimated_sun='Normal sun', previous_result='C', allowed_questions=['appliances'])
+
+
 class RecordedBedrock:
     def __init__(self, *responses):
         self.responses = iter(responses)
