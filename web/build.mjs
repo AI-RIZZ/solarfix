@@ -6,6 +6,7 @@ const catalog = JSON.parse(await readFile(new URL('./content/i18n/en.json', impo
 const photoAnalysisEnabled = process.env.SOLARFIX_PHOTO_ANALYSIS === 'true';
 const pageCopy = { ...catalog, og_image: 'https://d2goi3b8ejbbxq.cloudfront.net/og-image.jpg',
   photo_analysis_enabled: String(photoAnalysisEnabled),
+  around_me_enabled: String(process.env.SOLARFIX_AROUND_ME === 'true'),
   footer_photo_privacy: photoAnalysisEnabled ? catalog.footer_photo_privacy_enabled : catalog.footer_photo_privacy };
 const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const htmlEscape = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
@@ -22,10 +23,13 @@ const districtNames = Object.fromEntries(
 );
 await writeFile(new URL('./dist/content/district-names.json', import.meta.url), JSON.stringify(districtNames));
 await cp(new URL('./public/', import.meta.url), new URL('./dist/', import.meta.url), { recursive: true });
+await copyFile(new URL('./node_modules/uqr/dist/index.mjs', import.meta.url), new URL('./dist/area-qr.js', import.meta.url));
+await copyFile(new URL('./node_modules/uqr/LICENSE', import.meta.url), new URL('./dist/area-qr-license.txt', import.meta.url));
 for (const file of ['appliance_defaults.json', 'system_defaults.json']) {
   await copyFile(new URL(`../config/${file}`, import.meta.url), new URL(`./dist/content/${file}`, import.meta.url));
 }
-const scripts = (await readdir(new URL('./dist/', import.meta.url))).filter(file => file.endsWith('.js') && file !== 'sw.js').sort();
+const scripts = (await readdir(new URL('./dist/', import.meta.url)))
+  .filter(file => file.endsWith('.js') && !['sw.js', 'area-qr.js'].includes(file)).sort();
 const shell = ['index.html', 'styles.css', 'manifest.webmanifest', ...scripts,
   'longhouse.webp', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   'content/demos.json', 'content/safety.json', 'content/district-names.json', 'content/appliance_defaults.json',

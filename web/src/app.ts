@@ -6,6 +6,7 @@ import { dangerResult, diagnosisLabel, element, emptyResult, formatCaretakerRepo
 import { mountCaretaker } from './caretaker.js';
 import { queueReport, queuedReports, registerOffline, removeQueuedReport } from './offline.js';
 import { mountOfflineEstimate } from './energy-offline.js';
+import { mountAroundMe } from './around-me.js';
 
 type Catalog = Record<string, string | Record<string, boolean>>;
 type DemoName = 'rain' | 'sparks';
@@ -23,10 +24,12 @@ type DiagnosisRequest = Partial<Record<FieldName, string>> & {
   offline_replay?: boolean;
   slow_network?: boolean;
   weather_evidence?: string;
+  area?: ReturnType<ReturnType<typeof mountAroundMe>['selection']>;
 };
 const newId = () => crypto.randomUUID();
 const cloudPreview = location.hostname.endsWith('.cloudfront.net');
 const photoEnabled = document.querySelector<HTMLMetaElement>('meta[name="solarfix-photo-analysis"]')?.content === 'true';
+const areaEnabled = document.querySelector<HTMLMetaElement>('meta[name="solarfix-around-me"]')?.content === 'true';
 
 function byId<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -140,7 +143,8 @@ async function start(): Promise<void> {
   let flushing = false;
   let activeReportId: string | null = null;
   let retryWithoutPhoto = false;
-  let pendingAnswer: { request_id: string; case_token: string; language: Language; answers: { id: string; text: string }[]; slow_network: boolean } | null = null;
+  let pendingAnswer: { request_id: string; case_token: string; language: Language; answers: { id: string; text: string }[];
+    slow_network: boolean; area_pending?: string; device_nonce?: string } | null = null;
   const offline = () => !navigator.onLine || networkFailed;
 
   try {
@@ -155,6 +159,8 @@ async function start(): Promise<void> {
   byId('photo-field').hidden = !photoEnabled;
   if (photoEnabled) document.querySelector<HTMLElement>('[data-text="footer_photo_privacy"]')!.dataset.text = 'footer_photo_privacy_enabled';
   const caretaker = mountCaretaker(text, () => { updateControls(); });
+  const aroundMe = areaEnabled ? mountAroundMe(text, () => language,
+    () => loadJson<DistrictNames>('content/district-names.json'), readStorage, saveStorage) : undefined;
   const renderOfflineEstimate = mountOfflineEstimate(offlineEstimate, defaults, system.daily_allowance_wh, text);
   void registerOffline(byId<HTMLButtonElement>('app-update')).catch(() => { /* Online use remains available. */ });
 
@@ -225,6 +231,7 @@ async function start(): Promise<void> {
     renderAssessment();
     renderOfflineEstimate();
     forecast.render();
+    aroundMe?.repaint();
   }
 
   function clearFieldError(key: FieldName): void {
@@ -301,6 +308,19 @@ async function start(): Promise<void> {
     if (!hideForecast) void forecast.fromVillage(fields.location.value);
   }
 
+  function followAreaResult(response: Result, ticket: number): void {
+    const grant = response.area_grant;
+    if (!aroundMe || !grant) return;
+    requestAnimationFrame(() => setTimeout(async () => {
+      if (ticket !== generation) return;
+      const addendum = await aroundMe.publish(grant, deviceNonce, response.status === 'complete');
+      if (addendum && ticket === generation && result === response && response.status === 'complete') {
+        result.area_explanation = addendum;
+        renderAssessment();
+      }
+    }, 0));
+  }
+
   function revealAssessment(): void {
     const diagnosis = result?.diagnosis;
     assessmentStatus.textContent = diagnosis ? diagnosisLabel(result!, text)
@@ -345,7 +365,9 @@ async function start(): Promise<void> {
       if (!session || chatPending || (offline() && !navigator.onLine)) return;
       const answers = inputs.map(({ question, input }) => ({ id: question.id, text: input.value.trim() }));
       if (answers.some(answer => !answer.text)) return;
-      pendingAnswer ??= { request_id: newId(), case_token: session.token, language, answers, slow_network: slowNetwork };
+      const areaPending = result?.area_pending;
+      pendingAnswer ??= { request_id: newId(), case_token: session.token, language, answers, slow_network: slowNetwork,
+        ...(areaPending ? { area_pending: areaPending, device_nonce: deviceNonce } : {}) };
       const hazards = detectDanger(safety.danger, answers.map(answer => answer.text));
       if (hazards.length) {
         const urgent = retainReportContext(dangerResult(language, hazards, ''), result?.technician_report ?? null);
@@ -377,6 +399,7 @@ async function start(): Promise<void> {
       if (reply.case_token && reply.expires_at) setSession({ token: reply.case_token, expiry: reply.expires_at });
       if (reply.status === 'expired') setSession(null);
       show(reply);
+      followAreaResult(reply, ticket);
       if (reply.status !== 'needs_info') revealAssessment();
     });
     clarification.scrollIntoView({ block: 'nearest' });
@@ -392,6 +415,7 @@ async function start(): Promise<void> {
   });
   byId('reset').addEventListener('click', () => {
     reportForm.reset();
+    aroundMe?.restoreConsent();
     forecast.clearVillage();
     selectedDemo = null;
     clearPhoto();
@@ -594,6 +618,7 @@ async function start(): Promise<void> {
         else response.photo_delivery = 'weak_signal';
       }
       show(response);
+      followAreaResult(response, ticket);
       if (urgent && payload.photo && response.case_token) void enrichPhoto(payload, response.case_token, payload.photo, ticket);
       else if (payload.photo && !failure && photo === payload.photo) clearPhoto();
       if (response.missing_fields.length) {
@@ -618,7 +643,8 @@ async function start(): Promise<void> {
     const values = Object.fromEntries(fieldNames.map(key => [key, fields[key].value.trim()]));
     if (!values.scope) delete values.scope;
     void assess({ ...values, request_id: newId(), device_nonce: deviceNonce, language, assessment_version: 2,
-      weather_evidence: forecast.evidence(), ...(photoEnabled && photo ? { photo } : {}) });
+      weather_evidence: forecast.evidence(), area: selectedDemo ? undefined : aroundMe?.selection(),
+      ...(photoEnabled && photo ? { photo } : {}) });
   });
 
   retryReport.addEventListener('click', () => {

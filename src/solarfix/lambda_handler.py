@@ -52,7 +52,15 @@ def _application(context):
     bedrock, store = _aws_resources()
     key = os.environ.get('SOLARFIX_COUNTER_KEY', '').encode()
     return PreviewApp(_provider(bedrock, context), store, live=True, evidence_key=key,
-                      photo_analysis=os.environ.get('SOLARFIX_PHOTO_ANALYSIS') == 'true')
+                      photo_analysis=os.environ.get('SOLARFIX_PHOTO_ANALYSIS') == 'true', area_keys=_area_keys())
+
+
+@cache
+def _area_keys():
+    from solarfix.around_me import AreaKeys
+
+    root = os.environ.get('SOLARFIX_AREA_KEY')
+    return AreaKeys(root.encode()) if root else None
 
 
 @cache

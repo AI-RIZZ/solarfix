@@ -1,0 +1,423 @@
+import { element, type Language, type Text } from './results.js';
+import type { DistrictNames } from './forecast-location.js';
+import { areaQuery, coarseCell, GPS_OPTIONS, normalizeHouseCode, type AreaSelectors } from './around-me-location.js';
+
+const AREA_STORAGE = 'solarfix.area';
+const CHOICE_STORAGE = 'solarfix.area-opt-in';
+const categories = ['night_cutoff', 'allowance_used_up', 'low_sun', 'no_power', 'technician_other', 'danger'] as const;
+type Category = typeof categories[number];
+type Period = 'last_24h' | 'last_7d';
+type SavedCode = { code: string; name?: string; district?: string };
+type Selection = { house?: SavedCode; cell?: { value: string; saved_at: string }; district?: string };
+type WindowSummary = { status: 'below_threshold' | 'complete'; homes?: number; categories?: Partial<Record<Category, number>>;
+  danger_reported: boolean; latest_danger_hour?: string };
+type Periods = Record<Period, WindowSummary>;
+type Summary = { longhouse: Periods | null; district: Periods | null };
+type CodeReply = { status: 'exact' | 'suggested' | 'unlisted'; code?: string; name?: string; district?: string; proof?: string };
+type Confirmation = { entered: string; lookup: CodeReply; fromLink: boolean };
+
+const demoSummary: Summary = {
+  longhouse: { last_24h: { status: 'complete', homes: 4, categories: { night_cutoff: 4, danger: 1 }, danger_reported: true },
+    last_7d: { status: 'complete', homes: 8, categories: { night_cutoff: 6, low_sun: 4, danger: 1 }, danger_reported: true } },
+  district: { last_24h: { status: 'complete', homes: 9, categories: { low_sun: 7, no_power: 3 }, danger_reported: false },
+    last_7d: { status: 'complete', homes: 18, categories: { low_sun: 14, no_power: 6 }, danger_reported: false } },
+};
+
+async function areaRequest<T>(path: string, payload?: object): Promise<T> {
+  const response = await fetch(path, {
+    ...(payload ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), cache: 'no-store' } : {}),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error('Area request unavailable');
+  return response.json() as Promise<T>;
+}
+
+function readSelection(read: (key: string) => string | null): Selection {
+  try {
+    const data = JSON.parse(read(AREA_STORAGE) ?? '{}') as Selection | null;
+    if (!data || typeof data !== 'object') return {};
+    return {
+      house: typeof data.house?.code === 'string' && normalizeHouseCode(data.house.code) === data.house.code ? data.house : undefined,
+      cell: typeof data.cell?.value === 'string' && /^-?\d{1,2}\.\d{2}_-?\d{1,3}\.\d{2}$/.test(data.cell.value) ? data.cell : undefined,
+      district: typeof data.district === 'string' ? data.district : undefined,
+    };
+  } catch { return {}; }
+}
+
+export function mountAroundMe(text: Text, language: () => Language, getDistricts: () => Promise<DistrictNames>,
+  read: (key: string) => string | null, save: (key: string, value: string) => void) {
+  const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const tablist = get('app-tabs');
+  const reportTab = get<HTMLButtonElement>('report-tab');
+  const aroundTab = get<HTMLButtonElement>('around-tab');
+  const reportPanel = get('report-panel');
+  const areaPanel = get('around-panel');
+  const optIn = get<HTMLInputElement>('area-opt-in');
+  const demo = get<HTMLInputElement>('area-demo');
+  const selectionBar = get('area-selected');
+  const setup = get('area-setup');
+  const gps = get<HTMLButtonElement>('area-gps');
+  const setupStatus = get('area-setup-status');
+  const codeInput = get<HTMLInputElement>('area-code');
+  const districtPicker = get<HTMLSelectElement>('area-district');
+  const confirmBox = get('area-confirm');
+  const status = get('area-status');
+  const cards = get('area-cards');
+  const weather = get('area-weather');
+  const shareDialog = get<HTMLDialogElement>('area-share-dialog');
+  const print = get<HTMLButtonElement>('area-print');
+  const shareUrl = get<HTMLInputElement>('area-share-url');
+  const qr = get('area-share-qr');
+  const forget = get<HTMLButtonElement>('area-forget');
+  const clearActions = get('area-clear-actions');
+  let saved = readSelection(read);
+  let districts: DistrictNames = {};
+  let availableDistricts: Promise<DistrictNames> | undefined;
+  let summary: Summary | undefined;
+  let period: Period = 'last_24h';
+  let visible = false;
+  let editing = false;
+  let locationPending = false;
+  let setupKey = '';
+  let statusKey = '';
+  let sunLow = false;
+  let requestVersion = 0;
+  let codeVersion = 0;
+  let confirmation: Confirmation | undefined;
+  let presentedConfirmation: Confirmation | undefined;
+  let presentedLanguage: Language | undefined;
+  let expires: ReturnType<typeof setTimeout> | undefined;
+
+  const district = () => saved.house?.district ?? saved.district;
+  const allAreas = (): AreaSelectors => ({ lh: saved.house?.code, cell: saved.cell?.value, district: district() });
+  const hasArea = () => Boolean(saved.house || saved.cell || district());
+  const replace = (copy: string, params: Record<string, string>) => copy.replace(/\{(\w+)\}/g, (_, key) => params[key] ?? '');
+
+  function button(label: string, action: () => void, css = 'demo-button'): HTMLButtonElement {
+    const item = element('button', css, text(label));
+    item.type = 'button';
+    item.addEventListener('click', action);
+    return item;
+  }
+
+  function paint(): void {
+    if (!visible) return;
+    selectionBar.replaceChildren();
+    selectionBar.hidden = !hasArea() || demo.checked;
+    if (!selectionBar.hidden) {
+      const label = saved.house ? replace(text('area_house_saved'), { house: saved.house.name ?? saved.house.code }) +
+        (saved.house.name ? '' : ` (${text('area_unlisted')})`) : saved.cell ? text('area_cell_saved') :
+        replace(text('area_district_saved'), { district: districts[district() ?? '']?.[0] ?? text('area_district') });
+      selectionBar.append(element('strong', '', label), button('area_change', () => { editing = !editing; paint(); if (editing) gps.focus(); }, 'text-button'));
+      if (saved.house) selectionBar.append(button('area_share', () => void offerShare()));
+    }
+    setup.hidden = demo.checked || (hasArea() && !editing);
+    forget.hidden = !hasArea();
+    clearActions.replaceChildren();
+    for (const [key, label] of [['house', 'area_forget_code'], ['cell', 'area_forget_gps'], ['district', 'area_forget_district']] as const) {
+      if (saved[key]) clearActions.append(button(label, () => saveArea({ ...saved, [key]: undefined }), 'text-button'));
+    }
+    clearActions.hidden = !clearActions.childElementCount;
+    gps.disabled = locationPending;
+    setupStatus.textContent = setupKey ? text(setupKey) : '';
+    status.hidden = !statusKey || demo.checked;
+    status.textContent = status.hidden ? '' : text(statusKey);
+    const current = demo.checked ? demoSummary : summary;
+    get('area-period').hidden = !current || (!current.longhouse && !current.district);
+    cards.replaceChildren();
+    if (current) paintCards(current);
+    if (!demo.checked && district() && !saved.house && !saved.cell) cards.append(element('p', 'table-caption', text('area_district_only')));
+    weather.hidden = !sunLow || demo.checked;
+    weather.textContent = weather.hidden ? '' : text('area_past_sun');
+    paintConfirmation();
+  }
+
+  function paintCards(current: Summary): void {
+    const longhouse = current.longhouse?.[period];
+    const region = current.district?.[period];
+    const warnings = [longhouse, region].filter(entry => entry?.danger_reported);
+    if (warnings.length) {
+      const card = element('article', 'card area-summary area-danger');
+      card.append(element('h2', '', text('area_danger_title')), element('p', '', text('area_danger')));
+      const recent = warnings.map(item => item?.latest_danger_hour ?? '').sort().at(-1);
+      if (recent) {
+        const time = element('time', '', new Intl.DateTimeFormat(language() === 'en' ? 'en-MY' : 'ms-MY', {
+          dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuching',
+        }).format(new Date(recent)));
+        time.dateTime = recent;
+        card.append(time);
+      }
+      addCard(card);
+    }
+    if (longhouse) addCard(summaryCard(demo.checked || saved.house ? 'area_house' : 'area_nearby', longhouse));
+    if (region) addCard(summaryCard('area_your_district', region));
+  }
+
+  function addCard(card: HTMLElement): void {
+    if (demo.checked) card.prepend(element('p', 'area-demo-banner', text('area_demo_banner')));
+    cards.append(card);
+  }
+
+  function summaryCard(title: string, data: WindowSummary): HTMLElement {
+    const card = element('article', 'card area-summary');
+    card.append(element('h2', '', text(title)));
+    if (data.status === 'below_threshold') {
+      card.append(element('p', '', text('area_few')));
+      return card;
+    }
+    const list = element('ul');
+    const windowText = text(period === 'last_24h' ? 'area_in_day' : 'area_in_week');
+    for (const category of categories) {
+      const count = data.categories?.[category];
+      if (!count) continue;
+      const homes = replace(text(count === 1 ? 'area_one_home' : 'area_many_homes'), { count: String(count) });
+      list.append(element('li', '', replace(text('area_count_sentence'), { homes, problem: text(`area_category_${category}`), period: windowText })));
+    }
+    card.append(list);
+    return card;
+  }
+
+  function paintConfirmation(): void {
+    if (presentedConfirmation === confirmation && presentedLanguage === language()) return;
+    presentedConfirmation = confirmation;
+    presentedLanguage = language();
+    confirmBox.replaceChildren();
+    confirmBox.hidden = !confirmation;
+    if (!confirmation) return;
+    const { lookup, entered, fromLink } = confirmation;
+    const copy = replace(text(lookup.status === 'suggested' ? 'area_suggestion' : 'area_confirm_link'), {
+      house: lookup.name ?? entered, district: districts[lookup.district ?? '']?.[0] ?? '',
+    });
+    const question = element('p', '', copy);
+    const yes = button('area_yes', () => void acceptCode(confirmation!));
+    const no = button('area_no', () => {
+      confirmation = undefined;
+      if (fromLink) closeLink();
+      else saveArea({ ...saved, house: { code: entered } });
+      paint();
+    });
+    confirmBox.append(question, element('div', 'assessment-controls'));
+    confirmBox.lastElementChild?.append(yes, no);
+  }
+
+  function closeLink(): void {
+    if (location.hash.startsWith('#around-me?')) history.replaceState(null, '', '#around-me');
+  }
+
+  function saveArea(value: Selection): void {
+    saved = value;
+    save(AREA_STORAGE, JSON.stringify(saved));
+    setupKey = '';
+    editing = false;
+    confirmation = undefined;
+    closeLink();
+    void refresh();
+    if (visible && !demo.checked) aroundTab.focus();
+  }
+
+  async function acceptCode(choice: Confirmation): Promise<void> {
+    const version = ++codeVersion;
+    const { entered, lookup } = choice;
+    try {
+      const match = lookup.proof ? await areaRequest<CodeReply>('/longhouse-code', { code: entered, proof: lookup.proof }) : lookup;
+      if (version !== codeVersion || confirmation !== choice) return;
+      if (lookup.proof && !match.code) throw new Error('Missing confirmation');
+      saveArea({ ...saved, house: { code: match.code ?? entered, name: match.name, district: match.district } });
+    } catch {
+      if (version !== codeVersion) return;
+      setupKey = 'area_unavailable';
+      paint();
+    }
+  }
+
+  async function enterCode(raw: string, fromLink = false): Promise<void> {
+    const code = normalizeHouseCode(raw);
+    const version = ++codeVersion;
+    editing = true;
+    confirmation = undefined;
+    setupKey = code ? 'area_loading' : 'area_invalid_code';
+    paint();
+    if (!code) { if (fromLink) closeLink(); return; }
+    try {
+      await fillDistricts();
+      const match = await areaRequest<CodeReply>('/longhouse-code', { code });
+      if (version !== codeVersion || !visible || demo.checked) return;
+      if (fromLink || match.status === 'suggested') {
+        confirmation = { entered: code, lookup: match, fromLink };
+        setupKey = '';
+        paint();
+        confirmBox.querySelector('button')?.focus();
+      } else saveArea({ ...saved, house: { code, name: match.name, district: match.district } });
+    } catch {
+      if (version !== codeVersion) return;
+      setupKey = 'area_unavailable';
+      if (fromLink) codeInput.value = code;
+      paint();
+    }
+  }
+
+  async function fillDistricts(): Promise<void> {
+    availableDistricts ??= getDistricts().catch(error => { availableDistricts = undefined; throw error; });
+    districts = await availableDistricts.catch(() => ({}));
+    const previous = districtPicker.value || district() || '';
+    districtPicker.replaceChildren(new Option(text('area_choose_district'), ''));
+    for (const [id, names] of Object.entries(districts).sort((a, b) => a[1][0].localeCompare(b[1][0]))) {
+      districtPicker.add(new Option(names[0], id));
+    }
+    districtPicker.value = previous;
+  }
+
+  async function refresh(): Promise<void> {
+    const version = ++requestVersion;
+    clearTimeout(expires);
+    summary = undefined;
+    sunLow = false;
+    statusKey = '';
+    if (!visible || demo.checked || !hasArea()) { paint(); return; }
+    statusKey = 'area_loading';
+    paint();
+    const selectedDistrict = district();
+    if (selectedDistrict) void areaRequest<{past_sun?: {low_days: number}}>('/forecast', { district_id: selectedDistrict })
+      .then(reply => { if (version === requestVersion) { sunLow = (reply.past_sun?.low_days ?? 0) >= 3; paint(); } })
+      .catch(() => {});
+    try {
+      const response = await fetch(`/area?${areaQuery(allAreas())}`, { signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error('Area unavailable');
+      const data = await response.json() as Summary;
+      if (version !== requestVersion) return;
+      summary = data;
+      statusKey = '';
+      const ttl = Number(response.headers.get('Cache-Control')?.match(/s-maxage=(\d+)/)?.[1] ?? 300);
+      const age = Number(response.headers.get('Age') ?? 0);
+      expires = setTimeout(() => {
+        if (version !== requestVersion) return;
+        summary = undefined;
+        paint();
+        if (navigator.onLine && ttl > age) void refresh();
+      }, Math.max(0, Math.min(300, ttl - age)) * 1000);
+      paint();
+    } catch {
+      if (version === requestVersion) { statusKey = 'area_unavailable'; paint(); }
+    }
+  }
+
+  async function offerShare(): Promise<void> {
+    const house = saved.house;
+    if (!house) return;
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = `around-me?lh=${encodeURIComponent(house.code)}`;
+    shareUrl.value = url.href;
+    get('area-print-name').textContent = house.name ?? house.code;
+    get<HTMLAnchorElement>('area-whatsapp').href = `https://wa.me/?text=${encodeURIComponent(url.href)}`;
+    get('area-copy-status').textContent = '';
+    qr.replaceChildren();
+    print.disabled = true;
+    shareDialog.showModal();
+    try {
+      const module = './area-qr.js';
+      const { renderSVG } = await import(module) as typeof import('uqr');
+      if (!shareDialog.open || shareUrl.value !== url.href) return;
+      const svg = new DOMParser().parseFromString(renderSVG(url.href, { border: 4 }), 'image/svg+xml').documentElement;
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', text('area_print'));
+      qr.replaceChildren(document.importNode(svg, true));
+      print.disabled = false;
+    } catch { if (shareDialog.open) get('area-copy-status').textContent = text('area_unavailable'); }
+  }
+
+  function openRoute(): void {
+    const [anchor, rawQuery] = location.hash.split('?', 2);
+    visible = anchor === '#around-me';
+    reportPanel.hidden = visible;
+    areaPanel.hidden = !visible;
+    reportTab.setAttribute('aria-selected', String(!visible));
+    aroundTab.setAttribute('aria-selected', String(visible));
+    reportTab.tabIndex = visible ? -1 : 0;
+    aroundTab.tabIndex = visible ? 0 : -1;
+    const code = visible ? new URLSearchParams(rawQuery).get('lh') : null;
+    confirmation = undefined;
+    ++codeVersion;
+    if (visible) void fillDistricts().then(paint);
+    if (code !== null) void enterCode(code, true);
+    void refresh();
+  }
+
+  function goTo(nearby: boolean): void {
+    const hash = nearby ? '#around-me' : '#report';
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    openRoute();
+  }
+
+  const restoreConsent = () => { optIn.checked = read(CHOICE_STORAGE) === 'yes'; };
+  tablist.hidden = false;
+  get('area-consent').hidden = false;
+  reportPanel.setAttribute('role', 'tabpanel');
+  reportPanel.setAttribute('aria-labelledby', 'report-tab');
+  restoreConsent();
+  demo.checked = false;
+  optIn.addEventListener('change', () => save(CHOICE_STORAGE, optIn.checked ? 'yes' : 'no'));
+  reportTab.addEventListener('click', () => goTo(false));
+  aroundTab.addEventListener('click', () => goTo(true));
+  tablist.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const nearby = event.key === 'End' || (event.key !== 'Home' && !visible);
+    goTo(nearby);
+    (nearby ? aroundTab : reportTab).focus();
+  });
+  window.addEventListener('hashchange', openRoute);
+  window.addEventListener('online', () => { if (visible && !demo.checked) void refresh(); });
+  window.addEventListener('offline', () => { if (visible && !demo.checked) {
+    ++requestVersion;
+    clearTimeout(expires);
+    summary = undefined;
+    sunLow = false;
+    statusKey = 'area_unavailable';
+    paint();
+  } });
+  demo.addEventListener('change', () => { confirmation = undefined; ++codeVersion; void refresh(); });
+  get('area-period').addEventListener('change', event => {
+    period = (event.target as HTMLInputElement).value === 'last_7d' ? 'last_7d' : 'last_24h';
+    paint();
+  });
+  get('area-code-form').addEventListener('submit', event => { event.preventDefault(); void enterCode(codeInput.value); });
+  get('area-district-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (districts[districtPicker.value]) saveArea({ ...saved, district: districtPicker.value });
+  });
+  forget.addEventListener('click', () => { codeInput.value = ''; saveArea({}); gps.focus(); });
+  gps.addEventListener('click', () => {
+    if (locationPending) return;
+    const fallback = () => { locationPending = false; setupKey = 'area_gps_fallback'; paint(); codeInput.focus(); };
+    if (!navigator.geolocation) { fallback(); return; }
+    locationPending = true;
+    setupKey = 'area_gps_wait';
+    paint();
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      locationPending = false;
+      if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)) { fallback(); return; }
+      saveArea({ ...saved, cell: { value: coarseCell(coords.latitude, coords.longitude), saved_at: new Date().toISOString().slice(0, 10) } });
+    }, fallback, GPS_OPTIONS);
+  });
+  get('area-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(shareUrl.value); get('area-copy-status').textContent = text('area_copied'); }
+    catch { shareUrl.select(); get('area-copy-status').textContent = text('area_copy_manual'); }
+  });
+  print.addEventListener('click', () => window.print());
+  openRoute();
+
+  return {
+    repaint: () => { if (visible) void fillDistricts().then(paint); },
+    restoreConsent,
+    selection: () => hasArea() ? { ...allAreas(), share: optIn.checked } : undefined,
+    publish: async (grant: string, nonce: string, explain: boolean): Promise<string | undefined> => {
+      try {
+        const reply = await areaRequest<{ explanation_addendum?: string }>('/area/report', {
+          grant, device_nonce: nonce, share: optIn.checked, explain,
+        });
+        return reply.explanation_addendum;
+      } catch { return undefined; }
+    },
+  };
+}

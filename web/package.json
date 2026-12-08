@@ -9,5 +9,8 @@
   },
   "devDependencies": {
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "uqr": "0.1.3"
   }
 }

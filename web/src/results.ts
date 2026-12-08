@@ -48,6 +48,9 @@ export interface Result {
   photo_delivery?: 'weak_signal';
   weather_disagreement?: boolean;
   weather_drier_than_reported?: boolean;
+  area_pending?: string;
+  area_grant?: string;
+  area_explanation?: string;
   questions?: { id: string; text: string; quick_replies?: string[] }[];
   past_sun?: { source: string; area_label: string; normal_sun_hours: number; low_days: number;
     days: { date: string; weekday: string; sun_hours: number }[] } | null;
@@ -313,6 +316,7 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
     if (result.diagnosis.explanation && result.language === language) {
       target.append(element('h3', 'result-reason', text('likely_cause')));
       target.append(element('p', 'result-description', result.diagnosis.explanation));
+      if (result.area_explanation) target.append(element('p', 'result-description', result.area_explanation));
       if (result.diagnosis.technician_check) target.append(element('p', 'result-description', result.diagnosis.technician_check));
     }
   }

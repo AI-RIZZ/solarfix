@@ -100,13 +100,13 @@
         "iam:UpdateRole",
         "iam:UpdateRoleDescription"
       ],
-      "Resource": "arn:aws:iam::AWS_ACCOUNT_ID:role/SolarFixPreview-LambdaRole"
+      "Resource": ["arn:aws:iam::AWS_ACCOUNT_ID:role/SolarFixPreview-LambdaRole", "arn:aws:iam::AWS_ACCOUNT_ID:role/SolarFixPreview-AreaLambdaRole"]
     },
     {
       "Sid": "PassSolarFixRoleToLambda",
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::AWS_ACCOUNT_ID:role/SolarFixPreview-LambdaRole",
+      "Resource": ["arn:aws:iam::AWS_ACCOUNT_ID:role/SolarFixPreview-LambdaRole", "arn:aws:iam::AWS_ACCOUNT_ID:role/SolarFixPreview-AreaLambdaRole"],
       "Condition": {"StringEquals": {"iam:PassedToService": "lambda.amazonaws.com"}}
     },
     {
@@ -133,7 +133,7 @@
         "lambda:UpdateFunctionCode",
         "lambda:UpdateFunctionConfiguration"
       ],
-      "Resource": "arn:aws:lambda:AWS_REGION:AWS_ACCOUNT_ID:function:SolarFixPreview-api"
+      "Resource": ["arn:aws:lambda:AWS_REGION:AWS_ACCOUNT_ID:function:SolarFixPreview-api", "arn:aws:lambda:AWS_REGION:AWS_ACCOUNT_ID:function:SolarFixPreview-area"]
     },
     {
       "Sid": "ManageSolarFixHistory",
@@ -153,7 +153,7 @@
         "dynamodb:UpdateTable",
         "dynamodb:UpdateTimeToLive"
       ],
-      "Resource": "arn:aws:dynamodb:AWS_REGION:AWS_ACCOUNT_ID:table/SolarFixPreview-cases"
+      "Resource": ["arn:aws:dynamodb:AWS_REGION:AWS_ACCOUNT_ID:table/SolarFixPreview-cases", "arn:aws:dynamodb:AWS_REGION:AWS_ACCOUNT_ID:table/SolarFixPreview-area-events"]
     },
     {
       "Sid": "ManageSolarFixLogs",
@@ -172,7 +172,9 @@
       ],
       "Resource": [
         "arn:aws:logs:AWS_REGION:AWS_ACCOUNT_ID:log-group:/aws/lambda/SolarFixPreview-api",
-        "arn:aws:logs:AWS_REGION:AWS_ACCOUNT_ID:log-group:/aws/lambda/SolarFixPreview-api:*"
+        "arn:aws:logs:AWS_REGION:AWS_ACCOUNT_ID:log-group:/aws/lambda/SolarFixPreview-api:*",
+        "arn:aws:logs:AWS_REGION:AWS_ACCOUNT_ID:log-group:/aws/lambda/SolarFixPreview-area",
+        "arn:aws:logs:AWS_REGION:AWS_ACCOUNT_ID:log-group:/aws/lambda/SolarFixPreview-area:*"
       ]
     },
     {
@@ -203,7 +205,8 @@
       ],
       "Resource": [
         "arn:aws:secretsmanager:AWS_REGION:AWS_ACCOUNT_ID:secret:SolarFixPreview/counter-key-??????",
-        "arn:aws:secretsmanager:AWS_REGION:AWS_ACCOUNT_ID:secret:SolarFixPreview/api-origin-key-??????"
+        "arn:aws:secretsmanager:AWS_REGION:AWS_ACCOUNT_ID:secret:SolarFixPreview/api-origin-key-??????",
+        "arn:aws:secretsmanager:AWS_REGION:AWS_ACCOUNT_ID:secret:SolarFixPreview/area-key-??????"
       ]
     },
     {
@@ -224,12 +227,19 @@
       "Sid": "CreateCloudFrontResources",
       "Effect": "Allow",
       "Action": [
+        "cloudfront:CreateCachePolicy",
         "cloudfront:CreateDistribution",
         "cloudfront:CreateOriginAccessControl",
         "cloudfront:CreateOriginRequestPolicy",
         "cloudfront:CreateResponseHeadersPolicy"
       ],
       "Resource": "*"
+    },
+    {
+      "Sid": "ManageAreaCachePolicy",
+      "Effect": "Allow",
+      "Action": ["cloudfront:GetCachePolicy", "cloudfront:UpdateCachePolicy", "cloudfront:DeleteCachePolicy"],
+      "Resource": "arn:aws:cloudfront::AWS_ACCOUNT_ID:cache-policy/*"
     },
     {
       "Sid": "ManageDistributionsInThisAccount",

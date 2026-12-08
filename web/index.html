@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5ed">
   <meta name="solarfix-photo-analysis" content="{{photo_analysis_enabled}}">
+  <meta name="solarfix-around-me" content="{{around_me_enabled}}">
   <link rel="manifest" href="manifest.webmanifest">
   <title>{{meta_title}}</title>
   <meta name="description" content="{{meta_description}}">
@@ -54,10 +55,15 @@
   </header>
 
   <main class="page-width">
+    <nav id="app-tabs" class="app-tabs" role="tablist" aria-label="SolarFix" hidden>
+      <button type="button" id="report-tab" role="tab" aria-controls="report-panel" aria-selected="true" data-text="form_title">Report a problem</button>
+      <button type="button" id="around-tab" role="tab" aria-controls="around-panel" aria-selected="false" tabindex="-1" data-text="area_tab">Around me</button>
+    </nav>
     <div class="app-notices">
       <p class="status-message" id="offline-banner" role="status" data-text="offline" hidden>Offline</p>
       <button class="demo-button" id="app-update" type="button" data-text="app_update" hidden>Update ready, tap to reload</button>
     </div>
+    <div id="report-panel">
     <section class="hero" aria-labelledby="hero-title">
       <img src="longhouse.webp" alt="A solar-powered Sarawak longhouse beside a river" data-alt="hero_alt" width="2172" height="724" fetchpriority="high">
       <div class="hero-shade" aria-hidden="true"></div>
@@ -119,6 +125,13 @@
             <div class="file-button"><span data-text="photo_choose" aria-hidden="true">Choose photo</span><input id="photo" type="file" aria-describedby="photo-status" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"></div>
             <button class="text-button" id="remove-photo" type="button" hidden data-text="photo_remove">Remove photo</button>
           </div>
+          <div id="area-consent" class="area-consent" hidden>
+            <label class="area-checkbox"><input type="checkbox" id="area-opt-in"><span data-text="area_opt_in">{{area_opt_in}}</span></label>
+            <details>
+              <summary data-text="area_privacy_link">What is shared?</summary>
+              <p data-text="area_privacy">{{area_privacy}}</p>
+            </details>
+          </div>
           <button class="primary-button" id="submit-report" type="submit"><span id="submit-label" data-text="submit">Get assessment</span><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg></button>
         </form>
         <p class="status-message" id="queue-notice" role="status" hidden></p>
@@ -153,6 +166,42 @@
         </section>
       </div>
     </div>
+    </div>
+    <section id="around-panel" role="tabpanel" aria-labelledby="around-tab" class="around-panel" hidden>
+      <div class="area-heading">
+        <h1 data-text="area_tab">Around me</h1>
+        <label class="area-checkbox demo-switch"><input type="checkbox" id="area-demo"><span data-text="area_demo">Show demo data</span></label>
+      </div>
+      <div id="area-selected" class="area-selected" hidden></div>
+      <section id="area-setup" class="card area-setup" aria-labelledby="area-setup-title" hidden>
+        <h2 id="area-setup-title" data-text="area_choose">Set your area</h2>
+        <p data-text="area_reason">Choose an area to see anonymous reports near you.</p>
+        <button type="button" class="demo-button" id="area-gps" data-text="area_use_gps">Use my location</button>
+        <div id="area-setup-status" class="share-status" role="status"></div>
+        <div class="area-choices">
+          <form id="area-code-form">
+            <label class="field"><span data-text="area_code">Longhouse code (ask your caretaker)</span><input id="area-code" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            <button type="submit" class="demo-button" data-text="area_use_code">Use this code</button>
+          </form>
+          <form id="area-district-form">
+            <label class="field"><span data-text="area_district">District</span><select id="area-district"></select></label>
+            <button type="submit" class="demo-button" data-text="area_use_district">Use this district</button>
+          </form>
+        </div>
+        <div id="area-confirm" class="area-confirm" hidden></div>
+        <div id="area-clear-actions" class="assessment-controls" hidden></div>
+        <button type="button" class="text-button" id="area-forget" data-text="area_forget" hidden>Clear saved area</button>
+      </section>
+      <p class="share-status" id="area-status" role="status" hidden></p>
+      <fieldset id="area-period" class="area-period" hidden>
+        <legend class="sr-only" data-text="area_period">Report period</legend>
+        <label><input type="radio" name="area-window" value="last_24h" checked><span data-text="area_day">Last 24 hours</span></label>
+        <label><input type="radio" name="area-window" value="last_7d"><span data-text="area_week">Last 7 days</span></label>
+      </fieldset>
+      <div id="area-cards" class="area-cards"></div>
+      <p id="area-weather" class="area-weather" hidden></p>
+      <p class="table-caption" data-text="area_credit">{{area_credit}}</p>
+    </section>
   </main>
 
   <footer class="page-width site-footer">
@@ -177,6 +226,19 @@
         <button class="text-button" type="button" id="close-caretaker" data-text="close">Close</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="area-share-dialog" aria-labelledby="area-share-title">
+    <h2 id="area-share-title" data-text="area_share">Share longhouse link</h2>
+    <p id="area-print-name"></p>
+    <input id="area-share-url" type="url" readonly>
+    <div id="area-share-qr"></div>
+    <div class="assessment-controls area-share-actions">
+      <a class="demo-button" id="area-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <button class="demo-button" id="area-copy" type="button" data-text="area_copy">Copy link</button>
+      <button class="demo-button" id="area-print" type="button" data-text="area_print" disabled>Print QR</button>
+      <form method="dialog"><button class="text-button" data-text="close">Close</button></form>
+    </div>
+    <p id="area-copy-status" class="share-status" role="status"></p>
   </dialog>
 </body>
 </html>

@@ -3,6 +3,10 @@ Transform: AWS::Serverless-2016-10-31
 Description: SolarFix Bedrock preview
 
 Parameters:
+  AreaWebAclArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:aws:wafv2:us-east-1:[0-9]{12}:global/webacl/[A-Za-z0-9_-]+/[a-f0-9-]+$'
   PhotoAnalysis:
     Type: String
     AllowedValues: ['true', 'false']
@@ -30,7 +34,198 @@ Rules:
             - !Equals [!Ref RefusalModel, global.anthropic.claude-sonnet-5-5]
         AssertDescription: Use Haiku 4.5 with Sonnet 4.6 or Haiku 5.5 with Sonnet 5.5.
 
+Conditions:
+  AroundMeEnabled: !Not [!Equals [!Ref AreaWebAclArn, '']]
+
 Resources:
+  AroundMeEvents:
+    Type: AWS::DynamoDB::Table
+    Condition: AroundMeEnabled
+    Properties:
+      TableName: !Sub '${AWS::StackName}-area-events'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification: {AttributeName: ttl, Enabled: true}
+
+  AroundMeKey:
+    Type: AWS::SecretsManager::Secret
+    Condition: AroundMeEnabled
+    Properties:
+      Name: !Sub '${AWS::StackName}/area-key'
+      GenerateSecretString: {PasswordLength: 48, ExcludePunctuation: true}
+
+  AreaLogs:
+    Type: AWS::Logs::LogGroup
+    Condition: AroundMeEnabled
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-area'
+      RetentionInDays: 7
+
+  AreaRole:
+    Type: AWS::IAM::Role
+    Condition: AroundMeEnabled
+    Properties:
+      RoleName: !Sub '${AWS::StackName}-AreaLambdaRole'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SolarFixArea
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt AreaLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:Query, dynamodb:PutItem]
+                Resource: !GetAtt AroundMeEvents.Arn
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PrimaryModel}'
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub
+                    - 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}'
+                    - ModelId: !Select [1, !Split ['global.', !Ref PrimaryModel]]
+                  - !Sub
+                    - 'arn:${AWS::Partition}:bedrock:::foundation-model/${ModelId}'
+                    - ModelId: !Select [1, !Split ['global.', !Ref PrimaryModel]]
+                Condition:
+                  ArnEquals:
+                    'bedrock:InferenceProfileArn': !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PrimaryModel}'
+
+  AreaHandler:
+    Type: AWS::Serverless::Function
+    Condition: AroundMeEnabled
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-area'
+      CodeUri: .build/lambda/
+      Handler: solarfix.area_lambda.handler
+      Role: !GetAtt AreaRole.Arn
+      Runtime: python3.12
+      Architectures: [x86_64]
+      MemorySize: 256
+      Timeout: 15
+      LoggingConfig: {LogGroup: !Ref AreaLogs}
+      Environment:
+        Variables:
+          SOLARFIX_AREA_TABLE: !Ref AroundMeEvents
+          SOLARFIX_AREA_KEY: !Sub '{{resolve:secretsmanager:${AroundMeKey}:SecretString:::}}'
+          SOLARFIX_PRIMARY_MODEL: !Ref PrimaryModel
+
+  AreaApi:
+    Type: AWS::Serverless::Api
+    Condition: AroundMeEnabled
+    Properties:
+      StageName: area
+      EndpointConfiguration: REGIONAL
+      OpenApiVersion: '3.0.1'
+      Auth: {ApiKeyRequired: true}
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          DataTraceEnabled: false
+          LoggingLevel: 'OFF'
+          ThrottlingBurstLimit: 4
+          ThrottlingRateLimit: 4
+      DefinitionBody:
+        openapi: '3.0.1'
+        info: {title: SolarFix Around me, version: '1.0'}
+        paths:
+          /area:
+            get:
+              responses: {'200': {description: Anonymous area aggregates}}
+              x-amazon-apigateway-integration:
+                type: aws_proxy
+                httpMethod: POST
+                uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AreaHandler.Arn}/invocations'
+          /area/report:
+            post:
+              responses: {'200': {description: Area publication or context accepted}}
+              x-amazon-apigateway-integration:
+                type: aws_proxy
+                httpMethod: POST
+                uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AreaHandler.Arn}/invocations'
+          /longhouse-code:
+            post:
+              responses: {'200': {description: Single code lookup}}
+              x-amazon-apigateway-integration:
+                type: aws_proxy
+                httpMethod: POST
+                uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AreaHandler.Arn}/invocations'
+
+  AreaSummaryPermission:
+    Type: AWS::Lambda::Permission
+    Condition: AroundMeEnabled
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AreaHandler
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${AreaApi}/area/GET/area'
+
+  AreaReportPermission:
+    Type: AWS::Lambda::Permission
+    Condition: AroundMeEnabled
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AreaHandler
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${AreaApi}/area/POST/area/report'
+
+  AreaCodePermission:
+    Type: AWS::Lambda::Permission
+    Condition: AroundMeEnabled
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AreaHandler
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${AreaApi}/area/POST/longhouse-code'
+
+  AreaUsage:
+    Type: AWS::ApiGateway::UsagePlan
+    Condition: AroundMeEnabled
+    Properties:
+      ApiStages:
+        - ApiId: !Ref AreaApi
+          Stage: !Ref AreaApiareaStage
+      Throttle: {BurstLimit: 4, RateLimit: 4}
+
+  AreaUsageKey:
+    Type: AWS::ApiGateway::UsagePlanKey
+    Condition: AroundMeEnabled
+    Properties:
+      KeyId: !Ref CloudFrontApiKey
+      KeyType: API_KEY
+      UsagePlanId: !Ref AreaUsage
+
+  AreaCache:
+    Type: AWS::CloudFront::CachePolicy
+    Condition: AroundMeEnabled
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub '${AWS::StackName}-${AWS::Region}-area'
+        DefaultTTL: 0
+        MinTTL: 0
+        MaxTTL: 300
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          HeadersConfig: {HeaderBehavior: none}
+          CookiesConfig: {CookieBehavior: none}
+          QueryStringsConfig:
+            QueryStringBehavior: whitelist
+            QueryStrings: [lh, cell, district]
+
   Cases:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: RetainExceptOnCreate
@@ -163,6 +358,7 @@ Resources:
           SOLARFIX_PRIMARY_MODEL: !Ref PrimaryModel
           SOLARFIX_REFUSAL_MODEL: !Ref RefusalModel
           SOLARFIX_PHOTO_ANALYSIS: !Ref PhotoAnalysis
+          SOLARFIX_AREA_KEY: !If [AroundMeEnabled, !Sub '{{resolve:secretsmanager:${AroundMeKey}:SecretString:::}}', !Ref 'AWS::NoValue']
       Events:
         Diagnose:
           Type: Api
@@ -326,6 +522,7 @@ Resources:
     Properties:
       DistributionConfig:
         Enabled: true
+        WebACLId: !If [AroundMeEnabled, !Ref AreaWebAclArn, !Ref 'AWS::NoValue']
         IPV6Enabled: true
         DefaultRootObject: index.html
         HttpVersion: http2
@@ -353,6 +550,18 @@ Resources:
             CustomOriginConfig:
               OriginProtocolPolicy: https-only
               OriginSSLProtocols: [TLSv1.2]
+          - !If
+            - AroundMeEnabled
+            - Id: area
+              DomainName: !Sub '${AreaApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+              OriginPath: /area
+              OriginCustomHeaders:
+                - HeaderName: X-Api-Key
+                  HeaderValue: !Sub '{{resolve:secretsmanager:${ApiOriginKey}:SecretString:::}}'
+              CustomOriginConfig:
+                OriginProtocolPolicy: https-only
+                OriginSSLProtocols: [TLSv1.2]
+            - !Ref 'AWS::NoValue'
         DefaultCacheBehavior:
           TargetOriginId: site
           ViewerProtocolPolicy: https-only
@@ -360,6 +569,36 @@ Resources:
           CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
           ResponseHeadersPolicyId: !Ref SecurityHeaders
         CacheBehaviors:
+          - !If
+            - AroundMeEnabled
+            - PathPattern: /area
+              TargetOriginId: area
+              ViewerProtocolPolicy: https-only
+              AllowedMethods: [GET, HEAD]
+              Compress: true
+              CachePolicyId: !Ref AreaCache
+              ResponseHeadersPolicyId: !Ref SecurityHeaders
+            - !Ref 'AWS::NoValue'
+          - !If
+            - AroundMeEnabled
+            - PathPattern: /area/report
+              TargetOriginId: area
+              ViewerProtocolPolicy: https-only
+              AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+              CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+              OriginRequestPolicyId: !Ref ApiRequestHeaders
+              ResponseHeadersPolicyId: !Ref SecurityHeaders
+            - !Ref 'AWS::NoValue'
+          - !If
+            - AroundMeEnabled
+            - PathPattern: /longhouse-code
+              TargetOriginId: area
+              ViewerProtocolPolicy: https-only
+              AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+              CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+              OriginRequestPolicyId: !Ref ApiRequestHeaders
+              ResponseHeadersPolicyId: !Ref SecurityHeaders
+            - !Ref 'AWS::NoValue'
           - PathPattern: /sw.js
             TargetOriginId: site
             ViewerProtocolPolicy: https-only

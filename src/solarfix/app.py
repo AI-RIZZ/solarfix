@@ -72,12 +72,13 @@ def valid_photo(photo: dict) -> bool:
 
 
 class PreviewApp:
-    def __init__(self, provider=None, store=None, *, live=False, evidence_key=None, photo_analysis=False):
+    def __init__(self, provider=None, store=None, *, live=False, evidence_key=None, photo_analysis=False, area_keys=None):
         self.provider = provider if provider is not None else FixtureProvider()
         self.store = store if store is not None else CaseStore()
         self.live = live
         self.evidence_key = evidence_key or secrets.token_bytes(32)
         self.photo_analysis = photo_analysis
+        self.area_keys = area_keys
 
     def handle(self, path: str, data) -> tuple[int, dict]:
         payload = data if isinstance(data, dict) else {}
@@ -107,6 +108,17 @@ class PreviewApp:
                         result = self._danger(path, payload, resident_facts(payload), language, danger, store_case=False)
                 except Unavailable:
                     result = self._danger(path, payload, resident_facts(payload), language, danger, store_case=False)
+            elif path == '/chat' and self.area_keys and payload.get('area_pending'):
+                from solarfix.assessment import AssessmentPipeline
+
+                pipeline = AssessmentPipeline(self)
+                try:
+                    result = pipeline.tracked(path, payload, language, lambda _token: self._danger(
+                        path, payload, masked, language, danger))
+                    if result['status'] != 'safety':
+                        result = self._danger(path, payload, masked, language, danger, store_case=False)
+                except Unavailable:
+                    result = self._danger(path, payload, masked, language, danger, store_case=False)
             else:
                 result = self._danger(path, payload, masked, language, danger)
         else:
@@ -194,7 +206,7 @@ class PreviewApp:
         return validate(schema, scrub_output(validate(schema, response.content)))
 
     def _diagnose(self, payload: dict, masked: dict, language: str) -> dict:
-        required = ["location", "scope", "symptoms", "weather_usage"]
+        required = ["scope", "symptoms", "weather_usage"]
         if payload.get("scope") == "other":
             required.append("scope_detail")
         missing = [key for key in required if not masked.get(key, payload.get(key))]

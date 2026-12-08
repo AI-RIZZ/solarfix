@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+import logging
 import re
 from io import BytesIO
 
@@ -73,6 +74,8 @@ class AssessmentPipeline:
     def __init__(self, app):
         self.app = app
         self.store = app.store
+        self.power_pattern = None
+        self.scope = None
 
     def tracked(self, path, payload, language, action):
         identity = payload.get('device_nonce') if path == '/diagnose' else payload.get('case_token')
@@ -95,6 +98,12 @@ class AssessmentPipeline:
             result = action(token)
             if 'status' in result:
                 result = self.app._finalize(result, preserve_report=True)
+                if self.app.area_keys:
+                    try:
+                        return self.app.area_keys.attach(path, payload, result, self.store.now(), self.power_pattern,
+                                                         self.scope or payload.get('scope'))
+                    except Exception:
+                        logging.getLogger(__name__).warning('event=area_grant_unavailable')
             return result
         finally:
             self.store.finish(key, result if result and result.get('status') != 'unavailable' else None)
@@ -102,8 +111,6 @@ class AssessmentPipeline:
     def diagnose(self, payload, language, token):
         facts = resident_facts(payload)
         required = ['scope', 'symptoms', 'weather_usage']
-        if not payload.get('offline_replay'):
-            required.insert(0, 'location')
         if facts['scope'] == 'other':
             required.append('scope_detail')
         missing = [key for key in required if not facts.get(key)]
@@ -183,6 +190,8 @@ class AssessmentPipeline:
         if case.concerns or photo_damage or likely_fault or case.outcome == 'C':
             outcome, reason = 'C', 'fault_evidence' if case.reason != 'danger_match' else 'danger_match'
         questions = [key for key in assessment['questions'] if key in allowed]
+        self.power_pattern = assessment.get('power_pattern')
+        self.scope = case.facts.get('scope')
         if questions and not case.concerns and not photo_damage and (outcome != 'C' or reason == 'uncertain'):
             case.rounds += 1
             case.questions = questions
