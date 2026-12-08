@@ -34,6 +34,7 @@ class Case:
     priority: str = 'normal'
     demo_id: str | None = None
     report_district: str | None = None
+    photo_notice: str | None = None
 
 
 class CaseStore:

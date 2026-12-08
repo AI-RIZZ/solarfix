@@ -14,6 +14,7 @@ from solarfix.safety import contains_handling_advice, dynamic_strings
 
 class RecordedProvider(FixtureProvider):
     def __init__(self, replies=()):
+        super().__init__()
         self.recordings = defaultdict(deque)
         for reply in replies:
             self.recordings[reply["step"]].append(Reply(reply["stop_reason"], reply.get("content")))

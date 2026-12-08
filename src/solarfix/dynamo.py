@@ -110,6 +110,7 @@ class DynamoCaseStore:
             answers=item.get('answers', {}), weather=item.get('weather'), observations=item.get('observations', []),
             components=item.get('components', []), priority=item.get('priority', 'normal'),
             demo_id=item.get('demo_id'), report_district=item.get('report_district'),
+            photo_notice=item.get('photo_notice'),
         )
         yield case
         version = item["version"]
@@ -148,4 +149,5 @@ def _item(key, case, version):
         'weather': case.weather, 'observations': case.observations, 'components': case.components, 'priority': case.priority,
         **({'demo_id': case.demo_id} if case.demo_id else {}),
         **({'report_district': case.report_district} if case.report_district else {}),
+        **({'photo_notice': case.photo_notice} if case.photo_notice else {}),
     }

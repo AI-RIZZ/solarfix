@@ -179,6 +179,17 @@ export function photoObservations(result: Result): string[] {
   return Array.isArray(value) ? value : value ? [value] : [];
 }
 
+export type PhotoFindings = { observations: string[]; components: string[] };
+
+export function applyPhotoCheck(report: Report, findings: PhotoFindings | null, text: Text): Report {
+  if (!findings || findings.observations.includes('unrelated_photo')) {
+    const key = findings ? 'photo_unrelated' : 'photo_not_used';
+    return { ...report, photo: { status: 'omitted', observations: text(key) } };
+  }
+  return { ...report, components: findings.components.length ? findings.components : report.components,
+    photo: { status: 'provided', observations: findings.observations } };
+}
+
 export function formatCaretakerReport(result: Result, facts: ReportFacts, timestamp: string, text: Text): string {
   const report = result.technician_report;
   const values: Record<string, string | null | undefined> = {
@@ -308,9 +319,8 @@ function reportSection(report: Report, text: Text, weather?: string): HTMLElemen
   const section = element('section', 'result-section');
   section.append(element('h3', '', text('report')));
   const description = element('dl', 'report-list');
-  const photoText = report.photo.status === 'omitted'
-    ? text('photo_review')
-    : text({ provided: 'photo_present', none: 'photo_none', checking: 'photo_checking', review: 'photo_review', weak_signal: 'photo_weak_signal' }[report.photo.status]);
+  const photoText = text({ provided: 'photo_present', omitted: 'photo_omitted', none: 'photo_none',
+    checking: 'photo_checking', review: 'photo_review', weak_signal: 'photo_weak_signal' }[report.photo.status]);
   const fields = {
     report_location: report.location,
     report_symptoms: report.symptoms,

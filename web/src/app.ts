@@ -2,7 +2,7 @@ import { detectDanger, detectReportDanger, redactDisplay, type DangerCatalog } f
 import type { PreviewPhoto } from './photo.js';
 import { mountForecast } from './forecast.js';
 import type { DistrictNames } from './forecast-location.js';
-import { assessmentDetails, assessmentIcon, dangerResult, diagnosisLabel, element, emptyResult, formatCaretakerReport, messageCopy, renderPending, renderResult, retainReportContext, type AreaSignal, type ForecastAdvice, type Language, type ReportFacts, type Result } from './results.js';
+import { applyPhotoCheck, assessmentDetails, assessmentIcon, dangerResult, diagnosisLabel, element, emptyResult, formatCaretakerReport, messageCopy, renderPending, renderResult, retainReportContext, type AreaSignal, type ForecastAdvice, type Language, type PhotoFindings, type ReportFacts, type Result } from './results.js';
 import { mountCaretaker } from './caretaker.js';
 import { queueReport, queuedReports, registerOffline, removeQueuedReport } from './offline.js';
 import { mountOfflineEstimate } from './energy-offline.js';
@@ -593,7 +593,7 @@ async function start(): Promise<void> {
   }
 
   async function enrichPhoto(payload: DiagnosisRequest, token: string, attachment: PreviewPhoto, ticket: number): Promise<void> {
-    let findings: { observations: string[]; components: string[] } | null = null;
+    let findings: PhotoFindings | null = null;
     try {
       const response = await fetch('/photo-check', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
@@ -606,9 +606,7 @@ async function start(): Promise<void> {
       }
     } catch { /* The safety result remains visible even when the upload fails. */ }
     if (ticket !== generation || !result?.technician_report || result.diagnosis?.outcome !== 'C') return;
-    const report = result.technician_report;
-    show({ ...result, technician_report: { ...report, components: findings?.components.length ? findings.components : report.components,
-      photo: { status: findings ? 'provided' : 'review', observations: findings?.observations ?? null } } });
+    show({ ...result, technician_report: applyPhotoCheck(result.technician_report, findings, text) });
     if (photo === attachment) clearPhoto();
   }
 

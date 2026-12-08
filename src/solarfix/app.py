@@ -32,6 +32,10 @@ class Unavailable(Exception):
     pass
 
 
+class InvalidModelReply(Unavailable):
+    pass
+
+
 def envelope(language: str, status: str = "complete", *messages: str) -> dict:
     return {
         "status": status, "language": language, "case_token": None, "expires_at": None,
@@ -344,7 +348,7 @@ class PreviewApp:
                 if case.facts:
                     from solarfix.assessment import AssessmentPipeline
 
-                    result['technician_report'] = AssessmentPipeline.report(case)
+                    result['technician_report'] = AssessmentPipeline.report(case, language=language)
                 else:
                     result["technician_report"] = report_fields({}, case.concerns, priority="high" if case.concerns else "normal")
             if case.facts:
@@ -447,7 +451,8 @@ class PreviewApp:
                 'explanation': (diagnosis.get('explanation') or '').replace('Open-Meteo', 'weather provider')}
         if any(unsafe_output_text(text) for key in fields for text in dynamic_strings(screened_fields[key])):
             result["status"] = "safety"
-            result['message_keys'] = safety_messages((result.get('technician_report') or {}).get('safety_concerns', []))
+            photo_notices = [key for key in result['message_keys'] if key in ('photo_unrelated_notice', 'photo_not_used')]
+            result['message_keys'] = safety_messages((result.get('technician_report') or {}).get('safety_concerns', [])) + photo_notices
             result["chat_reply"], result["energy_check"], result["no_visit"] = None, None, False
             if result["diagnosis"]:
                 result["diagnosis"]["explanation"] = None
@@ -464,6 +469,9 @@ class PreviewApp:
                 result["technician_report"] = report_fields(
                     facts, concerns, priority=old_report["priority"], photo=old_report["photo"]["status"],
                 )
+                if photo_notices and old_report['photo']['status'] == 'omitted':
+                    key = 'photo_unrelated' if 'photo_unrelated_notice' in photo_notices else 'photo_not_used'
+                    result['technician_report']['photo']['observations'] = CATALOGS[result['language']][key]
         if result['status'] == 'safety':
             result.pop('past_sun', None)
         result["message_keys"] = list(dict.fromkeys(result["message_keys"]))

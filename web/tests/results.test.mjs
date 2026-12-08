@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { matchForecastDistrict } from '../src/forecast-location.ts';
-import { actionKeys, dangerResult, emptyResult, formatCaretakerReport, renderResult, reportSuggestions } from '../src/results.ts';
+import { actionKeys, applyPhotoCheck, dangerResult, emptyResult, formatCaretakerReport, renderResult, reportSuggestions } from '../src/results.ts';
 
 class Element {
   children = [];
@@ -104,6 +104,37 @@ test('blank or unavailable component and tool suggestions are assessed on site',
   assert.equal(reportSuggestions([], text), 'Technician to assess on site');
   assert.equal(reportSuggestions(['  ', ' UNAVAILABLE '], text), 'Technician to assess on site');
   assert.equal(reportSuggestions(['Unavailable', ' Inverter '], text), 'Inverter');
+});
+
+test('omitted photos show localized status notices and preserve urgent reports', () => {
+  globalThis.document = fakeDocument;
+  const catalogs = Object.fromEntries(['en', 'ms', 'iba'].map(locale => [locale,
+    JSON.parse(readFileSync(new URL(`../content/i18n/${locale}.json`, import.meta.url), 'utf8'))]));
+  for (const locale of ['en', 'ms', 'iba']) {
+    const strings = catalogs[locale === 'iba' ? 'ms' : locale];
+    const text = key => catalogs[locale][key] ?? (locale === 'iba' ? catalogs.ms[key] : undefined) ?? catalogs.en[key] ?? key;
+    for (const notice of ['photo_unrelated_notice', 'photo_not_used']) {
+      const section = new Element();
+      const result = { ...emptyResult(locale, 'complete', [notice]),
+        diagnosis: { outcome: 'B', reason: 'low_sun', explanation: null } };
+      renderResult(section, result, locale, text);
+      assert.deepEqual(section.children.filter(child => child.textContent === strings[notice])
+        .map(child => child.className), ['status-message']);
+      assert.doesNotMatch(contents(section), new RegExp(text('technician_view')));
+    }
+    for (const [findings, key] of [[{ observations: ['unrelated_photo'], components: ['Discard'] }, 'photo_unrelated'],
+      [null, 'photo_not_used']]) {
+      const section = new Element();
+      const urgent = dangerResult(locale, ['sparks'], 'single_house');
+      const technician = applyPhotoCheck(urgent.technician_report, findings, text);
+      assert.deepEqual(technician, { ...urgent.technician_report,
+        photo: { status: 'omitted', observations: strings[key] } });
+      renderResult(section, { ...urgent, technician_report: technician }, locale, text);
+      assert.equal(section.children[0].className, 'next-action urgent-action');
+      assert.ok(contents(section).includes(strings[key]));
+      assert.ok(!contents(section).includes(text('photo_review')));
+    }
+  }
 });
 
 test('caretaker share text uses localized facts and excludes case tokens and photos', () => {

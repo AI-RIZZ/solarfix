@@ -71,9 +71,15 @@ def chat_topic(question: str) -> str:
 
 
 class FixtureProvider:
+    def __init__(self, *, photo_findings=None):
+        self.photo_findings = photo_findings
+
     def reply(self, step: str, *, scenario: str, language: str, attempt: int,
               topic: str = "other", history=(), tool_results=(), appliances=(), **context) -> Reply:
+        photo = self.photo_findings if context.get('image') else None
         if step == 'photo_check':
+            if photo:
+                return Reply('end_turn', {key: photo[key] for key in ('observations', 'components')})
             return Reply('end_turn', {'observations': ['unrelated_photo'], 'components': []})
         if step == 'assessment':
             fixture = deepcopy(_fixture_replies()[scenario])
@@ -89,6 +95,7 @@ class FixtureProvider:
                 'observations': [], 'components': [], 'parts_or_tools': [],
                 'appliances': fixture.get('energy', {}).get('appliances', []),
                 'unrelated_photo': bool(context.get('image')), 'visible_damage': False,
+                **({**photo, 'unrelated_photo': False} if photo else {}),
             })
         if step != "chat":
             content = deepcopy(_fixture_replies()[scenario][step])
