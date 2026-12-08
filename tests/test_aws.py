@@ -114,9 +114,11 @@ def event(route, body, *, encode=False):
     }
 
 
-def stub_application(monkeypatch, client):
-    store = CaseStore()
+def stub_application(monkeypatch, client, store=None):
+    if store is None:
+        store = CaseStore()
     monkeypatch.setattr(lambda_handler, "_aws_resources", lambda: (client, store))
+    monkeypatch.setattr(lambda_handler, "_bedrock_client", lambda *, image=False: client)
     monkeypatch.setenv("SOLARFIX_PRIMARY_MODEL", PRIMARY)
     monkeypatch.setenv("SOLARFIX_REFUSAL_MODEL", REFUSAL)
 
@@ -216,9 +218,7 @@ def test_rainy_report_and_chat_merge_use_computed_totals(monkeypatch):
         completed(reply="The saved estimate is 3,440 Wh.", escalate_to_c=False, topic="energy", concerns=[]),
     )
     store = DynamoCaseStore(VersionedTable(), b"test-key", clock=lambda: 100)
-    monkeypatch.setattr(lambda_handler, "_aws_resources", lambda: (client, store))
-    monkeypatch.setenv("SOLARFIX_PRIMARY_MODEL", PRIMARY)
-    monkeypatch.setenv("SOLARFIX_REFUSAL_MODEL", REFUSAL)
+    stub_application(monkeypatch, client, store)
 
     initial = lambda_handler.handler(event("/diagnose", report(
         scope="single_house", scope_detail="", symptoms="Lights go off at 9 pm and return in the morning.",
