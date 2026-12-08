@@ -1,5 +1,9 @@
 const MAX_INPUT_BYTES = 16 * 1024 * 1024;
 const MAX_PHOTO_BYTES = 200_000;
+const PHOTO_TYPES: Record<string, string> = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+  heic: 'image/heic', heif: 'image/heif',
+};
 
 export interface PreviewPhoto {
   mime_type: 'image/jpeg';
@@ -11,20 +15,25 @@ function jpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> 
 }
 
 export async function resizePhoto(file: File): Promise<PreviewPhoto> {
-  const heic = ['image/heic', 'image/heif'].includes(file.type) || /\.hei[cf]$/i.test(file.name);
-  if ((!heic && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) || file.size > MAX_INPUT_BYTES) {
-    throw new Error('Unsupported photo');
-  }
+  if (!file.size || file.size > MAX_INPUT_BYTES) throw new Error('Unsupported photo size');
+  const extension = file.name.match(/\.([a-z]+)$/i)?.[1].toLowerCase() ?? '';
+  const type = Object.values(PHOTO_TYPES).includes(file.type) ? file.type :
+    Object.hasOwn(PHOTO_TYPES, extension) ? PHOTO_TYPES[extension] : undefined;
+  if (!type) throw new Error('Unsupported photo');
+  const heic = type === 'image/heic' || type === 'image/heif';
+  const source = file.type === type ? file : file.slice(0, file.size, type);
   let image: ImageBitmap | HTMLImageElement;
   let url: string | undefined;
-  try { image = await createImageBitmap(file); }
-  catch (error) {
-    if (!heic) throw error;
+  try { image = await createImageBitmap(source); }
+  catch {
     const fallback = new Image();
-    url = URL.createObjectURL(file);
+    url = URL.createObjectURL(source);
     fallback.src = url;
     try { await fallback.decode(); }
-    catch { URL.revokeObjectURL(url); throw new Error('HEIC decode unavailable'); }
+    catch {
+      URL.revokeObjectURL(url);
+      throw new Error(heic ? 'HEIC decode unavailable' : 'Photo decode unavailable');
+    }
     image = fallback;
   }
   try {

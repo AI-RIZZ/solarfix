@@ -162,6 +162,7 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `photo_checking` | Photo attached · checking… | Foto dilampirkan · sedang disemak… |
 | `photo_heic_error` | This phone couldn't open the HEIC photo. Please choose a JPEG instead. | Telefon ini tidak dapat membuka foto HEIC. Sila pilih JPEG. |
 | `photo_omitted` | Photo was not analysed. | Foto tidak dianalisis. |
+| `photo_preparing` | Preparing photo… | Sedang menyediakan foto… |
 | `photo_ready` | Photo ready to attach | Foto sedia untuk dilampirkan |
 | `photo_review` | Photo attached · technician will review | Foto dilampirkan · juruteknik akan menyemaknya |
 | `photo_unrelated` | Photo does not show the solar equipment | Foto ini tidak menunjukkan peralatan solar |

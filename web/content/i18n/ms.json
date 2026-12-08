@@ -237,6 +237,7 @@
   "photo_optional": "Pilihan",
   "photo_choose": "Pilih foto",
   "photo_ready": "Foto sedia untuk dilampirkan",
+  "photo_preparing": "Sedang menyediakan foto…",
   "photo_error": "Pilih imej JPEG, PNG atau WebP yang boleh diubah saiz.",
   "photo_remove": "Buang foto",
   "submit": "Dapatkan penilaian",

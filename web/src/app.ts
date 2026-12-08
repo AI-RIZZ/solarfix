@@ -186,7 +186,12 @@ async function start(): Promise<void> {
   }
 
   function updateControls(): void {
-    submitReport.disabled = reportPending;
+    const preparing = photoState === 'photo_preparing';
+    const urgentWhilePreparing = preparing && detectReportDanger(safety.danger, {
+      location: fields.location.value, symptoms: fields.symptoms.value,
+      weather_usage: fields.weather_usage.value, scope_detail: fields.scope_detail.value,
+    }, placeNames).length > 0;
+    submitReport.disabled = reportPending || (preparing && !urgentWhilePreparing);
     submitLabel.textContent = text(reportPending ? 'working' : 'submit');
     message.disabled = !session || chatPending || offline() || result?.status === 'needs_info';
     offlineBanner.hidden = !offline();
@@ -195,7 +200,7 @@ async function start(): Promise<void> {
     sendChat.textContent = text(offline() ? 'needs_signal' : chatPending ? 'chat_pending' : 'chat_send');
     chatHint.textContent = text(session ? 'chat_intro' : 'chat_wait');
     photoStatus.textContent = text(photoState);
-    removePhoto.hidden = !photo;
+    removePhoto.hidden = !photo && photoState !== 'photo_preparing';
     retryReport.hidden = !retryPayload || reportPending;
     retryTextOnly.hidden = !retryPayload?.photo || !retryWithoutPhoto || reportPending;
     shareReport.hidden = !result?.technician_report && !result?.diagnosis;
@@ -501,8 +506,9 @@ async function start(): Promise<void> {
       forecast.setSuppressed(false);
     }
     photo = null;
-    photoState = 'photo_optional';
-    if (!file) { updateControls(); return; }
+    photoState = file ? 'photo_preparing' : 'photo_optional';
+    updateControls();
+    if (!file) return;
     try {
       const { resizePhoto } = await import('./photo.js');
       const resized = await resizePhoto(file);
@@ -608,6 +614,8 @@ async function start(): Promise<void> {
 
   async function assess(payload: DiagnosisRequest, omittedPhoto = false): Promise<Result | undefined> {
     if (reportPending) return;
+    const hazards = detectReportDanger(safety.danger, payload, placeNames);
+    if (photoState === 'photo_preparing' && !hazards.length) return;
     resetCase();
     if (payload.demo_id) forecast.setSuppressed(true);
     const ticket = generation;
@@ -617,7 +625,6 @@ async function start(): Promise<void> {
       location: redactDisplay(payload.location ?? ''), symptoms: redactDisplay(payload.symptoms ?? ''),
       scope: payload.scope, scope_detail: redactDisplay(payload.scope_detail ?? ''),
     };
-    const hazards = detectReportDanger(safety.danger, payload, placeNames);
     const urgent = hazards.length ? dangerResult(language, hazards, payload.scope ?? '') : null;
     if (urgent && payload.demo_id) urgent.demo_id = payload.demo_id;
     if (urgent?.technician_report && payload.photo) urgent.technician_report.photo.status = 'checking';
@@ -662,7 +669,7 @@ async function start(): Promise<void> {
       const failure = response.message_keys.find(key => key === 'connection_error' || key === 'server_error');
       if (failure || response.status === 'conflict') {
         retryPayload = payload;
-        retryWithoutPhoto = networkFailed;
+        retryWithoutPhoto = Boolean(payload.photo && failure);
         slowNetwork = true;
       }
       if (networkFailed && !payload.demo_id) await saveOffline(payload);
