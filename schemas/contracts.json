@@ -45,7 +45,7 @@
       "additionalProperties": false,
       "required": ["components", "parts_or_tools", "concerns"],
       "properties": {
-        "components": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 120 } },
+        "components": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 200 } },
         "parts_or_tools": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 80 } },
         "concerns": { "type": "array", "maxItems": 7, "items": { "$ref": "#/$defs/Concern" } }
       }
@@ -146,8 +146,8 @@
       "type": "object", "additionalProperties": false,
       "required": ["observations", "components"],
       "properties": {
-        "observations": { "type": "array", "maxItems": 5, "items": { "type": "string", "maxLength": 120 } },
-        "components": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 120 } }
+        "observations": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 200 } },
+        "components": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 200 } }
       }
     },
     "AssessmentModel": {
@@ -160,8 +160,8 @@
         "technician_check": { "type": ["string", "null"], "maxLength": 180 },
         "concerns": { "type": "array", "maxItems": 7, "items": { "$ref": "#/$defs/Concern" } },
         "questions": { "type": "array", "maxItems": 2, "uniqueItems": true, "items": { "enum": ["scope", "timing", "weather", "appliances"] } },
-        "observations": { "type": "array", "maxItems": 5, "items": { "type": "string", "maxLength": 120 } },
-        "components": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 120 } },
+        "observations": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 200 } },
+        "components": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 200 } },
         "parts_or_tools": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 80 } },
         "appliances": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/Appliance" } },
         "unrelated_photo": { "type": "boolean" },
@@ -242,10 +242,10 @@
           "required": ["status", "observations"],
           "properties": {
             "status": { "enum": ["provided", "omitted", "none"] },
-            "observations": { "anyOf": [{ "type": ["string", "null"], "maxLength": 300 }, { "type": "array", "maxItems": 5, "items": { "type": "string", "maxLength": 120 } }] }
+            "observations": { "anyOf": [{ "type": ["string", "null"], "maxLength": 300 }, { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 200 } }] }
           }
         },
-        "components": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 120 } },
+        "components": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 200 } },
         "safety_concerns": { "type": "array", "maxItems": 7, "items": { "$ref": "#/$defs/Concern" } },
         "parts_or_tools": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 80 } },
         "priority": { "enum": ["high", "normal"] }

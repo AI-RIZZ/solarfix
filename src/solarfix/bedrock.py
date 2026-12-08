@@ -2,7 +2,7 @@ import logging
 import re
 from functools import cache
 
-from solarfix.app import InvalidModelReply, TOOL_SCHEMAS, Unavailable
+from solarfix.app import InvalidModelReply, TOOL_SCHEMAS, Unavailable, UnparseableModelReply
 from solarfix.contracts import SCHEMA, decode_json, encode_json
 from solarfix.fixtures import Reply
 
@@ -56,9 +56,14 @@ AREA_CONTEXT_INSTRUCTIONS = """You receive one anonymized sentence counting repo
 Several similar reports may suggest a shared cause, such as the weather or shared solar equipment. Say that this is possible and unconfirmed. If the resident independently says only their own home is affected, a local cause is also possible. Never infer isolation from the counts.
 Never change the diagnosis, downplay danger, identify a person or area, or give any instructions for handling solar equipment. Output only the extra explanation sentence under explanation_addendum."""
 
+PHOTO_LIMITS = ('Give at most 8 observations and 8 components, each under 180 characters. '
+                'Use only the listed concern values; use other_risk for corrosion, leaks or other visible damage not listed.')
+ASSESSMENT_INSTRUCTIONS += '\n' + PHOTO_LIMITS
+PHOTO_CHECK_INSTRUCTIONS += '\n' + PHOTO_LIMITS
+
 CONVERSE_STEPS = {
-    'assessment': ('AssessmentFacts', ASSESSMENT_INSTRUCTIONS, 1024),
-    'photo_check': ('PhotoFinding', PHOTO_CHECK_INSTRUCTIONS, 1024),
+    'assessment': ('AssessmentFacts', ASSESSMENT_INSTRUCTIONS, 1536),
+    'photo_check': ('PhotoFinding', PHOTO_CHECK_INSTRUCTIONS, 1536),
     'area_context': ('AreaExplanation', AREA_CONTEXT_INSTRUCTIONS, 128),
 }
 
@@ -203,6 +208,9 @@ class BedrockProvider:
             if fenced:
                 text = fenced[1]
             return Reply('end_turn', decode_json(text))
+        except InvalidModelReply:
+            log.warning('event=bedrock_assessment_failed step=%s error=InvalidModelReply', step)
+            raise
         except Exception as exc:
             log.warning('event=bedrock_assessment_failed step=%s error=%s', step, type(exc).__name__)
-            raise InvalidModelReply from None
+            raise UnparseableModelReply from None

@@ -43,7 +43,7 @@ class PhotoLog(logging.Handler):
 
     def emit(self, record):
         if record.msg.startswith('event=photo_handling '):
-            _, _, self.outcome, self.observations, _ = record.args
+            _, _, self.outcome, self.observations, _, _ = record.args
 
 
 def attachment(path):

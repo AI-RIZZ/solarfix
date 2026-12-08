@@ -8,8 +8,8 @@ from io import BytesIO
 from jsonschema.exceptions import ValidationError
 from PIL import Image, ImageOps
 
-from solarfix.app import REPORT_TEXT, InvalidModelReply, Refused, Unavailable, envelope, report_fields
-from solarfix.contracts import MAX_PHOTO_BYTES, read_json, validate
+from solarfix.app import REPORT_TEXT, InvalidModelReply, Refused, Unavailable, UnparseableModelReply, envelope, report_fields
+from solarfix.contracts import MAX_PHOTO_BYTES, SCHEMA, read_json, validate
 from solarfix.energy import appliance_name, calculate_energy, DEFAULTS, explicit_appliances, reported_appliances
 from solarfix.fixtures import CATALOGS, Reply, demo_report_id, match_demo
 from solarfix.safety import concerns_in, contains_personal_marker, phrase_text, redact, redact_verbatim, safe_report_text, safety_messages, scrub_output, unsafe_output_text
@@ -34,6 +34,7 @@ DEMO_WEATHER = read_json('config/demo_weather.json')
 REQUEST_ID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.I | re.ASCII)
 log = logging.getLogger(__name__)
 log.setLevel(logging.INFO)
+CONCERN_VALUES = SCHEMA['$defs']['Concern']['enum']
 
 
 def priority_for(facts, concerns):
@@ -74,6 +75,45 @@ def friendly_copy(text, alternative, word_limit=59):
     return text
 
 
+def photo_copy(text):
+    return bool(text and not BANNED.search(text) and not unsafe_output_text(text))
+
+
+def trim_photo_item(value):
+    if not isinstance(value, str) or len(value) <= 200:
+        return value
+    prefix = value[:197].rstrip()
+    if len(prefix) == 197 and not value[197].isspace():
+        words = prefix.rsplit(maxsplit=1)
+        prefix = words[0] if len(words) == 2 else ''
+    return prefix + '...'
+
+
+def repair_photo_reply(content):
+    if not isinstance(content, dict):
+        return content
+    repaired = content.copy()
+    for field in ('observations', 'components'):
+        if isinstance(repaired.get(field), list):
+            repaired[field] = [trim_photo_item(item) for item in repaired[field][:8]]
+    if isinstance(repaired.get('concerns'), list):
+        repaired['concerns'] = [value if value in CONCERN_VALUES else 'other_risk' for value in repaired['concerns']]
+    return repaired
+
+
+def photo_failure_reason(error):
+    if isinstance(error, Refused):
+        return 'refusal'
+    if isinstance(error, ValidationError):
+        field = next(iter(error.path), 'reply')
+        if not error.path and error.validator == 'required' and isinstance(error.instance, dict):
+            field = next((key for key in error.validator_value if key not in error.instance), field)
+        return f'schema:{field}'
+    if isinstance(error, UnparseableModelReply):
+        return 'parse'
+    return 'other'
+
+
 def report_evidence(raw, case):
     if not isinstance(raw, list):
         return []
@@ -105,6 +145,7 @@ class AssessmentPipeline:
         self.power_pattern = None
         self.scope = None
         self.photo_handling = ('failed', 0, 0)
+        self.photo_reason = 'other'
 
     def tracked(self, path, payload, language, action):
         identity = payload.get('device_nonce') if path == '/diagnose' else payload.get('case_token')
@@ -136,8 +177,10 @@ class AssessmentPipeline:
             return result
         finally:
             if path in ('/diagnose', '/photo-check') and payload.get('photo') and REQUEST_ID.fullmatch(request_id):
-                log.info('event=photo_handling route=%s request_id=%s outcome=%s observations=%d components=%d',
-                         path.strip('/').replace('-', '_'), request_id, *self.photo_handling)
+                outcome = self.photo_handling[0]
+                reason = 'none' if outcome in ('used', 'unrelated') else self.photo_reason
+                log.info('event=photo_handling route=%s request_id=%s outcome=%s observations=%d components=%d reason=%s',
+                         path.strip('/').replace('-', '_'), request_id, *self.photo_handling, reason)
             self.store.finish(key, result if result and result.get('status') != 'unavailable' else None)
 
     def diagnose(self, payload, language, token):
@@ -215,9 +258,10 @@ class AssessmentPipeline:
         try:
             try:
                 assessment, extracted, evidence = self.assessment_reply(case, language, context, image)
-            except (Refused, InvalidModelReply, ValidationError, ValueError, KeyError, TypeError):
+            except (Refused, InvalidModelReply, ValidationError, ValueError, KeyError, TypeError) as error:
                 if image is None:
                     raise
+                self.photo_reason = photo_failure_reason(error)
                 assessment, extracted, evidence = self.assessment_reply(case, language, context, None)
                 image = None
                 case.photo_notice = 'photo_not_used'
@@ -228,12 +272,14 @@ class AssessmentPipeline:
             return envelope(language, 'unavailable', 'temporarily_unavailable')
 
         unrelated = image is not None and assessment['unrelated_photo']
-        components = [] if unrelated else [value for value in assessment['components'] if friendly_copy(value, '')]
+        components = [] if unrelated else [
+            value for value in assessment['components'] if (photo_copy(value) if image is not None else friendly_copy(value, ''))
+        ]
         if unrelated:
             case.photo_notice = 'photo_unrelated_notice'
             self.photo_handling = ('unrelated', 0, 0)
         elif image is not None:
-            case.observations = [value for value in assessment['observations'] if friendly_copy(value, '')]
+            case.observations = [value for value in assessment['observations'] if photo_copy(value)]
             self.photo_handling = ('used', len(case.observations), len(components))
         if (not extracted or image is not None) and not assessment['unrelated_photo']:
             case.concerns = list(dict.fromkeys(case.concerns + assessment['concerns']))
@@ -388,6 +434,8 @@ class AssessmentPipeline:
         if reply.stop_reason != 'end_turn':
             raise InvalidModelReply
         content = reply.content
+        if image is not None:
+            content = repair_photo_reply(content)
         extracted = isinstance(content, dict) and 'outcome' not in content
         schema = 'AssessmentFacts' if extracted else 'AssessmentModel'
         evidence = report_evidence(content.get('evidence'), case) if extracted else []
@@ -448,16 +496,19 @@ class AssessmentPipeline:
                     self.photo_handling = ('used', len(case.observations), len(case.components))
                     return {'observations': case.observations, 'components': case.components}
                 reply = self.app.provider.reply('photo_check', scenario=case.scenario, language=language, attempt=0, image=image)
+                if reply.stop_reason == 'refusal':
+                    raise Refused
                 if reply.stop_reason != 'end_turn':
                     raise Unavailable
-                fields = validate('PhotoFinding', scrub_output(validate('PhotoFinding', reply.content)))
+                fields = validate('PhotoFinding', scrub_output(validate('PhotoFinding', repair_photo_reply(reply.content))))
                 if 'unrelated_photo' in fields['observations']:
                     self.photo_handling = ('unrelated', 0, 0)
                     return {'observations': ['unrelated_photo'], 'components': []}
-                case.observations = [item for item in fields['observations'] if friendly_copy(item, '')]
-                case.components = [item for item in fields['components'] if friendly_copy(item, '')]
+                case.observations = [item for item in fields['observations'] if photo_copy(item)]
+                case.components = [item for item in fields['components'] if photo_copy(item)]
                 self.photo_handling = ('used', len(case.observations), len(case.components))
                 return {'observations': case.observations, 'components': case.components}
-        except (Refused, ValidationError, Unavailable, CaseConflict, ValueError, KeyError, TypeError):
+        except (Refused, ValidationError, Unavailable, CaseConflict, ValueError, KeyError, TypeError) as error:
+            self.photo_reason = photo_failure_reason(error)
             self.photo_handling = ('failed', 0, 0)
             return envelope(language, 'unavailable', 'photo_not_used')

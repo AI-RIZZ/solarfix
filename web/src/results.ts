@@ -334,6 +334,15 @@ function reportSection(report: Report, text: Text, weather?: string): HTMLElemen
     report_priority: text(report.priority),
   };
   for (const [label, value] of Object.entries(fields)) {
+    const observations = report.photo.observations;
+    if (label === 'report_photo' && report.photo.status === 'provided' && Array.isArray(observations) && observations.length > 1) {
+      const items = element('ul', 'report-photo-findings');
+      for (const observation of observations) items.append(element('li', '', observation));
+      const details = element('dd', 'report-photo-details');
+      details.append(items);
+      description.append(element('dt', 'report-photo-label', text(label)), details);
+      continue;
+    }
     description.append(element('dt', '', text(label)),
       element('dd', label === 'report_priority' && report.priority === 'high' ? 'high-priority' : '', value || text('missing')));
   }

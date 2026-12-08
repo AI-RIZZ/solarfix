@@ -197,6 +197,12 @@ button, select, .brand, .file-button { min-height: 44px; min-width: 44px; }
 .report-list dt, .report-list dd { margin: 0; padding: 7px 0; border-bottom: 1px solid #eaebe3; overflow-wrap: anywhere; }
 .report-list dt { color: var(--muted); font-weight: 650; }
 .report-list .high-priority { color: var(--alert); font-weight: 750; }
+.report-photo-findings { margin: 0; padding-inline-start: 1.25em; }
+.report-photo-findings li + li { margin-block-start: .5em; }
+@media (max-width: 480px) {
+  .report-list .report-photo-label, .report-list .report-photo-details { grid-column: 1 / -1; }
+  .report-list .report-photo-label { border-bottom: 0; padding-bottom: 0; }
+}
 
 .chat-card .card-heading { margin-bottom: 7px; }
 .chat-hint { margin: 0 0 11px; color: var(--muted); font-size: 14px; }

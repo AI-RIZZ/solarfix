@@ -36,6 +36,10 @@ class InvalidModelReply(Unavailable):
     pass
 
 
+class UnparseableModelReply(InvalidModelReply):
+    pass
+
+
 def envelope(language: str, status: str = "complete", *messages: str) -> dict:
     return {
         "status": status, "language": language, "case_token": None, "expires_at": None,
