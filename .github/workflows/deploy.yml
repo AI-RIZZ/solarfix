@@ -29,6 +29,7 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-5' }}
       SOLARFIX_PRIMARY_MODEL: ${{ vars.SOLARFIX_PRIMARY_MODEL }}
       SOLARFIX_REFUSAL_MODEL: ${{ vars.SOLARFIX_REFUSAL_MODEL }}
+      SOLARFIX_GATEWAY_MODEL: ${{ vars.SOLARFIX_GATEWAY_MODEL }}
       SOLARFIX_PHOTO_ANALYSIS: ${{ inputs.photo_analysis && 'true' || 'false' }}
       SOLARFIX_AROUND_ME: 'true'
       SAM_DEPLOY_BUCKET: ${{ vars.SAM_DEPLOY_BUCKET }}
@@ -93,6 +94,7 @@ jobs:
             --s3-bucket "$SAM_DEPLOY_BUCKET" --s3-prefix solarfix-preview \
             --capabilities CAPABILITY_NAMED_IAM \
             --parameter-overrides "PrimaryModel=$SOLARFIX_PRIMARY_MODEL" "RefusalModel=$SOLARFIX_REFUSAL_MODEL" "PhotoAnalysis=$SOLARFIX_PHOTO_ANALYSIS" \
+              "GatewayModel=$SOLARFIX_GATEWAY_MODEL" \
             --no-confirm-changeset --no-fail-on-empty-changeset
       - name: Publish the website
         if: inputs.deploy
