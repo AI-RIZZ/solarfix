@@ -213,30 +213,6 @@
         <label class="area-checkbox demo-switch"><input type="checkbox" id="area-demo"><span data-text="area_demo">Show demo data</span></label>
       </div>
       <p id="area-local-note" class="area-local-note" data-text="area_local_preview" hidden>{{area_local_preview}}</p>
-      <div id="area-selected" class="area-selected" hidden></div>
-      <section id="area-setup" class="card area-setup" aria-labelledby="area-setup-title" hidden>
-        <div class="area-setup-head">
-          <div class="area-setup-copy">
-            <h2 id="area-setup-title" data-text="area_choose">Set your area</h2>
-            <p data-text="area_reason">Choose an area to see anonymous reports near you.</p>
-          </div>
-          <button type="button" class="demo-button" id="area-gps" data-text="area_use_gps">Use my location</button>
-        </div>
-        <div id="area-setup-status" class="share-status" role="status"></div>
-        <div class="area-choices">
-          <form id="area-code-form">
-            <label class="field"><span data-text="area_code">Longhouse code (ask your caretaker)</span><input id="area-code" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-            <button type="submit" class="demo-button" data-text="area_use_code">Use this code</button>
-          </form>
-          <form id="area-district-form">
-            <label class="field"><span data-text="area_district">District</span><select id="area-district"></select></label>
-            <button type="submit" class="demo-button" data-text="area_use_district">Use this district</button>
-          </form>
-        </div>
-        <div id="area-confirm" class="area-confirm" hidden></div>
-        <div id="area-clear-actions" class="assessment-controls" hidden></div>
-        <button type="button" class="text-button" id="area-forget" data-text="area_forget" hidden>Clear saved area</button>
-      </section>
       <p class="share-status" id="area-status" role="status" hidden></p>
       <fieldset id="area-period" class="area-period" hidden>
         <legend class="sr-only" data-text="area_period">Report period</legend>
@@ -249,6 +225,13 @@
       <section id="area-map-card" class="card area-map-card is-loading" aria-labelledby="area-map-title">
         <h2 id="area-map-title" data-text="area_map_title">{{area_map_title}}</h2>
         <p class="area-map-intro" data-text="area_map_intro">{{area_map_intro}}</p>
+        <div class="area-locate">
+          <button type="button" class="demo-button" id="area-gps" data-text="area_use_gps">Use my location</button>
+          <div id="area-selected" class="area-selected" hidden></div>
+          <button type="button" class="text-button" id="area-forget" data-text="area_forget" hidden>Clear saved area</button>
+        </div>
+        <div id="area-setup-status" class="share-status" role="status"></div>
+        <div id="area-confirm" class="area-confirm" hidden></div>
         <div class="area-map-tools">
           <form id="area-map-form" class="area-map-search" role="search">
             <label class="field"><span data-text="area_map_search">{{area_map_search}}</span><input id="area-map-search" type="search" list="area-map-names" autocomplete="off" spellcheck="false"></label>

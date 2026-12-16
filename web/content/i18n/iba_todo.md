@@ -48,7 +48,7 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `area_forget_code` | Remove longhouse code | Buang kod rumah panjang |
 | `area_forget_district` | Remove saved district | Buang daerah yang disimpan |
 | `area_forget_gps` | Remove saved location | Buang lokasi yang disimpan |
-| `area_gps_fallback` | You can enter a longhouse code or choose a district below. | Anda boleh masukkan kod rumah panjang atau pilih daerah di bawah. |
+| `area_gps_fallback` | Your location could not be found. Allow location access and try again. | Lokasi anda tidak dapat ditemui. Benarkan akses lokasi dan cuba lagi. |
 | `area_gps_wait` | Finding your rough area… | Sedang mencari kawasan anggaran anda… |
 | `area_house` | Your longhouse | Rumah panjang anda |
 | `area_house_saved` | Your longhouse: {house} ✓ | Rumah panjang anda: {house} ✓ |

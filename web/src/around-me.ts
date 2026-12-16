@@ -68,11 +68,8 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   const optIn = get<HTMLInputElement>('area-opt-in');
   const demo = get<HTMLInputElement>('area-demo');
   const selectionBar = get('area-selected');
-  const setup = get('area-setup');
   const gps = get<HTMLButtonElement>('area-gps');
   const setupStatus = get('area-setup-status');
-  const codeInput = get<HTMLInputElement>('area-code');
-  const districtPicker = get<HTMLSelectElement>('area-district');
   const confirmBox = get('area-confirm');
   const status = get('area-status');
   const cards = get('area-cards');
@@ -82,7 +79,6 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   const shareUrl = get<HTMLInputElement>('area-share-url');
   const qr = get('area-share-qr');
   const forget = get<HTMLButtonElement>('area-forget');
-  const clearActions = get('area-clear-actions');
   const map = mountAreaMap(text, { demo: () => demo.checked, read, save });
   const stored = readSelection(read);
   let saved = stored.selection;
@@ -92,7 +88,6 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   let summary: Summary | undefined;
   let period: Period = 'last_24h';
   let visible = false;
-  let editing = false;
   let locationPending = false;
   let setupKey = '';
   let districtNotice: { code: string; district: string } | undefined;
@@ -125,16 +120,11 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
       const label = saved.house ? replace(text('area_house_saved'), { house: saved.house.name ?? saved.house.code }) +
         (saved.house.name ? '' : ` (${text('area_unlisted')})`) : saved.cell ? text('area_cell_saved') :
         replace(text('area_district_saved'), { district: districts[district() ?? '']?.[0] ?? text('area_district') });
-      selectionBar.append(element('strong', '', label), button('area_change', () => { editing = !editing; paint(); if (editing) gps.focus(); }, 'text-button'));
+      selectionBar.append(element('strong', '', label));
       if (saved.house) selectionBar.append(button('area_share', () => void offerShare()));
     }
-    setup.hidden = demo.checked || (hasArea() && !editing);
-    forget.hidden = !hasArea();
-    clearActions.replaceChildren();
-    for (const [key, label] of [['house', 'area_forget_code'], ['cell', 'area_forget_gps'], ['district', 'area_forget_district']] as const) {
-      if (saved[key]) clearActions.append(button(label, () => saveArea({ ...saved, [key]: undefined }), 'text-button'));
-    }
-    clearActions.hidden = !clearActions.childElementCount;
+    forget.hidden = !hasArea() || demo.checked;
+    gps.hidden = demo.checked;
     gps.disabled = locationPending;
     setupStatus.textContent = districtNotice ? replace(text('area_district_code_set'), districtNotice) : setupKey ? text(setupKey) : '';
     status.hidden = !statusKey || demo.checked;
@@ -227,12 +217,11 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     save(AREA_STORAGE, JSON.stringify(saved));
     setupKey = '';
     districtNotice = notice;
-    editing = Boolean(notice);
     confirmation = undefined;
     closeLink();
     void refresh();
     onAreaChange();
-    if (visible && !demo.checked) (notice ? codeInput : aroundTab).focus();
+    if (visible && !demo.checked) (notice ? gps : aroundTab).focus();
   }
 
   async function acceptCode(choice: Confirmation): Promise<void> {
@@ -254,7 +243,6 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     const districtId = districtCode(raw);
     const code = normalizeHouseCode(raw);
     const version = ++codeVersion;
-    editing = true;
     confirmation = undefined;
     districtNotice = undefined;
     setupKey = code || districtId ? 'area_loading' : 'area_invalid_code';
@@ -263,10 +251,8 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
       if (fromLink) { closeLink(); setupKey = 'area_district_code_unknown'; paint(); return; }
       await fillDistricts();
       if (version !== codeVersion || !visible || demo.checked) return;
-      const name = Array.from(districtPicker.options).find(option => option.value === districtId)?.text;
+      const name = districts[districtId]?.[0];
       if (!name) { setupKey = 'area_district_code_unknown'; paint(); return; }
-      codeInput.value = '';
-      districtPicker.value = districtId;
       saveArea({ ...saved, house: undefined, district: districtId }, { code: districtId.toUpperCase(), district: name });
       return;
     }
@@ -284,7 +270,6 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     } catch {
       if (version !== codeVersion) return;
       setupKey = 'area_unavailable';
-      if (fromLink) codeInput.value = code;
       paint();
     }
   }
@@ -300,12 +285,6 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
       void refresh();
       onAreaChange();
     }
-    const previous = districtPicker.value || district() || '';
-    districtPicker.replaceChildren(new Option(text('area_choose_district'), ''));
-    for (const [id, names] of Object.entries(districts).sort((a, b) => a[1][0].localeCompare(b[1][0]))) {
-      districtPicker.add(new Option(names[0], id));
-    }
-    districtPicker.value = previous;
   }
 
   async function refresh(afterReport = false): Promise<void> {
@@ -419,15 +398,10 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     period = (event.target as HTMLInputElement).value === 'last_7d' ? 'last_7d' : 'last_24h';
     paint();
   });
-  get('area-code-form').addEventListener('submit', event => { event.preventDefault(); void enterCode(codeInput.value); });
-  get('area-district-form').addEventListener('submit', event => {
-    event.preventDefault();
-    if (districts[districtPicker.value]) saveArea({ ...saved, district: districtPicker.value });
-  });
-  forget.addEventListener('click', () => { codeInput.value = ''; saveArea({}); gps.focus(); });
+  forget.addEventListener('click', () => { saveArea({}); gps.focus(); });
   gps.addEventListener('click', () => {
     if (locationPending) return;
-    const fallback = () => { locationPending = false; setupKey = 'area_gps_fallback'; paint(); codeInput.focus(); };
+    const fallback = () => { locationPending = false; setupKey = 'area_gps_fallback'; paint(); gps.focus(); };
     if (!navigator.geolocation) { fallback(); return; }
     locationPending = true;
     setupKey = 'area_gps_wait';
