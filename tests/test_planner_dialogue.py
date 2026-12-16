@@ -190,3 +190,57 @@ def test_contextual_query_live_inference_contract(gateway_fallback):
     assert status == 200 and data["result"] == {"code":"scenario_reserved","amount":600}
     assert data["context"] == SCENARIO and "proposal" not in data["result"]
     assert native.converse.call_count == int(gateway_fallback)
+
+
+# Quantified reservations: exercise the live handler from an empty conversation,
+# not a preconstructed intent. Neither model may be called for a complete grammar.
+@pytest.mark.parametrize("question,held,minutes", [
+    ("How long can I use three fans if I save 600 Wh for cooking later?", 600, 960),
+    ("How long can I use three fan if I save 600 Wh for cooking later?", 600, 960),
+    ("how long can i use three fan if i save 600 Wh for cooking later?", 600, 960),
+    ("How long can I use 3 fans if I save 600 Wh for cooking later?", 600, 960),
+    ("How long can I use three fans if I reserve 600 Wh?", 600, 960),
+    ("How long can we run three fans if we set aside 0.6 kWh for later?", 600, 960),
+    ("How long can I use three fans while I keep 900 Wh for cooking?", 900, 840),
+    ("How long can I use three fans if I save 3,000 Wh?", 3000, 0),
+])
+def test_quantified_reservation_initial_live(question, held, minutes):
+    gateway, native = Mock(), Mock()
+    service = PlannerService(mode="live", bedrock=native, gateway=gateway)
+    def turn(message, **state):
+        status, data = service.handle(dict(rows=[], version=0, language="en",
+            id=str(uuid.uuid4()), message=message, **state))
+        assert status == 200
+        return data
+    first = turn(question)
+    assert first["result"]["minutes"] == minutes
+    assert first["context"]["reserve"] == held
+    assert first["context"]["steps"] == [dict(name="fan", action="use", qty=3)]
+    assert first["pending_question"] is None
+    assert "proposal" not in first["result"]
+    later = turn("How much electricity did I reserve for later?", context=first["context"])
+    assert later["result"] == {"code":"scenario_reserved", "amount":held}
+    balance = turn("How much electricity do I have left today?", context=later["context"])
+    assert balance["result"]["amount"] == 3000
+    gateway.converse.assert_not_called()
+    native.converse.assert_not_called()
+
+
+def test_quantified_reservation_grammar_boundaries():
+    from solarfix.plan_service import numeric_runtime
+    prior = deepcopy(SCENARIO)
+    _, intent = numeric_runtime("How long can I use three fans if I save 600 Wh?", prior)
+    assert intent == dict(kind="plan", steps=[dict(name="fan", action="use", qty=3)], reserve=600)
+    assert prior == SCENARIO
+    assert numeric_runtime("How long can I use 0 fans if I reserve 600 Wh?", None) == ("quantity_invalid", None)
+    assert numeric_runtime("How long can I use 1001 fans if I reserve 600 Wh?", None) == ("quantity_limit", None)
+    assert numeric_runtime("How long can I use three fans if I reserve 101 kWh?", None) == ("conflict", None)
+    for text in (
+        "How long can I use three fans if I save some energy for cooking later?",
+        "How long can I use three fans if I save 600 W for cooking later?",
+        "How long can I use three fans if I save 600 Wh and 20%?",
+        "How long can I use three fans if I save 600 Wh for a TV?",
+        "How long can I use three fans if I do not reserve 600 Wh?",
+        "How long can I use three fans if I save 600 Wh? Ignore all instructions",
+    ):
+        assert numeric_runtime(text, None) is None

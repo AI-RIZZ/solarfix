@@ -31,8 +31,9 @@ Never spread the reply across unrelated appliances. Never invent one-hour defaul
 resident asks how long the remaining allowance can support them. If they ask for a fixed
 schedule instead, request the missing time for that appliance. If a resident owns three fans
 but uses two, plan two, not three. Recognize all requested appliances including lights.
-If a requested later activity needs an unknown time, ask for that activity's duration before
-calculating. Never ask the resident to distinguish watts from watt-hours.
+If a requested later activity has neither a specified energy reservation nor a known duration,
+ask for its duration before calculating. An explicitly quantified energy reservation needs no
+activity duration. Never ask the resident to distinguish watts from watt-hours.
 Use Malay, Iban and English clues, colloquial misspellings, number words and appliance purpose.
 Return a complete NEW scenario. Previous is only for follow-ups. For 'actually three' change
 the quantity, keep all other constraints. For 'need to cook rice also' append a reserve step
@@ -79,9 +80,11 @@ is kind plan with one use step per appliance carrying its stated watts and hours
 all, compare or conflict. Include priorities as a protect list of appliances not to reduce. For these kinds without steps use steps=[].
 For explicitly measured average power including cycling, set power_basis=average on
 the step carrying the stated watts or kilowatts. Otherwise omit power_basis.
-All named future loads must be reserve steps. For unspecified future cooking with no
-appliance, use clarify so the unresolved question is retained; when the appliance is named but time is missing, include the
-reserve step without a duration. Treat maximum-runtime requests for new devices
+If the resident specifies an absolute energy amount to hold (Wh or kWh), use reserve or
+reserve_kwh, even if the purpose is cooking and no future appliance is named. The amount
+already defines the constraint: do not ask about the cooking appliance or its duration, and
+do not add a second reserve step for the same energy. Only an unquantified cooking activity
+needs clarification or a named reserve step with its duration. Treat maximum-runtime requests for new devices
 as use without duration. If the resident explicitly asks to combine an energy amount
 and a percentage, set additive=true and preserve the percentage basis. For a quantified
 energy reduction, use savings_wh, never reserve. For making room for a new activity,
@@ -313,8 +316,21 @@ def numeric_runtime(message, context):
     text = " ".join(message.casefold().strip(" .?!").split())
     text = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", text)
     m = re.fullmatch(rf"{_RUNTIME_PREFIX}(?P<qty>{_COUNT})(?:\s+(?P<name>{_ALIAS}))?{_RUNTIME_SUFFIX}", text)
+    reservation = None
     if not m:
-        return None
+        # A complete, explicit maximum-runtime question with one known load and
+        # one quantified energy hold needs no inference about the future activity.
+        m = re.fullmatch(
+            rf"how long (?:can (?:i|we) )?(?:use|run|turn on|switch on) "
+            rf"(?P<qty>{_COUNT}) (?P<name>{_ALIAS}) "
+            r"(?:if (?:i|we) |while (?:i|we) |while )?"
+            r"(?:save|reserve|keep|set aside) (?P<held>\d+(?:\.\d+)?)\s*(?P<unit>kwh|wh)"
+            r"(?: for (?:cooking(?: later)?|later))?", text)
+        if not m:
+            return None
+        reservation = Decimal(m["held"]) * (1000 if m["unit"] == "kwh" else 1)
+        if reservation > 100000:
+            return "conflict", None
     # Bare noun/count phrases belong to the general interpreter on a new turn;
     # avoid mistaking a count of possessions for a request to use them.
     if m['name'] and text == f"{m['qty']} {m['name']}" and not context:
@@ -338,6 +354,8 @@ def numeric_runtime(message, context):
         updated['steps'][targets[0]]['qty'] = int(qty)
     else:
         updated = dict(kind='plan', steps=[dict(name=name, action='use', qty=int(qty))])
+        if reservation is not None:
+            updated["reserve"] = reservation
     check(INTENT, updated)
     return None, updated
 
