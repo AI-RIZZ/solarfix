@@ -178,7 +178,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["explanation_addendum"],
-      "properties": { "explanation_addendum": { "type": "string", "minLength": 1, "maxLength": 200 } }
+      "properties": { "explanation_addendum": { "type": "string", "minLength": 1, "maxLength": 350 } }
     },
     "ReportEvidence": {
       "type": "object", "additionalProperties": false, "required": ["label", "text"],

@@ -185,6 +185,11 @@ def test_context_excludes_own_reports_and_only_accepts_safe_model_addendum():
     assert service.report(payload, lambda *_: unsafe) == (200, {'status': 'complete'})
     assert service.report({**payload, 'device_nonce': str(uuid4())}, explain)[0] == 400
 
+    long = ' '.join(['Several'] + ['nearby'] * 40 + ['homes reported this too.'])
+    assert service.report(payload, lambda *_: Reply('end_turn', {'explanation_addendum': long}))[1]['explanation_addendum'] == long
+    too_long = ' '.join(['Several'] + ['nearby'] * 47 + ['homes reported this too.'])
+    assert service.report(payload, lambda *_: Reply('end_turn', {'explanation_addendum': too_long})) == (200, {'status': 'complete'})
+
     def failing(*_):
         raise TimeoutError
     assert service.report(payload, failing) == (200, {'status': 'complete'})
