@@ -236,8 +236,10 @@ class BedrockProvider:
                 **({'additionalModelRequestFields': thinking_off(model)} if newer_model(model) else {}),
             )
         except Exception as exc:
-            log.warning('event=bedrock_assessment_failed step=%s error=%s', step, type(exc).__name__)
             code = exc.response.get('Error', {}).get('Code') if isinstance(exc, ClientError) else None
+            detail = exc.response.get('Error', {}).get('Message', '')[:400] if isinstance(exc, ClientError) else ''
+            log.warning('event=bedrock_assessment_failed step=%s error=%s model=%s image=%s detail=%r',
+                        step, type(exc).__name__, model, image is not None, detail)
             if isinstance(exc, (ReadTimeoutError, ConnectTimeoutError, TimeoutError)) or code == 'ModelTimeoutException':
                 raise ModelTimedOut from None
             if code == 'ValidationException':
