@@ -36,7 +36,7 @@ Parameters:
 
   AlarmEmail:
     Type: String
-    Description: Address that gets the alarm emails (many refused requests, server errors) and the budget alerts. Leave empty for none.
+    Description: Address that gets the alarm emails (many refused requests, server errors). Leave empty for none. The budget is created outside this template, because CloudFormation has no budgets in ap-southeast-5.
     Default: ''
 
 Conditions:
@@ -560,23 +560,6 @@ Resources:
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
       AlarmActions: [!Ref RefusedRequestsTopic]
-
-  # USD 20 a month, the sandbox credit. Credits are left out, so usage paid by the credit still counts.
-  Budget:
-    Type: AWS::Budgets::Budget
-    Condition: HasAlarmEmail
-    Properties:
-      Budget:
-        BudgetName: !Sub '${AWS::StackName}-budget'
-        BudgetType: COST
-        TimeUnit: MONTHLY
-        BudgetLimit: {Amount: 20, Unit: USD}
-        CostTypes: {IncludeCredit: false, IncludeRefund: false}
-      NotificationsWithSubscribers:
-        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE}
-          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlarmEmail}]
-        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 75, ThresholdType: PERCENTAGE}
-          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlarmEmail}]
 
   PreviewUsageKey:
     Type: AWS::ApiGateway::UsagePlanKey
