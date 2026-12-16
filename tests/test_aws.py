@@ -86,6 +86,24 @@ def test_live_fact_prompt_excludes_weather_estimates_and_model_calculations():
                    estimated_sun='Normal sun', previous_result='C', allowed_questions=['appliances'])
 
 
+
+def test_photo_assessment_uses_the_primary_model():
+    class RecordedConverse:
+        def __init__(self):
+            self.models = []
+
+        def converse(self, **request):
+            self.models.append(request['modelId'])
+            assert any('image' in block for block in request['messages'][0]['content'])
+            return {'stopReason': 'end_turn', 'output': {'message': {'content': [{'text': '{}'}]}}}
+
+    client = RecordedConverse()
+    provider = BedrockProvider(client, "global.anthropic.claude-haiku-5-5", "global.anthropic.claude-sonnet-5-5", lambda: 27)
+    provider.reply('assessment', scenario='live', language='en', attempt=0,
+                   facts={'symptoms': 'Burnt smell from the controller.'}, answers={}, image=b'\xff\xd8jpeg')
+    assert client.models == ["global.anthropic.claude-haiku-5-5"]
+
+
 class RecordedBedrock:
     def __init__(self, *responses):
         self.responses = iter(responses)

@@ -227,8 +227,8 @@ class BedrockProvider:
             content.append({'image': {'format': 'jpeg', 'source': {'bytes': image}}})
         try:
             client = self.image_client if image is not None else self.client
-            # The primary model misses cracked glass and burnt plugs, so photos use the stronger one.
-            model = self.models[1 if image is not None else 0]
+            # Photos use the primary model too: the fallback model (Sonnet 5.5) is not available on this account.
+            model = self.models[0]
             result = client.converse(
                 modelId=model, system=[{'text': f'{system}\n\n{instructions}\nReturn one raw JSON object without Markdown or commentary. Match this schema: {contract_text}'}],
                 messages=[{'role': 'user', 'content': content}],
