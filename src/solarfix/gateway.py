@@ -50,8 +50,11 @@ def _json_messages(messages):
 class GatewayClient:
     """Serves `converse` calls, photos included, from the gateway. Everything else goes to Bedrock.
 
-    The gateway ignores tools and output schemas, so `invoke_model` stays on Bedrock.
+    The gateway ignores tools and output schemas, so callers ask for JSON in the prompt instead.
     """
+
+    # Tells BedrockProvider to run chat as JSON over `converse` instead of tool calls over `invoke_model`.
+    json_only = True
 
     # Shared by warm invocations so a spent quota does not delay every report.
     paused_until = 0.0
