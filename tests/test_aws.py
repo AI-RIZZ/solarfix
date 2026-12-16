@@ -384,3 +384,20 @@ def test_dynamo_rejects_stale_chat_write_after_danger_promotion():
     store.clock = lambda: 101
     with store.edit(token) as expired:
         assert expired is None
+
+
+def test_newer_models_drop_temperature_and_thinking():
+    requests = []
+
+    class Recorded:
+        def converse(self, **request):
+            requests.append(request)
+            return {'stopReason': 'end_turn', 'output': {'message': {'content': [{'text': '{}'}]}}}
+
+    haiku, sonnet = 'global.anthropic.claude-haiku-5-5', 'global.anthropic.claude-sonnet-5-5'
+    provider = BedrockProvider(Recorded(), haiku, sonnet, lambda: 27)
+    provider.reply('assessment', scenario='live', language='en', attempt=0, facts={'symptoms': 'Lights off at night.'}, answers={})
+    assert 'temperature' not in requests[0]['inferenceConfig']
+    assert requests[0]['additionalModelRequestFields'] == {'thinking': {'type': 'disabled'}}
+    from solarfix.bedrock import thinking_off
+    assert thinking_off(sonnet) == {'thinking': {'type': 'between_tools'}} and thinking_off(PRIMARY) == {}

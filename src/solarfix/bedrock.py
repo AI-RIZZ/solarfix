@@ -110,6 +110,23 @@ def model_schema(name: str) -> dict:
     return schema
 
 
+def newer_model(model: str) -> bool:
+    return '-5-5' in model
+
+
+def thinking_off(model: str) -> dict:
+    # The 5.5 models think by default, which would use up these small token limits.
+    # Haiku 5.5 accepts disabled; Sonnet 5.5 rejects it and uses between_tools instead.
+    if not newer_model(model):
+        return {}
+    return {'thinking': {'type': 'between_tools' if 'sonnet' in model else 'disabled'}}
+
+
+def sampling(model: str) -> dict:
+    # The 5.5 models reject temperature, so they run with their defaults.
+    return {} if newer_model(model) else {'temperature': 0}
+
+
 class BedrockProvider:
     def __init__(self, client, primary: str, fallback: str, remaining_seconds, *, image_client=None):
         self.client = client
@@ -152,6 +169,7 @@ class BedrockProvider:
         }
         if "-5-5" in model or "sonnet-4-6" in model:
             body["output_config"]["effort"] = effort
+        body.update(thinking_off(model))
         if step == "chat":
             body["tools"] = [
                 {"name": name, "description": TOOL_DESCRIPTIONS[name], "input_schema": model_schema(schema), "strict": True}
@@ -209,11 +227,13 @@ class BedrockProvider:
             content.append({'image': {'format': 'jpeg', 'source': {'bytes': image}}})
         try:
             client = self.image_client if image is not None else self.client
+            # The primary model misses cracked glass and burnt plugs, so photos use the stronger one.
+            model = self.models[1 if image is not None else 0]
             result = client.converse(
-                # The primary model misses cracked glass and burnt plugs, so photos use the stronger one.
-                modelId=self.models[1 if image is not None else 0], system=[{'text': f'{system}\n\n{instructions}\nReturn one raw JSON object without Markdown or commentary. Match this schema: {contract_text}'}],
+                modelId=model, system=[{'text': f'{system}\n\n{instructions}\nReturn one raw JSON object without Markdown or commentary. Match this schema: {contract_text}'}],
                 messages=[{'role': 'user', 'content': content}],
-                inferenceConfig={'maxTokens': max_tokens, **({'temperature': 0} if step == 'assessment' else {})},
+                inferenceConfig={'maxTokens': max_tokens, **(sampling(model) if step == 'assessment' else {})},
+                **({'additionalModelRequestFields': thinking_off(model)} if newer_model(model) else {}),
             )
         except Exception as exc:
             log.warning('event=bedrock_assessment_failed step=%s error=%s', step, type(exc).__name__)
