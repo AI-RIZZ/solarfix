@@ -220,7 +220,8 @@ def safe_addendum(reply):
     if unsafe_output_text(text) or contains_personal_marker(text) or '[redacted]' in text or re.search(r'[.!?][”\"]?\s+\S', text):
         log.warning('event=area_addendum_rejected reason=unsafe_or_several_sentences')
         return ''
-    checked = friendly_copy(text, '')
+    # This one sentence may run to 50 words; everything else keeps the 20-word rule.
+    checked = friendly_copy(text, '', sentence_words=51)
     if not checked:
         log.warning('event=area_addendum_rejected reason=wording words=%d', len(text.split()))
     return checked

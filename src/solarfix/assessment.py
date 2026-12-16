@@ -71,9 +71,9 @@ def jpeg_bytes(photo):
         return None
 
 
-def friendly_copy(text, alternative, word_limit=59):
+def friendly_copy(text, alternative, word_limit=59, sentence_words=20):
     if (not text or BANNED.search(text) or unsafe_output_text(text) or len(text.split()) > word_limit
-            or any(len(part.split()) >= 20 for part in re.split(r'(?<=[.!?])\s+', text))):
+            or any(len(part.split()) >= sentence_words for part in re.split(r'(?<=[.!?])\s+', text))):
         return alternative
     return text
 
