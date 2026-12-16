@@ -330,7 +330,15 @@ def test_light_outage_is_only_counted_when_lighting_usage_is_reported(lighting_u
 def test_forecast_lambda_never_initializes_case_storage_or_logs_place(monkeypatch, caplog):
     from datetime import datetime
 
-    client = RecordedBedrock(completed(district_ids=["Ds514"]))
+    class RecordedConverse:
+        requests = []
+
+        def converse(self, **request):
+            self.requests.append(request)
+            return {"stopReason": "end_turn", "output": {"message": {"content": [
+                {"text": '```json\n{"district_ids": ["Ds514"]}\n```'}]}}}
+
+    client = RecordedConverse()
     service = ForecastService(fetch=lambda _: [], clock=lambda: datetime(2026, 12, 7, tzinfo=SARAWAK_TIME))
     monkeypatch.setattr(lambda_handler, "_forecast_service", lambda: service)
     monkeypatch.setattr(lambda_handler, "_bedrock_client", lambda: client)
@@ -343,11 +351,11 @@ def test_forecast_lambda_never_initializes_case_storage_or_logs_place(monkeypatc
         response = lambda_handler.handler(event("/forecast", {"place": place}), LambdaContext())
     assert response["statusCode"] == 200 and response["headers"]["Cache-Control"] == "no-store"
     assert json.loads(response["body"])["districts"] == [{"district_id": "Ds514", "name": "Lubok Antu"}]
-    model, body = client.requests[0]
-    context = json.loads(body["messages"][0]["content"])
-    assert model == PRIMARY and body["max_tokens"] == 128
+    request, = client.requests
+    context = json.loads(request["messages"][0]["content"][0]["text"])
+    assert request["modelId"] == PRIMARY and "Match this schema: " in request["system"][0]["text"]
     assert set(context) == {"language", "place", "districts"}
-    assert "tools" not in body and place not in caplog.text
+    assert "toolConfig" not in request and place not in caplog.text
 
 
 class VersionedTable:
