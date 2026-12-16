@@ -128,3 +128,22 @@ def test_gateway_is_off_unless_configured(monkeypatch):
     monkeypatch.setenv("SOLARFIX_GATEWAY_MODEL", "haiku-5.5")
     bedrock = Bedrock()
     assert lambda_handler._assessment_client(bedrock, None) is bedrock
+
+
+def test_chat_runs_as_json_tool_calls_through_the_gateway(monkeypatch):
+    from solarfix.bedrock import BedrockProvider
+
+    texts = iter(['{"tool": "energy_calc", "arguments": {"appliances": []}}', '```json\n{"reply": "ok"}\n```'])
+    subject, bedrock, sent = client(monkeypatch, lambda: io.BytesIO(json.dumps(
+        {**REPLY, "output": {"message": {"role": "assistant", "content": [{"text": next(texts)}]}}}).encode()))
+    provider = BedrockProvider(subject, "primary", "refusal", lambda: 26)
+    first = provider.reply("chat", scenario="x", language="en", attempt=0, question="How much?")
+    (tool,) = first.content
+    assert first.stop_reason == "tool_use" and tool["name"] == "energy_calc" and tool["id"].startswith("toolu_gw")
+    result = {**tool, "result": {"total_wh": 100}}
+    second = provider.reply("chat", scenario="x", language="en", attempt=0, question="How much?", tool_results=(result,))
+    assert second.stop_reason == "end_turn" and second.content == {"reply": "ok"}
+    first_body, second_body = (json.loads(request.data) for request, _ in sent)
+    assert "energy_calc" in first_body["system"][0]["text"] and "toolConfig" not in first_body
+    assert json.loads(second_body["messages"][0]["content"][0]["text"])["tool_results"][0]["result"] == {"total_wh": 100}
+    assert not bedrock.calls

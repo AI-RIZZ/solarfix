@@ -1,5 +1,6 @@
 import logging
 import re
+import secrets
 from functools import cache
 
 from botocore.exceptions import ClientError, ConnectTimeoutError, ReadTimeoutError
@@ -154,6 +155,8 @@ class BedrockProvider:
             instructions += '\n' + CHAT_TONE
             if language == 'ms':
                 instructions += '\n' + CHAT_WORDS_MS
+            if getattr(self.client, 'json_only', False):
+                return self._json_chat(model, instructions, language, context, tool_results)
         messages = [{"role": "user", "content": encode_json({"language": language, **context}).decode("utf-8")}]
         for tool in tool_results:
             messages.extend([
@@ -214,6 +217,50 @@ class BedrockProvider:
                 or any(tool["id"] == tool_id for tool in tool_results)):
             raise Unavailable
         return Reply(stop, [{"id": tool_id, "name": call.get("name"), "arguments": call.get("input")}])
+
+    def _json_chat(self, model, instructions, language, context, tool_results):
+        """Chat for a client that ignores tools: the model asks for a tool by writing it as JSON."""
+        if len(tool_results) >= 4:
+            protocol = 'Do not call any more tools. Return the final answer.'
+        else:
+            tools = '\n'.join(f'- {name}: {TOOL_DESCRIPTIONS[name]} Arguments schema: {encode_json(model_schema(schema)).decode()}'
+                              for name, schema in TOOL_SCHEMAS.items())
+            protocol = ('To call a tool, return only {"tool": "<name>", "arguments": {...}}, one tool per reply. '
+                        f'Tools:\n{tools}\nResults of tools you already called are in tool_results. Otherwise return the final answer.')
+        system = (f'{SYSTEM}\n\n{instructions}\n{protocol}\nReturn one raw JSON object without Markdown or commentary. '
+                  f'The final answer matches this schema: {encode_json(model_schema("ChatModel")).decode()}')
+        payload = {'language': language, **context}
+        if tool_results:
+            payload['tool_results'] = [{key: tool[key] for key in ('name', 'arguments', 'result')} for tool in tool_results]
+        try:
+            result = self.client.converse(
+                modelId=model, system=[{'text': system}],
+                messages=[{'role': 'user', 'content': [{'text': encode_json(payload).decode('utf-8')}]}],
+                inferenceConfig={'maxTokens': 1024},
+                **({'additionalModelRequestFields': thinking_off(model)} if newer_model(model) else {}),
+            )
+        except Exception as exc:
+            log.warning('event=chat_unavailable error=%s', type(exc).__name__)
+            raise Unavailable from None
+        if result.get('stopReason') in ('content_filtered', 'guardrail_intervened', 'refusal'):
+            return Reply('refusal', None)
+        try:
+            if result.get('stopReason') != 'end_turn':
+                raise ValueError('stop')
+            text, = [block['text'] for block in result['output']['message']['content'] if 'text' in block]
+            fenced = re.fullmatch(r'```(?:json)?\s*\r?\n(.*?)\r?\n```', text.strip(), re.IGNORECASE | re.DOTALL)
+            answer = decode_json(fenced[1] if fenced else text)
+            if not isinstance(answer, dict):
+                raise ValueError('not an object')
+        except Exception as exc:
+            log.warning('event=chat_unparseable error=%s', type(exc).__name__)
+            raise Unavailable from None
+        if set(answer) == {'tool', 'arguments'}:
+            if len(tool_results) >= 4:
+                raise Unavailable
+            # The app validates the name and arguments before it runs the tool.
+            return Reply('tool_use', [{'id': 'toolu_gw' + secrets.token_hex(8), 'name': answer['tool'], 'arguments': answer['arguments']}])
+        return Reply('end_turn', answer)
 
     def _converse(self, step, language, context):
         image = context.pop('image', None)
