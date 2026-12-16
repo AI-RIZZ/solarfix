@@ -232,7 +232,7 @@ def test_quantified_reservation_grammar_boundaries():
     _, intent = numeric_runtime("How long can I use three fans if I save 600 Wh?", prior)
     assert intent == dict(kind="plan", steps=[dict(name="fan", action="use", qty=3)], reserve=600)
     assert prior == SCENARIO
-    assert numeric_runtime("How long can I use zero fans if I reserve 600 Wh?", None) == ("quantity_invalid", None)
+    assert numeric_runtime("How long can I use 0 fans if I reserve 600 Wh?", None) == ("quantity_invalid", None)
     assert numeric_runtime("How long can I use 1001 fans if I reserve 600 Wh?", None) == ("quantity_limit", None)
     assert numeric_runtime("How long can I use three fans if I reserve 101 kWh?", None) == ("conflict", None)
     for text in (
