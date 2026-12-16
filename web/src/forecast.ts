@@ -1,5 +1,5 @@
 import { matchForecastDistrict, type DistrictNames } from './forecast-location.js';
-import { element, type ForecastAdvice, type Text } from './results.js';
+import { assessmentIcon, element, type ForecastAdvice, type Text } from './results.js';
 
 type District = { district_id: string; name: string };
 type Forecast = {
@@ -80,10 +80,9 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
       });
       for (const day of response.days) {
         const row = element('li');
-        const icon = day.condition === 'rain' || day.condition === 'storm' ? '☂'
-          : day.condition === 'unknown' ? '—' : day.condition === 'dry' || day.condition === 'sun' ? '☀' : '☁';
-        const symbol = element('span', '', icon);
-        symbol.setAttribute('aria-hidden', 'true');
+        const icon = day.condition === 'storm' ? 'zap' : day.condition === 'rain' ? 'rain'
+          : day.condition === 'unknown' ? 'info' : day.condition === 'dry' || day.condition === 'sun' ? 'sun' : 'cloud';
+        const symbol = assessmentIcon(icon);
         row.append(symbol, element('strong', '', date.format(new Date(`${day.date}T00:00:00Z`))),
           element('span', '', text(`forecast_day_${day.condition}`)));
         days.append(row);

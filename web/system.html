@@ -1,0 +1,223 @@
+<section id="system" class="flow-section" data-time="day" data-part="panel" aria-labelledby="flow-title">
+  <div class="wrap">
+    <div class="flow-heading">
+      <div>
+        <p class="flow-eyebrow" data-text="flow_eyebrow">{{flow_eyebrow}}</p>
+        <h2 id="flow-title"><span data-text="flow_title">{{flow_title}}</span> <em data-text="flow_end">{{flow_end}}</em></h2>
+      </div>
+      <div role="group" class="flow-switch" aria-label="{{flow_time}}" data-label="flow_time">
+        <button type="button" data-flow-time="day" aria-pressed="true" disabled>
+          <svg aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <use href="#icon-sun"/>
+          </svg>
+          <span data-text="flow_day">{{flow_day}}</span>
+        </button>
+        <button type="button" data-flow-time="night" aria-pressed="false" disabled>
+          <svg aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/>
+          </svg>
+          <span data-text="flow_night">{{flow_night}}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Common engraved motifs. Both layouts use the same art, with different positions and paths. -->
+    <svg class="flow-library" width="0" height="0" aria-hidden="true">
+      <defs>
+        <pattern id="flow-hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+          <path d="M-1 4 4-1M0 8 8 0" stroke="#97b9a2" stroke-width=".8"/>
+        </pattern>
+        <pattern id="flow-wood" width="6" height="10" patternUnits="userSpaceOnUse">
+          <path d="M1 0V10M3 2V6" stroke="#bcba8c" stroke-width=".95"/>
+        </pattern>
+        <pattern id="flow-cells" width="23" height="17" patternUnits="userSpaceOnUse">
+          <path d="M3 0H20L23 3V14L20 17H3L0 14V3Z" fill="#143f41" stroke="#9cccb4"/>
+          <path d="M5 0V17M12 0V17M18 0V17" stroke="#679d8d" stroke-width=".6"/>
+        </pattern>
+        <linearGradient id="flow-ridge" x2="0" y2="1">
+          <stop stop-color="#76a789" stop-opacity=".32"/>
+          <stop offset="1" stop-color="#76a789" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="flow-glint" x2="1" y2=".22">
+          <stop stop-color="#fdeeae" stop-opacity=".7"/>
+          <stop offset=".6" stop-color="#fff9d8" stop-opacity=".1"/>
+          <stop offset="1" stop-color="#fff9d8" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="flow-halo">
+          <stop stop-color="#ffcd62" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#ffcd62" stop-opacity="0"/>
+        </radialGradient>
+
+        <g id="flow-frond">
+          <path d="M0 0Q26 -55 87 -9Q71 -16 63 -15L57 -20L59 -15L53 -15L45 -22L47 -15L42 -14L35 -20L36 -13L31 -11L25 -16L26 -10L15 -7L15 -11L12 -7Z"/>
+          <path d="M0 0Q35 -34 82 -11" stroke="#81a98a" fill="none" stroke-width="1.3"/>
+        </g>
+        <g id="flow-palm" fill="#124539" stroke="#62967c" stroke-width="1.4">
+          <path d="M-6 1Q44 84 18 187H28Q48 58 1 0Z"/>
+          <path d="M4 18L10 16M13 39L19 36M20 61L26 59M23 85L30 83M24 107L31 105M25 130L31 128M23 155L30 153"/>
+          <use href="#flow-frond" transform="rotate(-26) scale(.8)"/>
+          <use href="#flow-frond" transform="rotate(6) scale(1.05)"/>
+          <use href="#flow-frond" transform="rotate(44) scale(1.08)"/>
+          <use href="#flow-frond" transform="rotate(85) scale(.83)"/>
+          <use href="#flow-frond" transform="scale(-1 1) rotate(-48) scale(.7)"/>
+          <use href="#flow-frond" transform="scale(-1 1) rotate(-11) scale(.87)"/>
+          <use href="#flow-frond" transform="scale(-1 1) rotate(21) scale(1.15)"/>
+          <use href="#flow-frond" transform="scale(-1 1) rotate(58) scale(.9)"/>
+        </g>
+        <g id="flow-fern" fill="#174f42" stroke="#6a9a7f" stroke-width="1.1">
+          <path d="M0 0 Q-33 -9 -40 -43Q-15 -40 0 0Q-21 -35 -8 -67Q10 -54 0 0Q3 -38 34 -51Q37 -20 0 0Q19 -23 51 -16Q34 -1 0 0Z"/>
+          <path d="M-40 -43L0 0L-8 -67M34 -51L0 0L51 -16" fill="none"/>
+        </g>
+        <g id="flow-sky">
+          <g class="flow-day">
+            <circle r="73" fill="url(#flow-halo)" opacity=".45"/>
+            <circle r="60" fill="none" stroke="#fcd27b" stroke-width="20" stroke-dasharray="1 4" opacity=".8"/>
+            <circle r="47" fill="none" stroke="#fcd27b" stroke-width="1"/>
+            <circle r="43" fill="#ffda82"/>
+            <path d="M-39 19H39M-41 13H41M-43 7H43M-38 24H38M-32 30H32" stroke="#bc8242" opacity=".6"/>
+          </g>
+          <g class="flow-night" fill="#f5ead2">
+            <path d="M17 -42A45 45 0 1 0 42 22A40 40 0 0 1 17 -42Z"/>
+            <path d="M33 -30l2 8l8 2l-8 2l-2 8l-2-8l-8-2l8-2ZM79 1l1 5l5 1l-5 1l-1 5l-1-5l-5-1l5-1Z"/>
+            <circle cx="-81" cy="-24" r="2"/><circle cx="119" cy="-31" r="2"/><circle cx="-103" cy="15" r="1.65"/>
+          </g>
+        </g>
+        <g id="flow-range" stroke-width="1.2" stroke="#87b394" stroke-linejoin="round">
+          <path stroke="none" fill="url(#flow-ridge)" d="M0 152L50 128L67 130L105 107L139 102L184 69L201 78L218 74L252 96L277 95L300 109L315 102L349 118L370 120L389 133L431 117L469 83L481 87L523 54L539 58L562 49L580 62L589 61L612 80L630 84L651 99L675 102L704 118L732 107L754 113L779 94L803 92L850 56L866 60L895 40L924 51L960 75L989 81L1046 110L1072 102L1122 123L1154 129L1200 160V240H0Z"/>
+          <path fill="url(#flow-hatch)" stroke="none" d="M58 149L184 69L166 97L177 92L154 120L178 114L113 155ZM376 158L469 83L442 117L523 54L512 75L562 49L540 78L553 72L523 106L565 81L529 118L555 108L510 147ZM743 146L850 56L831 91L895 40L865 79L888 69L847 105L895 83L862 109L876 110L811 138Z"/>
+          <path fill="none" d="M0 184Q100 148 172 173T326 150T508 157T714 143T900 163T1050 142T1200 146M0 190Q100 154 172 179T326 156T508 163T714 149T900 169T1050 148T1200 152M42 170Q105 131 163 158T331 139T488 146T705 122T902 151T1050 132T1180 138M240 127H310M211 134H278M389 96H441M428 89H452M590 115H745M633 109H701M940 102H996M960 96H1075"/>
+        </g>
+
+        <!-- Local coordinates are centred on each device. -->
+        <g id="flow-panel-art" stroke="#d2e5bc" stroke-width="1.85" stroke-linejoin="round">
+          <path d="M-36 49V97H-21V51M42 41V90H56V40M-57 98L-18 56M34 92L65 44M-45 98L-14 95M34 91L66 87" fill="#234f44"/>
+          <path d="M-129 63L65 44L111 -71V-60L69 50L-125 70Z" fill="#527a62"/>
+          <g transform="matrix(1 -.1 -.4 1 -82 -52)">
+            <rect x="-5" y="-5" width="194" height="112" fill="#437867" stroke-width="2.2"/>
+            <rect width="184" height="102" fill="url(#flow-cells)"/>
+            <path class="flow-day" d="M0 0H66L8 102H0ZM85 0H107L52 102H29Z" fill="url(#flow-glint)" stroke="none"/>
+            <path d="M92 0V102M0 51H184"/>
+          </g>
+        </g>
+        <g id="flow-hub-art" stroke="#d5e3bd" stroke-width="1.9" stroke-linejoin="round">
+          <path d="M-55 -64L-39 -74H50L57 -69V63L39 74H-50L-55 67Z" fill="#235747"/>
+          <path d="M-55 -64H40V74M40 -64L57 -69M47 -39L53 -41M47 -32L53 -34M47 -25L53 -27M47 -18L53 -20M47 -11L53 -13M47 -4L53 -6M47 3L53 1M47 10L53 8M47 17L53 15M47 24L53 22" fill="none"/>
+          <rect x="-44" y="-45" width="73" height="49" rx="4" fill="#072e2d"/>
+          <path d="M-33 -20Q-20 -48 -7 -20T18 -20" stroke="#ffcf76" stroke-width="2.4" fill="none"/>
+          <path d="M-40 20H22M-40 26H22M-40 32H22M-40 38H22M-40 44H22" stroke-width="2.7"/>
+          <circle cx="-8" cy="57" r="3" fill="#ffcd62" stroke="none"/>
+        </g>
+        <g id="flow-battery-art" stroke="#d2e5bc" stroke-width="2" stroke-linejoin="round">
+          <path d="M-76 -31L-52 -48H76V27L53 44H-76Z" fill="#194f44"/>
+          <path d="M-76 -31H53V44M53 -31L76 -48M-76 -22H54L76 -39M-76 37H53L76 20M65 -32V27" fill="none"/>
+          <path d="M-54 -39V-55H-36V-39ZM24 -39V-55H42V-39Z" fill="#b2bf93"/>
+          <path d="M-4 -15L-27 10H-14L-19 30L5 3H-8Z" fill="#ffcd62" stroke="none"/>
+          <path d="M-57 -6H-43M16 -6H31M23 -13V1"/>
+        </g>
+        <g id="flow-bay" stroke="#d1d8ac" stroke-width="1.55">
+          <path d="M0 0H38V47H0Z" fill="url(#flow-wood)"/>
+          <path d="M10 7H28V32H10Z" fill="#0d3c31" class="flow-window"/>
+          <path d="M19 7V32M1 47V80M5 47V80M0 32H38M0 38H38M0 43H38M0 0V46" fill="none"/>
+        </g>
+        <g id="flow-house-art" stroke="#dce3b1" stroke-width="1.8" stroke-linejoin="round">
+          <g transform="matrix(1 .12 0 1 -59 -15)">
+            <path d="M0 0H190V48H0Z" fill="#184b3f"/>
+            <use href="#flow-bay"/><use href="#flow-bay" x="38"/><use href="#flow-bay" x="76"/><use href="#flow-bay" x="114"/><use href="#flow-bay" x="152"/>
+            <path d="M189 47V80M185 47V80M0 74H190"/>
+          </g>
+          <path d="M-135 46V-20L-91 -78L-52 -16V33L-135 50Z" fill="#215948"/>
+          <path d="M-135 46V-20L-91 -78L-52 -16V33L-135 50Z" fill="url(#flow-hatch)"/>
+          <path d="M-110 43V-5L-80 -11V37M-135 50V83M-129 49V82M-94 39V73M-134 17L-48 2M-134 27L-48 12M-134 37L-48 22" fill="#103e35"/>
+          <path d="M-165 94L-124 48L-81 39L-124 86ZM-159 87L-119 79M-151 80L-112 72M-143 70L-103 62M-135 61L-96 53M-127 54L-86 45" fill="#104034"/>
+          <path d="M-155 -3L-93 -85L96 -62L156 10L-46 -10L-93 -76L-148 -2Z" fill="#446f58"/>
+          <path d="M-93 -85L96 -62L156 10L-46 -10Z" fill="url(#flow-hatch)"/>
+          <path d="M-93 -85L-46 -10M-72 -82L-24 -8M-51 -80L-2 -5M-30 -77L20 -3M-9 -75L42 0M12 -72L64 2M33 -69L86 4M54 -67L108 6M75 -64L130 8" fill="none" stroke-width="1.5"/>
+          <ellipse class="flow-night" cx="36" cy="12" rx="165" ry="65" fill="url(#flow-halo)" opacity=".6" stroke="none"/>
+        </g>
+        <path id="flow-arrow" d="M-7 -7L1 0L-7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"/>
+      </defs>
+    </svg>
+    <div class="flow-plate" role="group" aria-label="{{flow_choose}}" data-label="flow_choose">
+      <svg class="flow-wide" viewBox="0 0 1200 362" aria-hidden="true">
+        <use href="#flow-sky" x="168" y="73"/>
+        <use href="#flow-range" class="flow-land"/>
+        <g opacity=".72">
+          <use href="#flow-palm" transform="translate(1096 90) scale(.83)"/>
+          <use href="#flow-palm" transform="translate(877 104) scale(-.69 .69)"/>
+          <use href="#flow-fern" transform="translate(1153 272) scale(.86)"/>
+          <use href="#flow-fern" transform="translate(51 273) scale(-.9 1.1)"/>
+          <use href="#flow-fern" transform="translate(372 270) scale(.77)"/>
+          <use href="#flow-fern" transform="translate(123 269) scale(.6)"/>
+          <use href="#flow-fern" transform="translate(787 280) scale(.7)"/>
+        </g>
+        <g class="flow-lines">
+          <path id="flow-wide-solar" d="M234 181H390"/>
+          <path id="flow-wide-home" d="M490 167H856"/>
+          <path id="flow-wide-store" d="M490 214H547Q559 214 559 226V245Q559 257 571 257H611"/>
+        </g>
+        <g class="flow-current">
+          <use href="#flow-wide-solar" class="flow-day"/>
+          <use href="#flow-wide-home"/>
+          <use href="#flow-wide-store" class="flow-reverse"/>
+        </g>
+        <use href="#flow-arrow" x="337" y="181" class="flow-day"/>
+        <use href="#flow-arrow" x="676" y="167"/>
+        <use href="#flow-arrow" x="533" y="214" class="flow-day"/>
+        <use href="#flow-arrow" transform="translate(526 214) rotate(180)" class="flow-night"/>
+        <use href="#flow-panel-art" x="172" y="181" class="flow-array"/>
+        <use href="#flow-hub-art" x="439" y="181"/>
+        <use href="#flow-battery-art" x="681" y="241"/>
+        <use href="#flow-house-art" x="979" y="190"/>
+      </svg>
+      <svg class="flow-compact" viewBox="0 0 620 654" aria-hidden="true">
+        <use href="#flow-sky" transform="translate(136 71) scale(.88)"/>
+        <use href="#flow-range" class="flow-land" transform="translate(-80 38) scale(.65 .9)"/>
+        <use href="#flow-palm" transform="translate(550 384) scale(.6)" opacity=".75"/>
+        <use href="#flow-fern" transform="translate(60 530) scale(.82)"/>
+        <use href="#flow-fern" transform="translate(578 548) scale(.76)"/>
+        <g class="flow-lines">
+          <path id="flow-small-solar" d="M193 175H412"/>
+          <path id="flow-small-home" d="M421 241H330Q318 241 318 253V418Q318 430 330 430H422"/>
+          <path id="flow-small-store" d="M421 209H306Q294 209 294 221V481Q294 493 282 493H210"/>
+        </g>
+        <g class="flow-current">
+          <use href="#flow-small-solar" class="flow-day"/>
+          <use href="#flow-small-home"/>
+          <use href="#flow-small-store" class="flow-reverse"/>
+        </g>
+        <use href="#flow-arrow" transform="translate(327 175) scale(1.4)" class="flow-day"/>
+        <use href="#flow-arrow" transform="translate(318 383) rotate(90) scale(1.4)"/>
+        <use href="#flow-arrow" transform="translate(294 345) rotate(90) scale(1.4)" class="flow-day"/>
+        <use href="#flow-arrow" transform="translate(294 328) rotate(-90) scale(1.4)" class="flow-night"/>
+        <use href="#flow-panel-art" transform="translate(149 175) scale(.92)" class="flow-array"/>
+        <use href="#flow-hub-art" x="464" y="175"/>
+        <use href="#flow-battery-art" transform="translate(146 481) scale(1.21)"/>
+        <use href="#flow-house-art" transform="translate(465 479) scale(.86)"/>
+      </svg>
+      <button type="button" data-flow-part="panel" aria-controls="flow-caption" aria-pressed="true" disabled>
+        <span data-text="flow_panel">{{flow_panel}}</span>
+      </button>
+      <button type="button" data-flow-part="hub" aria-controls="flow-caption" aria-pressed="false" disabled>
+        <span data-text="flow_hub">{{flow_hub}}</span>
+      </button>
+      <button type="button" data-flow-part="battery" aria-controls="flow-caption" aria-pressed="false" disabled>
+        <span data-text="flow_battery">{{flow_battery}}</span>
+      </button>
+      <button type="button" data-flow-part="house" aria-controls="flow-caption" aria-pressed="false" disabled>
+        <span data-text="flow_house">{{flow_house}}</span>
+      </button>
+    </div>
+    <div class="flow-footer">
+      <div>
+        <p class="flow-explanation" id="flow-caption" aria-live="polite" aria-atomic="true">{{flow_panel_day}}</p>
+        <p class="flow-note" data-text="flow_note">{{flow_note}}</p>
+      </div>
+      <a class="flow-cta" href="#energy">
+        <span data-text="flow_cta">{{flow_cta}}</span>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <use href="#icon-arrow-right"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+</section>

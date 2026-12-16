@@ -15,6 +15,87 @@ LIGHTING_USE = re.compile(
 )
 
 
+NUMBER = re.compile(
+    r"(?<![\w.,])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?"
+    r"(?:\s*[-–]?\s*(kwh|kilowatt[\s-]*(?:hours?|jam)|wh|watt[\s-]*(?:hours?|jam)|%|percent|per cent|peratus))?(?![\w])",
+    re.IGNORECASE,
+)
+
+
+def energy_figures(*energies) -> dict:
+    """Collect the figures a chat reply may quote from computed energy checks."""
+    amounts, shares = {Decimal(999)}, set()
+    totals = []
+    for energy in energies:
+        amounts.add(Decimal(energy.get("allowance_wh", ALLOWANCE_WH)))
+        for key in ("total_wh", "known_total_wh"):
+            if energy.get(key) is not None:
+                total = Decimal(str(energy[key]))
+                totals.append(total)
+                amounts.update((total, abs(total - ALLOWANCE_WH)))
+        if energy.get("percentage") is not None:
+            share = Decimal(str(energy["percentage"]))
+            shares.update((share, abs(share - 100), Decimal(100)))
+        changed = energy.get("changed_appliances", {})
+        if changed.get("total_wh") is not None:
+            amounts.add(Decimal(str(changed["total_wh"])))
+            shares.add(Decimal(str(changed["percentage"])))
+        for row in energy.get("rows", ()):
+            amounts.update(Decimal(str(row[key])) for key in ("wh", "watts") if row.get(key) is not None)
+    amounts.update(abs(first - second) for first in totals for second in totals if first != second)
+    return {"amounts": amounts, "shares": shares}
+
+
+def figures_supported(text: str, figures: dict) -> bool:
+    """Reject energy amounts, percentages and other large numbers that the app did not calculate."""
+    for whole, fraction, unit in NUMBER.findall(text):
+        value = Decimal(whole.replace(",", "") + fraction)
+        step = Decimal(1).scaleb(-max(len(fraction) - 1, 0))
+        unit = unit.casefold()
+        if unit in ("%", "percent", "per cent", "peratus"):
+            allowed = figures["shares"]
+        elif unit or value >= 100:
+            allowed = figures["amounts"]
+            if unit.startswith("k"):
+                value, step = value * 1000, step * 1000
+        else:
+            continue
+        # A quoted figure may be rounded, but only to the precision shown.
+        if not any(abs(value - known) <= step / 2 for known in allowed):
+            return False
+    return True
+
+
+MOST = re.compile(r"\b(?:most(?! likely)|highest|biggest|largest|paling (?:banyak|tinggi|besar)|terbanyak|tertinggi|terbesar)\b", re.I)
+CLAUSE = re.compile(r"[.!?;,](?!\d)|\b(?:while|whereas|but|than|manakala|tetapi|tapi|berbanding)\b", re.I)
+
+
+def highest_use_first(energy: dict) -> list[dict]:
+    """Rank appliances by energy, so that the chat never has to compare them itself."""
+    totals = {}
+    for row in energy.get("rows", ()):
+        if row.get("wh") is not None:
+            totals[row["name"]] = totals.get(row["name"], Decimal(0)) + Decimal(str(row["wh"]))
+    return [{"name": name, "wh": wh} for name, wh in sorted(totals.items(), key=lambda item: -item[1])]
+
+
+def ranking_supported(text: str, *energies) -> bool:
+    """Reject a sentence that names the wrong appliance as the biggest user."""
+    top = set()
+    for energy in energies:
+        ranked = highest_use_first(energy)
+        top.update(row["name"] for row in ranked if row["wh"] == ranked[0]["wh"])
+    if not top:
+        return True
+    names = re.compile(r"\b(" + "|".join(map(re.escape, sorted(ALIASES, key=len, reverse=True))) + r")(?:e?s)?\b", re.I)
+    for clause in CLAUSE.split(text):
+        if MOST.search(clause):
+            named = {appliance_name(match[1]) for match in names.finditer(clause)}
+            if named and not named & top:
+                return False
+    return True
+
+
 def appliance_name(name: str) -> str:
     key = " ".join(name.casefold().split())
     return ALIASES.get(key, key)

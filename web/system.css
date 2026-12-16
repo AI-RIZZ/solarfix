@@ -1,0 +1,179 @@
+/* Solar exhibit. All states start as a readable daytime illustration. */
+.flow-section {
+  --flow-gold: #ffcd62;
+  --flow-line: #93af965c;
+  --flow-day: 1;
+  --flow-night: 0;
+  --flow-window: #0d3c31;
+  color: #f8f6ec;
+  background: #0b362e;
+  padding-block: clamp(3.75rem, 6vw, 7rem);
+  font-family: var(--sans);
+  transition: background-color .4s ease;
+}
+.flow-section[data-time="night"] {
+  --flow-day: 0;
+  --flow-night: 1;
+  --flow-window: #ffd97d;
+  background: #072a2c;
+}
+.flow-heading, .flow-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+.flow-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  color: var(--flow-gold);
+  margin: 0 0 .9rem;
+  text-transform: uppercase;
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .17em;
+}
+.flow-eyebrow::before {
+  content: "";
+  width: 2.2rem;
+  height: 1px;
+  background: currentColor;
+}
+.flow-heading h2 {
+  margin: 0;
+  font: 400 clamp(2.9rem, 5.5vw, 5.75rem)/1.04 var(--display);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  color: inherit;
+}
+.flow-heading em { color: var(--flow-gold); font-weight: inherit; }
+.flow-section button {
+  appearance: none;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .55em;
+  font: 550 .9375rem/1.2 var(--sans);
+  min-height: 44px;
+  border: 0;
+  border-radius: 3rem;
+  padding: .5rem 1.25rem;
+  color: inherit;
+  background: transparent;
+  white-space: nowrap;
+  transition: background .22s ease, color .22s ease;
+}
+.flow-switch {
+  display: inline-flex;
+  flex: none;
+  align-self: flex-end;
+  border: 1px solid var(--flow-line);
+  border-radius: 3rem;
+  padding: .25rem;
+}
+.flow-switch button[aria-pressed="true"] { background: var(--flow-gold); color: #0b362e; }
+.flow-switch button[aria-pressed="false"]:enabled:hover { background: #ffffff17; }
+.flow-section :is(a, button):focus-visible { outline: 3px solid #f8f6ec; outline-offset: 2px; }
+
+/* The mobile plate redraws the paths around a two-by-two layout. */
+.flow-library { position: absolute; pointer-events: none; }
+.flow-plate { position: relative; margin: clamp(2rem, 4vw, 4rem) auto 1.6rem; }
+.flow-wide, .flow-compact { width: 100%; display: block; color: var(--flow-gold); }
+.flow-compact { display: none; }
+.flow-day { opacity: var(--flow-day); }
+.flow-night { opacity: var(--flow-night); }
+.flow-window { fill: var(--flow-window); transition: fill .35s ease; }
+.flow-land { opacity: .55; }
+.flow-day, .flow-night, .flow-array, .flow-land { transition: opacity .35s ease; }
+.flow-section[data-time="night"] .flow-array { opacity: .52; }
+.flow-section[data-time="night"] .flow-land { opacity: .32; }
+.flow-lines, .flow-current {
+  fill: none;
+  stroke: var(--flow-gold);
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+.flow-lines { opacity: .4; }
+.flow-current { stroke-dasharray: 8 12; stroke-width: 3; }
+@media (prefers-reduced-motion: no-preference) {
+  .flow-visible[data-time="day"] .flow-current use { animation: flow-sun 1.4s linear 3; }
+  .flow-visible[data-time="night"] .flow-current use { animation: flow-stored 1.4s linear 3; }
+  .flow-visible[data-time="night"] .flow-current .flow-reverse { animation-direction: reverse; }
+}
+@keyframes flow-sun { to { stroke-dashoffset: -60; } }
+@keyframes flow-stored { to { stroke-dashoffset: -60; } }
+
+.flow-plate [data-flow-part] {
+  position: absolute;
+  bottom: 0;
+  left: var(--anchor);
+  transform: translateX(-50%);
+  min-width: 18%;
+  font-size: clamp(.875rem, 1.24vw, 1.125rem);
+  padding: .25rem .5rem;
+}
+.flow-plate [data-flow-part]::after {
+  /* Extend the touch target over its illustrated component. */
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 18vw;
+  max-height: 265px;
+}
+.flow-plate [data-flow-part]::before {
+  content: "";
+  width: .89em;
+  height: .89em;
+  border: 1.5px solid;
+  border-radius: 50%;
+  background: radial-gradient(circle, currentColor 33%, transparent 38%) center / 0 0 no-repeat;
+  transition: background-size .18s ease;
+}
+.flow-plate [data-flow-part][aria-pressed="true"] { color: var(--flow-gold); }
+.flow-plate [data-flow-part][aria-pressed="true"]::before { background-size: 100% 100%; }
+.flow-plate [data-flow-part]:enabled:hover { background-color: #ffffff13; }
+.flow-plate [data-flow-part="panel"] { --anchor: 14%; }
+.flow-plate [data-flow-part="hub"] { --anchor: 36.5%; }
+.flow-plate [data-flow-part="battery"] { --anchor: 57%; }
+.flow-plate [data-flow-part="house"] { --anchor: 81.5%; }
+.flow-footer {
+  border-top: 1px solid var(--flow-line);
+  padding-top: 1.7rem;
+}
+.flow-explanation { min-height: 2.96em; margin: 0; max-width: 63ch; font-size: clamp(1rem, 1.4vw, 1.24rem); line-height: 1.48; }
+.flow-note { margin: .65rem 0 0; color: #b4cabc; font-size: .835rem; }
+.flow-cta {
+  display: inline-flex;
+  gap: 1rem;
+  align-items: center;
+  min-height: 44px;
+  flex: none;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--flow-gold);
+  border-bottom: 1px solid;
+  text-decoration: none;
+}
+.flow-cta svg { transition: transform .18s ease; }
+.flow-cta:hover svg, .flow-cta:focus-visible svg { transform: translateX(.22em); }
+
+@media (max-width: 800px) {
+  .flow-heading, .flow-footer { flex-direction: column; align-items: flex-start; }
+  .flow-switch { align-self: flex-start; }
+  .flow-wide { display: none; }
+  .flow-compact { display: block; }
+  .flow-plate { max-width: 510px; }
+  .flow-plate [data-flow-part] { min-width: 40%; font-size: clamp(.8125rem, 3.7vw, 1rem); padding-inline: .25rem; }
+  .flow-plate [data-flow-part]::after { height: min(26vw, 150px); }
+  .flow-plate :is([data-flow-part="panel"], [data-flow-part="hub"]) { bottom: 45%; }
+  .flow-plate :is([data-flow-part="panel"], [data-flow-part="battery"]) { --anchor: 24%; }
+  .flow-plate :is([data-flow-part="house"], [data-flow-part="hub"]) { --anchor: 76%; }
+  .flow-current { stroke-width: 4; }
+}
+@media (max-width: 520px) {
+  .flow-explanation { min-height: 5.92em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-section, .flow-section *, .flow-section *::before { transition: none !important; }
+}

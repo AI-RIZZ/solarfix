@@ -3,6 +3,15 @@ Transform: AWS::Serverless-2016-10-31
 Description: SolarFix Bedrock preview
 
 Parameters:
+  SiteBucketPrefix:
+    Type: String
+    Default: solarfix-preview
+    AllowedPattern: '^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$'
+  GatewayModel:
+    Type: String
+    Description: Frontier model for text assessments on the CendekiAwan AI gateway. Leave empty to use Bedrock only.
+    AllowedValues: ['', haiku-5.5, sonnet-5.5]
+    Default: ''
   PhotoAnalysis:
     Type: String
     AllowedValues: ['true', 'false']
@@ -17,6 +26,9 @@ Parameters:
     AllowedValues:
       - global.anthropic.claude-sonnet-4-6
       - global.anthropic.claude-sonnet-5-5
+
+Conditions:
+  UseGateway: !Not [!Equals [!Ref GatewayModel, '']]
 
 Rules:
   SupportedModelPairs:
@@ -75,7 +87,7 @@ Resources:
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !GetAtt AreaLogs.Arn
               - Effect: Allow
-                Action: [dynamodb:Query, dynamodb:PutItem]
+                Action: [dynamodb:Query, dynamodb:Scan, dynamodb:PutItem]
                 Resource: !GetAtt AroundMeEvents.Arn
               - Effect: Allow
                 Action: bedrock:InvokeModel
@@ -136,6 +148,13 @@ Resources:
                 type: aws_proxy
                 httpMethod: POST
                 uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AreaHandler.Arn}/invocations'
+          /area/map:
+            get:
+              responses: {'200': {description: Anonymous report counts for every area above the threshold}}
+              x-amazon-apigateway-integration:
+                type: aws_proxy
+                httpMethod: POST
+                uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AreaHandler.Arn}/invocations'
           /area/report:
             post:
               responses: {'200': {description: Area publication or context accepted}}
@@ -158,6 +177,14 @@ Resources:
       FunctionName: !Ref AreaHandler
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${AreaApi}/area/GET/area'
+
+  AreaMapPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AreaHandler
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${AreaApi}/area/GET/area/map'
 
   AreaReportPermission:
     Type: AWS::Lambda::Permission
@@ -304,6 +331,12 @@ Resources:
                     'bedrock:InferenceProfileArn':
                       - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PrimaryModel}'
                       - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${RefusalModel}'
+              - !If
+                - UseGateway
+                - Effect: Allow
+                  Action: execute-api:Invoke
+                  Resource: arn:aws:execute-api:ap-southeast-5:147826551593:1g88vhzioi/prod/POST/v1/converse
+                - !Ref AWS::NoValue
 
   Api:
     Type: AWS::Serverless::Api
@@ -353,6 +386,8 @@ Resources:
           SOLARFIX_PRIMARY_MODEL: !Ref PrimaryModel
           SOLARFIX_REFUSAL_MODEL: !Ref RefusalModel
           SOLARFIX_PHOTO_ANALYSIS: !Ref PhotoAnalysis
+          SOLARFIX_GATEWAY_MODEL: !Ref GatewayModel
+          SOLARFIX_GATEWAY_URL: !If [UseGateway, 'https://1g88vhzioi.execute-api.ap-southeast-5.amazonaws.com/prod/v1/converse', '']
           SOLARFIX_AREA_KEY: !Sub '{{resolve:secretsmanager:${AroundMeKey}:SecretString:::}}'
       Events:
         Diagnose:
@@ -371,6 +406,12 @@ Resources:
           Type: Api
           Properties:
             Path: /photo-check
+            Method: post
+            RestApiId: !Ref Api
+        EnergyPlan:
+          Type: Api
+          Properties:
+            Path: /energy-plan
             Method: post
             RestApiId: !Ref Api
         Forecast:
@@ -401,7 +442,7 @@ Resources:
         - ApiId: !Ref Api
           Stage: !Ref ApipreviewStage
       Quota:
-        Limit: 100
+        Limit: 300
         Period: DAY
       Throttle:
         BurstLimit: 2
@@ -437,7 +478,7 @@ Resources:
     DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
-      BucketName: !Sub 'solarfix-preview-${AWS::AccountId}-${AWS::Region}'
+      BucketName: !Sub '${SiteBucketPrefix}-${AWS::AccountId}-${AWS::Region}'
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
@@ -507,7 +548,7 @@ Resources:
             ReferrerPolicy: no-referrer
             Override: true
           ContentSecurityPolicy:
-            ContentSecurityPolicy: "default-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-ancestors 'none'"
+            ContentSecurityPolicy: "default-src 'self'; img-src 'self' blob: data: https://tile.openstreetmap.org https://server.arcgisonline.com; object-src 'none'; frame-ancestors 'none'"
             Override: true
 
   Distribution:
@@ -559,6 +600,14 @@ Resources:
           ResponseHeadersPolicyId: !Ref SecurityHeaders
         CacheBehaviors:
           - PathPattern: /area
+            TargetOriginId: area
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: !Ref AreaRequestHeaders
+            ResponseHeadersPolicyId: !Ref SecurityHeaders
+          - PathPattern: /area/map
             TargetOriginId: area
             ViewerProtocolPolicy: https-only
             AllowedMethods: [GET, HEAD]
@@ -618,6 +667,13 @@ Resources:
             OriginRequestPolicyId: !Ref ApiRequestHeaders
             ResponseHeadersPolicyId: !Ref SecurityHeaders
           - PathPattern: /photo-check
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: !Ref ApiRequestHeaders
+            ResponseHeadersPolicyId: !Ref SecurityHeaders
+          - PathPattern: /energy-plan
             TargetOriginId: api
             ViewerProtocolPolicy: https-only
             AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]

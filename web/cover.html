@@ -1,0 +1,80 @@
+<div id="cover">
+  <section id="home" class="river" aria-labelledby="cover-title">
+    <div class="scene" role="img" aria-label="{{cover_sketch}}" data-label="cover_sketch"></div>
+    <div class="wrap river-inner">
+      <div class="river-copy">
+        <p class="place"><svg aria-hidden="true" class="icon"><use href="#icon-map-pin"/></svg><span data-text="cover_place">{{cover_place}}</span></p>
+        <h1 id="cover-title" tabindex="-1"><span data-text="cover_top">{{cover_top}}</span> <em data-text="cover_end">{{cover_end}}</em></h1>
+        <p class="cover-intro" data-text="cover_intro">{{cover_intro}}</p>
+        <div class="river-actions"><a href="#about" class="pill primary discover"><span data-text="cover_scroll">{{cover_scroll}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a></div>
+      </div>
+      <div class="river-bottom">
+        <div class="scene-control">
+          <div class="scene-name" aria-live="polite" aria-atomic="true">
+            <span class="scene-index">01</span>
+            <span id="scene-caption" data-text="cover_morning">{{cover_morning}}</span>
+          </div>
+          <button type="button" disabled data-label="cover_prev" aria-label="{{cover_prev}}"><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></button>
+          <button type="button" disabled data-label="cover_next" aria-label="{{cover_next}}"><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="about" class="about wrap" aria-labelledby="about-heading">
+    <figure class="print">
+      <div><img data-art="evening.webp" width="930" height="1162" loading="lazy" data-alt="cover_study" alt="{{cover_study}}"></div>
+      <figcaption><span data-text="about_note">{{about_note}}</span> · Sarawak</figcaption>
+    </figure>
+    <div class="about-copy">
+      <p class="eyeline" data-text="about_label">{{about_label}}</p>
+      <h2 id="about-heading" tabindex="-1"><span data-text="about_title">{{about_title}}</span> <em data-text="about_end">{{about_end}}</em></h2>
+      <p data-text="about_intro">{{about_intro}}</p>
+      <p class="about-challenge" data-text="about_challenge">{{about_challenge}}</p>
+      <p class="about-meta" data-text="about_figures">{{about_figures}}</p>
+      <dl class="scheme">
+        <div><dt data-text="about_homes">{{about_homes}}</dt><dd>14,947</dd></div>
+        <div><dt data-text="about_villages">{{about_villages}}</dt><dd>546</dd></div>
+      </dl>
+      <a class="source" href="https://www.sarawakenergy.com/sarawak-alternative-rural-electrification-scheme-sares"><span data-text="about_source">{{about_source}}</span><svg aria-hidden="true" class="icon"><use href="#icon-up"/></svg></a>
+    </div>
+  </section>
+  <section class="tools wrap" id="tools" aria-labelledby="tools-heading">
+    <div>
+      <p class="eyeline" data-text="story_kicker">{{story_kicker}}</p>
+      <h2 id="tools-heading" tabindex="-1"><span data-text="story_title">{{story_title}}</span> <em data-text="story_end">{{story_end}}</em></h2>
+      <p class="tools-intro" data-text="story_intro">{{story_intro}}</p>
+    </div>
+    <div class="tool-list">
+          <a href="#report">
+            <span class="tool-icon"><svg aria-hidden="true" class="icon"><use href="#icon-file-text"/></svg></span>
+            <span><strong data-text="form_title">{{form_title}}</strong><span data-text="story_assess">{{story_assess}}</span></span>
+            <svg aria-hidden="true" class="icon"><use href="#icon-up"/></svg>
+          </a>
+          <a href="#energy">
+            <span class="tool-icon"><svg aria-hidden="true" class="icon"><use href="#icon-zap"/></svg></span>
+            <span><strong data-text="nav_plan">{{nav_plan}}</strong><span data-text="story_plan">{{story_plan}}</span></span>
+            <svg aria-hidden="true" class="icon"><use href="#icon-up"/></svg>
+          </a>
+          <a href="#around-me" data-area-entry hidden>
+            <span class="tool-icon"><svg aria-hidden="true" class="icon"><use href="#icon-map-pin"/></svg></span>
+            <span><strong data-text="area_tab">{{area_tab}}</strong><span data-text="area_reason">{{area_reason}}</span></span>
+            <svg aria-hidden="true" class="icon"><use href="#icon-up"/></svg>
+          </a>
+          <a href="#safety">
+            <span class="tool-icon"><svg aria-hidden="true" class="icon"><use href="#icon-shield-alert"/></svg></span>
+            <span><strong data-text="story_help">{{story_help}}</strong><span data-text="story_safe">{{story_safe}}</span></span>
+            <svg aria-hidden="true" class="icon"><use href="#icon-up"/></svg>
+          </a>
+    </div>
+  </section>
+  <section id="faq" class="faq wrap" aria-labelledby="faq-heading">
+    <div class="faq-intro">
+      <p class="eyeline" data-text="faq_kicker">{{faq_kicker}}</p>
+      <h2 id="faq-heading" tabindex="-1" data-text="faq_title">{{faq_title}}</h2>
+    </div>
+    <div class="faq-list">
+      <details><summary data-text="about_faq">{{about_faq}}</summary><p data-text="about_ai">{{about_ai}}</p></details>
+      <details><summary data-text="about_offline">{{about_offline}}</summary><p data-text="about_queue">{{about_queue}}</p></details>
+    </div>
+  </section>
+</div>

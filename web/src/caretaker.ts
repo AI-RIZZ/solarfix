@@ -98,5 +98,5 @@ export function mountCaretaker(text: Text, changed: () => void) {
     }
     target.append(setting);
   }
-  return { controls };
+  return { controls, getNumber: () => number, open };
 }

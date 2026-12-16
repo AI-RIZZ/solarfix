@@ -8,11 +8,14 @@ from jsonschema.exceptions import ValidationError
 from PIL import Image
 
 from solarfix.contracts import MAX_PHOTO_BYTES, validate
-from solarfix.energy import DEFAULTS, appliance_name, calculate_energy, merge_appliances, reported_appliances
+from solarfix.energy import (
+    DEFAULTS, appliance_name, calculate_energy, energy_figures, figures_supported, highest_use_first, merge_appliances,
+    ranking_supported, reported_appliances,
+)
 from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, demo_report_id, match_demo
 from solarfix.safety import (
     concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact, report_concerns, safety_messages,
-    redact_verbatim, safe_report_text, scrub_output, unsafe_output_text,
+    redact_verbatim, resident_text, safe_report_text, scrub_output, unsafe_output_text,
 )
 from solarfix.store import DAY, Case, CaseConflict, CaseStore
 
@@ -22,6 +25,13 @@ STATUSES = {"invalid_request": 400, "privacy_review": 400, "expired": 404,
             "conflict": 409, "rate_limited": 429, "unavailable": 503}
 REASONS = {"A": {"allowance_used_up"}, "B": {"low_sun"}, "C": {"fault_evidence", "uncertain"}}
 TOOL_SCHEMAS = {"get_case": "GetCaseArgs", "energy_calc": "EnergyCalcArgs", "search_guidance": "SearchGuidanceArgs"}
+
+CHAT_CORRECTION = (
+    "Your last reply could not be shown. Answer again in at most three short sentences, each under 20 words. "
+    "Quote only figures supplied in energy or returned by energy_calc, and give no handling or repair advice. "
+    "Do not say anything was sent, saved, changed or booked, and do not say how long recovery takes. "
+    "Do not use the words open, touch, fix, repair, turn off or switch off, even to warn against them."
+)
 
 
 class Refused(Exception):
@@ -85,6 +95,22 @@ def valid_photo(photo: dict) -> bool:
         return True
     except (binascii.Error, OSError, Image.DecompressionBombError, ValueError):
         return False
+
+
+def _case_explanation(case: Case, language: str) -> str:
+    strings = CATALOGS[language]
+    return strings.get(f"explain_{case.reason}", strings["explain_batteries"])
+
+
+def _chat_fallback(case: Case, language: str, topic: str, energies: list[dict]) -> str:
+    latest = energies[-1] if energies else {}
+    if topic == "energy" and latest.get("total_wh") is not None:
+        return CATALOGS[language]["chat_energy_total"].format(
+            total=f"{latest['total_wh']:,.0f}", percentage=latest["percentage"], allowance=f"{latest['allowance_wh']:,}",
+        )
+    if topic == "other" and not case.concerns:
+        return CATALOGS[language]["chat_friendly_fallback"]
+    return _case_explanation(case, language)
 
 
 class PreviewApp:
@@ -328,27 +354,30 @@ class PreviewApp:
             else:
                 try:
                     answer, energy_appliances = self._chat_reply(case, language, topic, message)
-                    if answer["escalate_to_c"] or answer["concerns"]:
-                        self._promote(case, "fault_evidence", answer["concerns"])
+                    # The model sees the case's known concerns and often repeats them. Only news replaces the answer.
+                    new_concerns = [code for code in answer["concerns"] if code not in case.concerns]
+                    if new_concerns or (answer["escalate_to_c"] and case.outcome != "C"):
+                        self._promote(case, "fault_evidence", new_concerns)
                         result["message_keys"].append("call_caretaker")
                         if case.concerns:
                             result["message_keys"].append("safety_keep_away")
                     elif case.outcome == "C" and answer["topic"] == "energy":
                         result["message_keys"].append("energy_unavailable")
                     else:
+                        if answer["concerns"]:
+                            result["message_keys"].append("safety_keep_away")
                         result["chat_reply"] = answer["reply"]
-                        if case.facts:
-                            from solarfix.assessment import friendly_copy
-
-                            result['chat_reply'] = friendly_copy(answer['reply'], CATALOGS[language]['chat_friendly_fallback'])
                         if energy_appliances is not None and not unsafe_output_text(answer["reply"]):
                             result["energy_check"] = calculate_energy(energy_appliances)
                             case.appliances = [
                                 row for row in energy_appliances if appliance_name(row["name"]) in DEFAULTS
                             ]
                 except Refused:
-                    result["status"] = "caretaker"
-                    result["message_keys"].append("call_caretaker")
+                    if case.facts and not case.concerns:
+                        result["chat_reply"] = CATALOGS[language]["chat_friendly_fallback"]
+                    else:
+                        result["status"] = "caretaker"
+                        result["message_keys"].append("call_caretaker")
                 except (ValidationError, Unavailable, KeyError, TypeError, ValueError, DecimalException):
                     result["status"] = "unavailable"
                     result["message_keys"].append("temporarily_unavailable")
@@ -372,30 +401,59 @@ class PreviewApp:
         energy_appliances = None
         live_context = {}
         appliances = tuple(case.appliances)
+        energies = []
+        corrected = None
         if self.live:
             live_context = {
                 "question": message,
                 "assessment": {"outcome": case.outcome, "reason": case.reason, "concerns": case.concerns},
             }
             if case.outcome != "C":
+                energies.append(calculate_energy(case.appliances))
                 appliances = tuple(
-                    {key: row[key] for key in ("name", "watts", "hours", "estimated", "qty") if key in row}
-                    for row in calculate_energy(case.appliances)["rows"]
+                    {key: row[key] for key in ("name", "qty", "watts", "hours", "estimated") if key in row} for row in energies[0]["rows"]
                 )
+            if case.facts:
+                live_context["assessment"]["explanation"] = _case_explanation(case, language)
+                live_context["assessment"]["technician_visit_needed"] = case.outcome == "C"
+                if energies and case.appliances:
+                    live_context["energy"] = {**energies[0], "highest_use_first": highest_use_first(energies[0])}
         retry = 0
         while True:
-            response = self.provider.reply(
-                "chat", scenario=case.scenario, language=language, attempt=retry,
-                topic=topic, history=tuple(case.turns), tool_results=tuple(tool_results),
-                appliances=appliances, **live_context,
-            )
+            try:
+                response = self.provider.reply(
+                    "chat", scenario=case.scenario, language=language, attempt=retry,
+                    topic=topic, history=tuple(case.turns), tool_results=tuple(tool_results),
+                    appliances=appliances, **live_context,
+                )
+            except Unavailable:
+                if corrected is None:
+                    raise
+                # The first answer was usable apart from its wording, so keep the app's own text.
+                return corrected, energy_appliances
             if response.stop_reason == "refusal":
                 if retry == 1:
                     raise Refused
                 retry = 1
                 continue
             if response.stop_reason == "end_turn":
-                return validate("ChatModel", scrub_output(validate("ChatModel", response.content))), energy_appliances
+                answer = validate("ChatModel", scrub_output(validate("ChatModel", response.content)))
+                if (not case.facts or set(answer["concerns"]) - set(case.concerns)
+                        or (answer["escalate_to_c"] and case.outcome != "C")):
+                    return answer, energy_appliances
+                from solarfix.assessment import chat_copy
+
+                reply = chat_copy(answer["reply"])
+                if reply and self.live and not (figures_supported(reply, energy_figures(*energies)) and ranking_supported(reply, *energies)):
+                    reply = None
+                if reply:
+                    return {**answer, "reply": reply}, energy_appliances
+                answer = {**answer, "reply": _chat_fallback(case, language, answer["topic"], energies)}
+                if not self.live or corrected is not None:
+                    return answer, energy_appliances
+                corrected = answer
+                live_context["correction"] = CHAT_CORRECTION
+                continue
             if response.stop_reason != "tool_use" or not isinstance(response.content, list) or not response.content:
                 raise Unavailable
             if len(response.content) + len(tool_results) > 4:
@@ -405,7 +463,10 @@ class PreviewApp:
                 arguments, result, updated = self._tool(tool, case, language, current)
                 if updated is not None:
                     energy_appliances = updated
+                    energies.append(result)
                 if self.live:
+                    if updated is not None:
+                        result = {**result, "highest_use_first": highest_use_first(result)}
                     result = {"id": tool["id"], "name": tool["name"], "arguments": arguments, "result": result}
                 tool_results.append(result)
 
@@ -458,6 +519,14 @@ class PreviewApp:
                         result[key][name] = redact_verbatim(original[name])
         diagnosis = result.get('diagnosis') or {}
         screened_fields = {key: result[key] for key in fields}
+        if preserve_report and result['technician_report']:
+            # These fields are the resident's own words, such as "the lights turn off", not advice from the model.
+            screened_fields['technician_report'] = {
+                key: value for key, value in result['technician_report'].items() if key not in REPORT_TEXT}
+        if preserve_report and diagnosis.get('evidence'):
+            # Evidence text is checked against the report word for word. Only its label comes from the model.
+            screened_fields['diagnosis'] = {**screened_fields['diagnosis'],
+                'evidence': [item['label'] for item in diagnosis['evidence']]}
         if diagnosis.get('reason') == 'battery_not_holding_charge':
             screened_fields['diagnosis'] = {**diagnosis,
                 'explanation': (diagnosis.get('explanation') or '').replace('Open-Meteo', 'weather provider')}
@@ -471,7 +540,8 @@ class PreviewApp:
                 result['diagnosis'].pop('technician_check', None)
             if result["technician_report"]:
                 old_report = result["technician_report"]
-                facts = {key: safe_report_text(old_report.get(key)) for key in REPORT_TEXT}
+                keep = resident_text if preserve_report else safe_report_text
+                facts = {key: keep(old_report.get(key)) for key in REPORT_TEXT}
                 facts["scope"] = old_report["scope"]
                 concerns = old_report["safety_concerns"]
                 if (old_report["symptoms"] and not facts["symptoms"] and result["diagnosis"]

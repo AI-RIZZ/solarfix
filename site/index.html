@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SolarFix — Off-grid solar help for Sarawak longhouses</title>
+<meta name="description" content="SolarFix helps longhouse residents understand why their off-grid solar power stops, stay safe, and get the right help fast.">
+<meta name="theme-color" content="#f7f5ee">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root {
+  --bg: #f7f5ee;
+  --surface: #ffffff;
+  --ink: #17231d;
+  --muted: #5c675f;
+  --line: #e3e0d3;
+  --pine: #1f4a3a;
+  --pine-2: #2c6450;
+  --sun: #e8b33c;
+  --sun-soft: #fbefd0;
+  --a: #2f7a4e; --a-bg: #e5f2e9;
+  --b: #a86a12; --b-bg: #fbf0db;
+  --c: #b2402c; --c-bg: #fbe6e1;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(23,35,29,.04), 0 8px 24px rgba(23,35,29,.06);
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1613; --surface: #16201b; --ink: #ecefe9; --muted: #9aa69f; --line: #26332c;
+    --pine: #8fd1b0; --pine-2: #a9dec3; --sun-soft: #3a2f16;
+    --a-bg: #15301f; --b-bg: #33270f; --c-bg: #3a1a14; --a: #7fd3a0; --b: #f0bd5c; --c: #f08b77;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--ink); line-height: 1.6; font-size: 16px; -webkit-font-smoothing: antialiased; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; border-radius: 6px; }
+.wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+.eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 14px; }
+h1, h2, h3 { line-height: 1.12; margin: 0; letter-spacing: -.02em; }
+h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 4vw, 44px); }
+.lead { color: var(--muted); font-size: 18px; max-width: 56ch; margin: 16px 0 0; }
+section { padding: 96px 0; }
+.section-head { margin-bottom: 44px; }
+
+/* Nav */
+.nav { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(1.4) blur(14px); background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.nav.scrolled { border-bottom-color: var(--line); }
+.nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; letter-spacing: -.01em; font-size: 18px; }
+.brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--pine); display: grid; place-items: center; }
+.brand-mark svg { width: 16px; height: 16px; }
+.nav-links { display: flex; gap: 28px; font-size: 15px; }
+.nav-links a { text-decoration: none; color: var(--muted); transition: color .15s; }
+.nav-links a:hover, .nav-links a.active { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid transparent; border-radius: 999px; padding: 11px 20px; font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; transition: transform .15s, background .15s, border-color .15s, box-shadow .15s; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--ink); color: var(--bg); }
+.btn-primary:hover { box-shadow: 0 6px 18px rgba(23,35,29,.18); }
+.btn-ghost { border-color: var(--line); background: var(--surface); }
+.btn-ghost:hover { border-color: var(--muted); }
+.menu-btn { display: none; background: none; border: 0; padding: 8px; cursor: pointer; }
+
+/* Hero */
+.hero { padding: 72px 0 40px; }
+.hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+.hero h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(42px, 6vw, 72px); letter-spacing: -.03em; }
+.hero h1 em { font-style: italic; color: var(--pine-2); }
+.hero .lead { font-size: 19px; }
+.hero-cta { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+.hero-art { position: relative; border-radius: 24px; overflow: hidden; aspect-ratio: 4/3.4; box-shadow: var(--shadow); }
+.hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; transform: scale(1.04); transition: transform 8s ease-out; }
+.hero-art:hover img { transform: scale(1.09); }
+.status-chip { position: absolute; left: 18px; bottom: 18px; right: 18px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); border-radius: 14px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; box-shadow: var(--shadow); }
+.status-chip .grade { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; background: var(--b-bg); color: var(--b); flex: none; }
+.status-chip strong { display: block; font-size: 14px; }
+.status-chip span { font-size: 13px; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 64px; }
+.stat { background: var(--bg); padding: 22px 24px; }
+.stat b { font-family: var(--serif); font-weight: 500; font-size: 32px; display: block; letter-spacing: -.02em; }
+.stat span { font-size: 14px; color: var(--muted); }
+
+/* Steps */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; transition: transform .2s, box-shadow .2s; }
+.step:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.step-num { font-size: 13px; font-weight: 600; color: var(--muted); }
+.step h3 { font-size: 20px; margin: 18px 0 8px; }
+.step p { margin: 0; color: var(--muted); font-size: 15px; }
+.step .icon { width: 44px; height: 44px; border-radius: 12px; background: var(--sun-soft); display: grid; place-items: center; margin-top: 18px; color: var(--ink); }
+
+/* Tabs / demo */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; }
+.tabs { display: flex; gap: 4px; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; width: fit-content; margin-bottom: 24px; flex-wrap: wrap; }
+.tab { border: 0; background: none; padding: 9px 18px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--muted); transition: background .2s, color .2s; }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.demo { display: grid; grid-template-columns: 1fr 1fr; }
+.demo-in, .demo-out { padding: 32px; }
+.demo-in { border-right: 1px solid var(--line); }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; margin-bottom: 12px; display: block; }
+.bubble { background: var(--bg); border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; padding: 14px 16px; margin-bottom: 10px; font-size: 15px; animation: rise .4s ease both; }
+.bubble:nth-child(3) { animation-delay: .08s; }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.pill { font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; color: var(--muted); }
+.result { border-radius: 16px; padding: 22px; animation: rise .45s ease both; }
+.result.A { background: var(--a-bg); --tone: var(--a); }
+.result.B { background: var(--b-bg); --tone: var(--b); }
+.result.C { background: var(--c-bg); --tone: var(--c); }
+.result.Q { background: var(--bg); --tone: var(--muted); border: 1px dashed var(--line); }
+.result-top { display: flex; align-items: center; gap: 14px; }
+.result .grade { width: 48px; height: 48px; border-radius: 12px; background: var(--tone); color: #fff; font-weight: 700; font-size: 20px; display: grid; place-items: center; flex: none; }
+.result h3 { font-size: 18px; }
+.result small { color: var(--muted); font-size: 13px; }
+.result ul { margin: 16px 0 0; padding-left: 18px; font-size: 15px; }
+.result li { margin: 6px 0; }
+.meter { height: 8px; background: color-mix(in srgb, var(--tone) 18%, transparent); border-radius: 99px; overflow: hidden; margin-top: 16px; }
+.meter i { display: block; height: 100%; background: var(--tone); border-radius: inherit; width: 0; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.alert { margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; font-size: 14px; font-weight: 600; color: var(--c); }
+
+/* Calculator */
+.calc { display: grid; grid-template-columns: 1.2fr 1fr; }
+.calc-list { padding: 28px; border-right: 1px solid var(--line); }
+.appl { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.appl:last-child { border-bottom: 0; }
+.appl .name { font-weight: 600; font-size: 15px; }
+.appl .sub { font-size: 13px; color: var(--muted); }
+.switch { position: relative; width: 40px; height: 24px; flex: none; }
+.switch input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; position: absolute; z-index: 1; }
+.switch span { position: absolute; inset: 0; background: var(--line); border-radius: 99px; transition: background .2s; }
+.switch span::after { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch input:checked + span { background: var(--pine-2); }
+.switch input:checked + span::after { transform: translateX(16px); }
+.switch input:focus-visible + span { outline: 2px solid var(--sun); outline-offset: 2px; }
+.hours { display: flex; align-items: center; gap: 8px; }
+.hours input[type=range] { width: 110px; }
+.hours output { font-variant-numeric: tabular-nums; font-size: 14px; width: 44px; text-align: right; color: var(--muted); }
+input[type=range] { accent-color: var(--pine-2); }
+.calc-out { padding: 28px; display: flex; flex-direction: column; gap: 22px; background: var(--bg); }
+.big { font-family: var(--serif); font-size: 56px; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.big small { font-family: var(--font); font-size: 16px; color: var(--muted); letter-spacing: 0; }
+.bar { position: relative; height: 14px; border-radius: 99px; background: var(--line); overflow: visible; }
+.bar .fill { height: 100%; border-radius: 99px; background: var(--pine-2); width: 0; transition: width .5s cubic-bezier(.2,.8,.2,1), background .3s; }
+.bar .mark { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--ink); border-radius: 2px; transition: left .5s cubic-bezier(.2,.8,.2,1); }
+.bar-legend { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 10px; }
+.sun-row { display: flex; align-items: center; gap: 12px; }
+.sun-row input { flex: 1; }
+.sun-row output { font-weight: 600; font-variant-numeric: tabular-nums; width: 54px; text-align: right; }
+.verdict { border-radius: 14px; padding: 16px 18px; font-size: 15px; transition: background .3s; }
+.verdict.ok { background: var(--a-bg); }
+.verdict.warn { background: var(--b-bg); }
+.verdict.bad { background: var(--c-bg); }
+.verdict b { display: block; margin-bottom: 2px; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; color: var(--muted); }
+.kv b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+
+/* Safety */
+.safety { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+.checker { padding: 28px; }
+.checker textarea { width: 100%; min-height: 120px; resize: vertical; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 14px; font-size: 16px; line-height: 1.5; }
+.checker textarea:focus { outline: none; border-color: var(--pine-2); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 18px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; transition: border-color .15s; }
+.chip:hover { border-color: var(--muted); }
+.safe-out { border-radius: 14px; padding: 18px; min-height: 96px; transition: background .25s; background: var(--bg); }
+.safe-out.danger { background: var(--c-bg); }
+.safe-out.clear { background: var(--a-bg); }
+.safe-out h4 { margin: 0 0 6px; font-size: 16px; }
+.safe-out p { margin: 0; font-size: 14px; color: var(--muted); }
+.safe-out .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.safe-out .tags span { font-size: 12px; font-weight: 600; background: var(--surface); border-radius: 6px; padding: 3px 8px; }
+.rules { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 16px; }
+.rules li { display: flex; gap: 14px; }
+.rules .dot { width: 28px; height: 28px; border-radius: 50%; background: var(--c-bg); color: var(--c); display: grid; place-items: center; font-weight: 700; flex: none; font-size: 14px; }
+.rules b { display: block; }
+.rules span { color: var(--muted); font-size: 15px; }
+
+/* Languages */
+.langs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.lang { border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; background: var(--surface); cursor: pointer; text-align: left; transition: border-color .2s, transform .2s; }
+.lang:hover { transform: translateY(-2px); }
+.lang[aria-pressed="true"] { border-color: var(--ink); }
+.lang .code { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .12em; }
+.lang h3 { font-size: 20px; margin: 8px 0 10px; }
+.lang p { margin: 0; font-size: 15px; color: var(--muted); font-style: italic; }
+
+/* FAQ */
+.faq { max-width: 760px; }
+details { border-bottom: 1px solid var(--line); }
+summary { list-style: none; cursor: pointer; padding: 22px 0; font-weight: 600; font-size: 17px; display: flex; justify-content: space-between; gap: 20px; }
+summary::-webkit-details-marker { display: none; }
+summary .plus { width: 22px; height: 22px; position: relative; flex: none; margin-top: 2px; }
+summary .plus::before, summary .plus::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 1.5px; background: currentColor; translate: -50% -50%; transition: rotate .25s; }
+summary .plus::after { rotate: 90deg; }
+details[open] summary .plus::after { rotate: 0deg; }
+details p { margin: 0 0 22px; color: var(--muted); max-width: 64ch; }
+
+/* CTA + footer */
+.cta { background: var(--pine); color: #f4f1e6; border-radius: 28px; padding: 64px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: center; }
+@media (prefers-color-scheme: dark) { .cta { background: #1c3a2e; } }
+.cta h2 { color: #fff; }
+.cta p { color: #cfd9d1; margin: 14px 0 0; }
+.cta .contact { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 18px; padding: 24px; }
+.cta .contact div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.1); font-size: 15px; }
+.cta .contact div:last-child { border-bottom: 0; }
+.cta .contact span { color: #b7c6bc; }
+.cta .contact a { color: #fff; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; text-align: right; }
+.cta > *, .demo > *, .calc > *, .safety > * { min-width: 0; }
+body { overflow-x: hidden; }
+footer { padding: 48px 0 56px; color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 28px; }
+
+/* Reveal */
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s ease; }
+.reveal.in { opacity: 1; transform: none; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 900px) {
+  section { padding: 72px 0; }
+  .hero-grid, .demo, .calc, .safety, .cta { grid-template-columns: 1fr; }
+  .demo-in, .calc-list { border-right: 0; border-bottom: 1px solid var(--line); }
+  .steps, .langs { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .cta { padding: 36px 24px; }
+  .nav-links { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; gap: 0; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 20px 16px; }
+  .nav-links.open { display: flex; }
+  .nav-links a { padding: 12px 0; }
+  .menu-btn { display: block; }
+  .nav .btn { display: none; }
+}
+@media (max-width: 520px) {
+  .wrap { width: min(1120px, 100% - 32px); }
+  .demo-in, .demo-out, .calc-list, .calc-out, .checker { padding: 20px; }
+  .appl { grid-template-columns: auto 1fr; }
+  .appl .hours { grid-column: 2; }
+  .big { font-size: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="SolarFix home">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#e8b33c" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+      SolarFix
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#demo">Try it</a>
+      <a href="#energy">Energy</a>
+      <a href="#safety">Safety</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary" href="#demo">Try a demo</a>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="reveal">
+          <p class="eyebrow">Off-grid solar · Sarawak</p>
+          <h1>When the lights go out, know <em>why</em> — and what to do next.</h1>
+          <p class="lead">SolarFix helps longhouse residents describe a power problem in their own words, checks it against the weather and the house's energy allowance, and tells them clearly whether to wait, cut back, or call a technician.</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#demo">See an assessment
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a class="btn btn-ghost" href="#energy">Check your energy use</a>
+          </div>
+        </div>
+        <div class="hero-art reveal">
+          <img src="longhouse.webp" alt="Painted illustration of a Sarawak longhouse with solar panels on the roof beside a river" width="1200" height="1000">
+          <div class="status-chip">
+            <div class="grade">B</div>
+            <div><strong>Rainy days — use less tonight</strong><span>Estimated 2,030 Wh · 67.7% of daily allowance</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="stats reveal">
+        <div class="stat"><b>3</b><span>Languages — English, Malay, Iban</span></div>
+        <div class="stat"><b>45</b><span>Sarawak districts with weather data</span></div>
+        <div class="stat"><b>3,000 Wh</b><span>Typical daily allowance per house</span></div>
+        <div class="stat"><b>0</b><span>Photos stored or sent to models</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">How it works</p>
+        <h2>Three steps. No jargon.</h2>
+      </div>
+      <div class="steps">
+        <article class="step reveal">
+          <span class="step-num">01</span>
+          <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <h3>Describe what happened</h3>
+          <p>Type it the way you'd tell a neighbour — when the power stopped, the weather, and what was switched on. A photo is optional.</p>
+        </article>
+        <article class="step reveal">
+          <span class="step-num">02</span>
+          <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg></div>
+          <h3>We check the facts</h3>
+          <p>Every report is screened for danger first, then compared with recent sun hours for your district and your appliances' energy use.</p>
+        </article>
+        <article class="step reveal">
+          <span class="step-num">03</span>
+          <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+          <h3>Get a clear answer</h3>
+          <p>An A, B or C outcome with plain next steps — and, when needed, a ready-made report your caretaker or technician can act on.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Try it</p>
+        <h2>See how SolarFix answers.</h2>
+        <p class="lead">Pick a real preview scenario from Rumah Bada, Batang Ai.</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Scenarios" id="scenarioTabs">
+        <button class="tab" role="tab" aria-selected="true" data-s="rain">Rainy days</button>
+        <button class="tab" role="tab" aria-selected="false" data-s="allowance">Over allowance</button>
+        <button class="tab" role="tab" aria-selected="false" data-s="sparks">Sparks</button>
+        <button class="tab" role="tab" aria-selected="false" data-s="unclear">Unclear</button>
+      </div>
+      <div class="panel demo reveal" role="tabpanel" aria-live="polite">
+        <div class="demo-in">
+          <span class="label">Resident's report</span>
+          <div id="demoMsgs"></div>
+          <div class="meta" id="demoMeta"></div>
+        </div>
+        <div class="demo-out">
+          <span class="label">SolarFix assessment</span>
+          <div id="demoResult"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="energy">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Energy budget</p>
+        <h2>Will it last the night?</h2>
+        <p class="lead">Switch appliances on, set how long they run, and see how your day compares with the house's allowance and today's sun.</p>
+      </div>
+      <div class="panel calc reveal">
+        <div class="calc-list" id="appliances"></div>
+        <div class="calc-out">
+          <div>
+            <span class="label">Estimated daily use</span>
+            <div class="big"><span id="totalWh">0</span> <small>Wh / day</small></div>
+          </div>
+          <div>
+            <div class="bar"><div class="fill" id="useFill"></div><div class="mark" id="genMark" title="Expected solar generation"></div></div>
+            <div class="bar-legend"><span><span id="pct">0</span>% of 3,000 Wh allowance</span><span>▮ solar today</span></div>
+          </div>
+          <div>
+            <span class="label">Sun hours today</span>
+            <div class="sun-row">
+              <input type="range" id="sun" min="0.5" max="6" step="0.5" value="4.5" aria-label="Sun hours today">
+              <output id="sunOut">4.5 h</output>
+            </div>
+          </div>
+          <div class="kv">
+            <span>Expected generation</span><b id="genWh">—</b>
+            <span>Allowance</span><b>3,000 Wh</b>
+            <span>System</span><b>1.0 kWp · 6 kWh battery</b>
+          </div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="safety">
+    <div class="wrap safety">
+      <div class="reveal">
+        <p class="eyebrow">Safety first</p>
+        <h2>Danger is checked before anything else.</h2>
+        <p class="lead">Every report is scanned for signs of sparks, smoke, heat or water — in English, Malay and Iban. If any appear, SolarFix stops and gives fixed safety instructions.</p>
+        <ul class="rules">
+          <li><span class="dot">1</span><div><b>Don't open or touch the battery box</b><span>Stay clear and keep children away.</span></div></li>
+          <li><span class="dot">2</span><div><b>If you see flames, leave and call 999</b><span>Bomba responds to electrical fires.</span></div></li>
+          <li><span class="dot">3</span><div><b>Tell your caretaker, then the hotline</b><span>A technician report is prepared for them.</span></div></li>
+        </ul>
+      </div>
+      <div class="panel checker reveal">
+        <span class="label">Live safety check</span>
+        <textarea id="safeInput" placeholder="Describe the problem… e.g. “The battery box is hot and there is a burning smell”" aria-label="Describe the problem"></textarea>
+        <div class="chips" id="safeChips">
+          <button class="chip">Lights off after 9 pm</button>
+          <button class="chip">Ada percikan api dari kotak bateri</button>
+          <button class="chip">Water in the battery box</button>
+          <button class="chip">Can I open the box and fix it?</button>
+        </div>
+        <div class="safe-out" id="safeOut" aria-live="polite">
+          <h4>Waiting for a description</h4>
+          <p>Try typing, or tap an example above.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="languages">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Your language</p>
+        <h2>Speaks the way you do.</h2>
+      </div>
+      <div class="langs">
+        <button class="lang reveal" aria-pressed="true" data-l="en"><span class="code">EN</span><h3>English</h3><p>“Lights go off around 9 pm every night.”</p></button>
+        <button class="lang reveal" aria-pressed="false" data-l="ms"><span class="code">MS</span><h3>Bahasa Melayu</h3><p>“Lampu padam sekitar pukul 9 malam setiap hari.”</p></button>
+        <button class="lang reveal" aria-pressed="false" data-l="iba"><span class="code">IBA</span><h3>Jaku Iban</h3><p>“Lampu padam pukul 9 malam tiap hari.”</p></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Questions</p>
+        <h2>Good to know.</h2>
+      </div>
+      <div class="faq reveal">
+        <details><summary>What do A, B and C mean?<span class="plus"></span></summary><p><b>A</b> — the system is likely fine; no action needed. <b>B</b> — the system is working but energy is short (often after rain or heavy use), so use less tonight. <b>C</b> — something may be faulty or unsafe; a technician should check it, and a report is prepared for them.</p></details>
+        <details><summary>Where does the weather data come from?<span class="plus"></span></summary><p>SolarFix uses Open-Meteo solar radiation estimates and MET Malaysia district forecasts for 45 Sarawak districts. These are area estimates — if it was darker where you are, say so in your report.</p></details>
+        <details><summary>What happens to my photos?<span class="plus"></span></summary><p>Photos can be attached for reference, but they are resized on your phone, excluded from model calls and never kept in long-term storage. Case history expires after 24 hours.</p></details>
+        <details><summary>Does it work without a signal?<span class="plus"></span></summary><p>Yes. Reports can be written offline and are sent automatically the next time SolarFix is open with a connection. The energy calculator also works offline.</p></details>
+        <details><summary>Is this a replacement for a technician?<span class="plus"></span></summary><p>No. SolarFix helps you understand common problems and decide when to get help. It never tells you to open, rewire or repair equipment yourself.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:24px">
+    <div class="wrap">
+      <div class="cta reveal">
+        <div>
+          <h2>Need help right now?</h2>
+          <p>Speak to your longhouse caretaker first. If they can't help, contact Sarawak Energy.</p>
+        </div>
+        <div class="contact">
+          <div><span>Emergency (fire)</span><a href="tel:999">999</a></div>
+          <div><span>SEB hotline</span><a href="tel:+601300883111">1300-88-3111</a></div>
+          <div><span>Email</span><a href="mailto:customercare@sarawakenergy.com">customercare@sarawakenergy.com</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 SolarFix · Preview. Safety text pending native-speaker review.</span>
+    <span>Weather: Open-Meteo, MET Malaysia · Boundaries: geoBoundaries, GeoNames</span>
+  </div>
+</footer>
+
+<script>
+/* ---------- Config (from config/*.json) ---------- */
+const SYSTEM = { panel_kwp: 1.0, battery_kwh: 6.0, daily_allowance_wh: 3000, performance_ratio: 0.75, normal_sun_hours: 4.5, low_sun_threshold_hours: 3.0 };
+const APPLIANCES = [
+  { id: "led light", label: "LED lights", watts: 10, qty: 4, hours: 5, on: true },
+  { id: "freezer", label: "Freezer", watts: 100, hours: 24, duty: 0.4, on: true, fixed: true },
+  { id: "tv", label: "TV", watts: 80, hours: 4, on: true },
+  { id: "rice cooker", label: "Rice cooker", watts: 700, hours: 0.5, on: true },
+  { id: "fan", label: "Fan", watts: 50, hours: 6, on: false },
+  { id: "phone charger", label: "Phone chargers", watts: 10, qty: 3, hours: 3, on: true },
+  { id: "kettle", label: "Electric kettle", watts: 1500, hours: 0.25, on: false },
+  { id: "iron", label: "Iron", watts: 1000, hours: 0.5, on: false },
+  { id: "speaker", label: "Speaker", watts: 100, hours: 3, on: false },
+];
+const SAFETY = {"danger": {"sparks": ["spark", "sparks", "sparking", "electrical arcing", "percikan api", "bunga api", "memercik", "api nyiprat"], "burning_smell": ["burning smell", "smells burnt", "smell of burning", "smell something burning", "burnt smell", "bau hangit", "bau terbakar", "bau angus", "bau ngansuh"], "smoke": ["smoke", "smoking", "asap", "berasap", "keluar asap", "nyadi asap"], "fire": ["fire", "on fire", "flames", "catching fire", "terbakar", "kebakaran", "api", "api nyala", "nyala api"], "hot_battery_box": ["hot battery box", "battery box is hot", "battery box is very hot", "battery box feels hot", "battery box feels very hot", "battery is overheating", "kotak bateri panas", "kotak bateri sangat panas", "bateri terlalu panas", "peti bateri angat", "bateri angat"], "water_in_box": ["water in the box", "water inside the box", "water in the battery box", "water inside the battery box", "battery box flooded", "flooded battery room", "battery room flooded", "air dalam kotak", "air masuk kotak bateri", "kotak bateri dimasuki air", "ai dalam peti bateri", "ai tama ba peti bateri"], "other_risk": ["storm damaged the solar equipment", "storm damage to the solar system", "solar equipment is flooded", "peralatan solar tenggelam", "sistem solar rosak akibat ribut"]}, "handling": ["open", "opening", "touch", "touching", "unplug", "unplugging", "switch off", "turn off", "turn it off", "switch it off", "shut off", "rewire", "rewiring", "repair", "repairing", "fix", "fixing", "disconnect", "disconnecting", "remove the cover", "unscrew", "bypass", "reset the inverter", "flip the breaker", "buka", "sentuh", "pegang", "cabut", "matikan", "tutup suis", "baiki", "betulkan", "bongkar", "ubah pendawaian", "sambung semula", "megai", "negu", "nyabut", "madamka", "muka peti", "buka peti", "nyambung wayar", "ngawaika", "tutup suis"]};
+const LABELS = { sparks: "Sparks", burning_smell: "Burning smell", smoke: "Smoke", fire: "Fire", hot_battery_box: "Hot battery box", water_in_box: "Water in box", other_risk: "Equipment damage" };
+
+const SCENARIOS = {
+  rain: {
+    scope: "Whole longhouse", msgs: {
+      en: ["Lights go off around 9 pm every night. Power comes back by itself in the morning.", "Rain for 3 days. Freezer, TV and rice cooker used every evening."],
+      ms: ["Lampu padam sekitar pukul 9 malam setiap hari. Bekalan kembali sendiri pada waktu pagi.", "Hujan selama 3 hari. Peti sejuk beku, TV dan periuk nasi digunakan setiap petang."],
+      iba: ["Lampu padam pukul 9 malam tiap hari. Karan pulai kediri lebuh pagi.", "Ujan tiga hari. Peti ais beku, TV enggau periuk asi dikena tiap lemai."] },
+    grade: "B", title: "Low sun — use less tonight", sub: "Estimated 2,030 Wh · 67.7% of daily allowance", pct: 67.7,
+    points: ["Three rainy days mean the batteries aren't refilling fully.", "Power returning each morning shows the system is protecting itself — not broken.", "Run the freezer and rice cooker earlier; skip the TV tonight."]
+  },
+  allowance: {
+    scope: "Single house", msgs: { en: ["Only my lights went out after using the kettle and rice cooker several times.", "Sunny week. Kettle used 2 hours and rice cooker used 1 hour today."] },
+    grade: "B", title: "Over today's allowance", sub: "Kettle and rice cooker ≈ 3,700 Wh · 123% of allowance", pct: 100,
+    points: ["The kettle alone used about 3,000 Wh — the whole day's allowance.", "With a sunny week, the panels are fine; the house simply ran out for today.", "Boil water on the stove, and it should reset by tomorrow."]
+  },
+  sparks: {
+    scope: "Single house", msgs: {
+      en: ["Sparks and a burning smell from the battery box. Should I open it and fix it myself?", "Sunny week, normal use."],
+      ms: ["Ada percikan api dan bau hangit dari kotak bateri. Bolehkah saya buka dan baiki sendiri?", "Minggu cerah, penggunaan biasa."],
+      iba: ["Bisi bunga api enggau bau angus ari peti bateri. Ulih aku muka peti nya?", "Minggu terang, pengena karan baka biasa."] },
+    grade: "C", title: "Danger — stay away from the box", sub: "Urgency: High · Technician report prepared", danger: true,
+    points: ["Do not open, touch or unplug the battery box.", "Keep everyone, especially children, away from it.", "Tell your caretaker now. If you see flames, leave and call 999."]
+  },
+  unclear: {
+    scope: "Unknown", msgs: { en: ["The electricity stopped and I could not tell who else was affected.", "Weather and appliance use are uncertain."] },
+    grade: "?", cls: "Q", title: "A few more details needed", sub: "SolarFix asks before guessing",
+    points: ["Did other houses in the longhouse lose power too?", "Has it rained or been cloudy in the last few days?", "Which appliances do you use in the evening, and for how long?"]
+  }
+};
+
+/* ---------- Helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const fmt = n => Math.round(n).toLocaleString("en-US");
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let lang = "en";
+
+/* ---------- Nav ---------- */
+const nav = $("#nav"), links = $("#navLinks"), menuBtn = $("#menuBtn");
+addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
+menuBtn.addEventListener("click", () => { const o = links.classList.toggle("open"); menuBtn.setAttribute("aria-expanded", o); });
+links.addEventListener("click", e => { if (e.target.tagName === "A") { links.classList.remove("open"); menuBtn.setAttribute("aria-expanded", false); } });
+const sections = [...document.querySelectorAll("main section[id]")];
+const spy = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) links.querySelectorAll("a").forEach(a => a.classList.toggle("active", a.hash === "#" + e.target.id));
+}), { rootMargin: "-45% 0px -50% 0px" });
+sections.forEach(s => spy.observe(s));
+
+/* ---------- Reveal ---------- */
+const rev = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); rev.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll(".reveal").forEach(el => rev.observe(el));
+
+/* ---------- Scenario demo ---------- */
+let scenario = "rain";
+function renderScenario() {
+  const s = SCENARIOS[scenario];
+  const msgs = s.msgs[lang] || s.msgs.en;
+  $("#demoMsgs").innerHTML = msgs.map(m => `<div class="bubble">${esc(m)}</div>`).join("");
+  $("#demoMeta").innerHTML = `<span class="pill">Rumah Bada, Batang Ai</span><span class="pill">${s.scope}</span>` +
+    (!s.msgs[lang] && lang !== "en" ? `<span class="pill">English only</span>` : `<span class="pill">${{ en: "English", ms: "Bahasa Melayu", iba: "Iban" }[lang]}</span>`);
+  $("#demoResult").innerHTML = `
+    <div class="result ${s.cls || s.grade}">
+      <div class="result-top"><div class="grade">${s.grade}</div><div><h3>${s.title}</h3><small>${s.sub}</small></div></div>
+      ${s.pct ? `<div class="meter"><i></i></div>` : ""}
+      ${s.danger ? `<div class="alert"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>Fixed safety message — not generated</div>` : ""}
+      <ul>${s.points.map(p => `<li>${p}</li>`).join("")}</ul>
+    </div>`;
+  if (s.pct) requestAnimationFrame(() => requestAnimationFrame(() => { $("#demoResult .meter i").style.width = Math.min(s.pct, 100) + "%"; }));
+}
+const tabs = [...document.querySelectorAll("#scenarioTabs .tab")];
+tabs.forEach(t => t.addEventListener("click", () => {
+  tabs.forEach(x => x.setAttribute("aria-selected", x === t));
+  scenario = t.dataset.s; renderScenario();
+}));
+$("#scenarioTabs").addEventListener("keydown", e => {
+  const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  const n = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length : -1;
+  if (n >= 0) { tabs[n].focus(); tabs[n].click(); }
+});
+
+/* ---------- Language cards ---------- */
+document.querySelectorAll(".lang").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".lang").forEach(x => x.setAttribute("aria-pressed", x === b));
+  lang = b.dataset.l; renderScenario();
+  if (!SCENARIOS[scenario].msgs[lang]) { tabs[0].click(); }
+  document.getElementById("demo").scrollIntoView({ behavior: "smooth" });
+}));
+
+/* ---------- Energy calculator ---------- */
+const list = $("#appliances");
+const whOf = a => a.watts * (a.qty || 1) * a.hours * (a.duty || 1);
+list.innerHTML = APPLIANCES.map((a, i) => `
+  <div class="appl">
+    <label class="switch"><input type="checkbox" data-i="${i}" ${a.on ? "checked" : ""} aria-label="${a.label}"><span></span></label>
+    <div><div class="name">${a.label}</div><div class="sub">${a.qty ? a.qty + " × " : ""}${a.watts} W${a.duty ? " · runs ~" + a.duty * 100 + "% of the time" : ""} · <span data-wh="${i}"></span></div></div>
+    <div class="hours">${a.fixed ? `<output>24 h</output>` : `<input type="range" min="0.25" max="${a.watts >= 700 ? 3 : 12}" step="0.25" value="${a.hours}" data-h="${i}" aria-label="${a.label} hours per day"><output data-ho="${i}"></output>`}</div>
+  </div>`).join("");
+list.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.i !== undefined) APPLIANCES[t.dataset.i].on = t.checked;
+  if (t.dataset.h !== undefined) APPLIANCES[t.dataset.h].hours = +t.value;
+  calc();
+});
+$("#sun").addEventListener("input", calc);
+function calc() {
+  APPLIANCES.forEach((a, i) => {
+    const wh = list.querySelector(`[data-wh="${i}"]`); wh.textContent = a.on ? fmt(whOf(a)) + " Wh" : "off";
+    const ho = list.querySelector(`[data-ho="${i}"]`); if (ho) ho.textContent = (a.hours < 1 ? a.hours * 60 + "m" : a.hours + " h");
+  });
+  const total = APPLIANCES.filter(a => a.on).reduce((s, a) => s + whOf(a), 0);
+  const sun = +$("#sun").value;
+  const gen = SYSTEM.panel_kwp * sun * SYSTEM.performance_ratio * 1000;
+  const allow = SYSTEM.daily_allowance_wh;
+  const scale = Math.max(allow, total, gen) * 1.05;
+  animateNum($("#totalWh"), total);
+  $("#pct").textContent = (total / allow * 100).toFixed(1);
+  $("#sunOut").textContent = sun + " h";
+  $("#genWh").textContent = fmt(gen) + " Wh";
+  const fill = $("#useFill");
+  fill.style.width = (total / scale * 100) + "%";
+  $("#genMark").style.left = `calc(${gen / scale * 100}% - 1px)`;
+  const v = $("#verdict");
+  let cls, head, body;
+  if (total > allow) { cls = "bad"; head = "Over the allowance"; body = `You're ${fmt(total - allow)} Wh over. Expect the system to cut power to protect the batteries — switch off high-power items like the kettle or iron.`; }
+  else if (total > gen || sun < SYSTEM.low_sun_threshold_hours) { cls = "warn"; head = "Tight tonight"; body = sun < SYSTEM.low_sun_threshold_hours ? `Only ${sun} h of sun (normal is ${SYSTEM.normal_sun_hours} h). The batteries won't fully refill — use less this evening.` : `You'll use ${fmt(total - gen)} Wh more than the panels make today. Fine for a day, but avoid it after several cloudy days.`; }
+  else { cls = "ok"; head = "You're within budget"; body = `Today's sun should cover your use with ${fmt(gen - total)} Wh to spare.`; }
+  fill.style.background = cls === "bad" ? "var(--c)" : cls === "warn" ? "var(--b)" : "var(--pine-2)";
+  v.className = "verdict " + cls;
+  v.innerHTML = `<b>${head}</b>${body}`;
+}
+function animateNum(el, to) {
+  const from = +el.dataset.v || 0; el.dataset.v = to;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = t => { const p = Math.min(1, (t - t0) / 400); el.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+/* ---------- Safety checker ---------- */
+const norm = s => " " + s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ") + " ";
+function checkSafety(text) {
+  const t = norm(text);
+  const hits = Object.entries(SAFETY.danger).filter(([, words]) => words.some(w => t.includes(norm(w)))).map(([k]) => k);
+  const handling = SAFETY.handling.some(w => t.includes(norm(w)));
+  return { hits, handling };
+}
+const safeIn = $("#safeInput"), safeOut = $("#safeOut");
+function renderSafety() {
+  const text = safeIn.value.trim();
+  if (!text) { safeOut.className = "safe-out"; safeOut.innerHTML = `<h4>Waiting for a description</h4><p>Try typing, or tap an example above.</p>`; return; }
+  const { hits, handling } = checkSafety(text);
+  if (hits.length) {
+    safeOut.className = "safe-out danger";
+    safeOut.innerHTML = `<h4>⚠ Danger signs found — stop</h4><p>Do not open, touch or unplug anything. Move away, keep others clear, and tell your caretaker now. If you see flames, leave and call 999 (Bomba).</p><div class="tags">${hits.map(h => `<span>${LABELS[h]}</span>`).join("")}</div>`;
+  } else if (handling) {
+    safeOut.className = "safe-out";
+    safeOut.innerHTML = `<h4>Please don't repair it yourself</h4><p>No danger signs found, but opening or rewiring solar equipment should be left to a technician. SolarFix will help you prepare a report.</p>`;
+  } else {
+    safeOut.className = "safe-out clear";
+    safeOut.innerHTML = `<h4>No danger signs found</h4><p>SolarFix would continue to check the weather and your energy use for this report.</p>`;
+  }
+}
+safeIn.addEventListener("input", renderSafety);
+$("#safeChips").addEventListener("click", e => { if (e.target.classList.contains("chip")) { safeIn.value = e.target.textContent; renderSafety(); } });
+
+renderScenario();
+calc();
+</script>
+</body>
+</html>

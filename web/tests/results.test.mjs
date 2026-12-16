@@ -192,3 +192,18 @@ test('past sun adds exactly one report row and stays hidden on safety responses'
   assert.equal(safety.children[0].className, 'next-action urgent-action');
   assert.match(contents(technician(after)), /None reported/);
 });
+
+test('a working system shows the photo findings but no technician report', () => {
+  globalThis.document = fakeDocument;
+  const base = dangerResult('en', ['sparks'], 'single_house');
+  const report = { ...base.technician_report, photo: { status: 'provided', observations: ['Solar panels on a roof.'] } };
+  const show = outcome => {
+    const section = new Element();
+    renderResult(section, { ...emptyResult('en', 'complete'), technician_report: report,
+      diagnosis: { outcome, reason: outcome === 'A' ? 'working_normally' : 'fault_evidence', explanation: null } }, 'en', key => key);
+    return contents(section);
+  };
+  assert.match(show('A'), /Solar panels on a roof/);
+  assert.doesNotMatch(show('A'), /report_components|technician_view|prepared_report/);
+  assert.match(show('C'), /report_components/);
+});

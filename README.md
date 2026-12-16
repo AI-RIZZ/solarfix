@@ -2,6 +2,13 @@
 
 SolarFix is a phone-friendly local preview of the PartyRock assistant for off-grid solar systems in Sarawak longhouses. It runs with fixture responses and needs no AWS credentials.
 
+[V2 design, verification and preview guide](docs/solarfix/review.md)
+
+## Conversational energy planner
+
+The Energy Planner works manually offline. The local Python server also provides text forecasting.
+See [Planner setup and engineering notes](docs/solarfix/forecaster.md) for live Bedrock access, trial mode, data use and limits.
+
 ## Run the preview
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 24 or later. From the repository root, run the following commands.
@@ -13,7 +20,7 @@ npm run build --prefix web
 uv run --project src python -m solarfix.local
 ```
 
-Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Choose **Rainy days**, then **Get assessment**. The fixture returns B with an estimated 2,030 Wh, or 67.7% of the daily allowance. Ask “How much energy was used?” in chat. The **Sparks** demo returns C, High, a technician report, and fixed safety messages.
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Choose **Report a problem**, then **Rainy days**, then **Get assessment**. The fixture returns B with an estimated 1,630 Wh, or 54.3% of the daily allowance. Ask “How much energy was used?” in chat. The **Sparks** demo returns C, High, a technician report, and fixed safety messages.
 
 This Windows workspace also has a local virtual environment. Once the web app is built, `src\.venv\Scripts\python.exe -m solarfix.local` runs the same preview. The optional `--port` flag selects another loopback port.
 

@@ -56,7 +56,38 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `area_in_week` | in the last 7 days | dalam 7 hari lalu |
 | `area_invalid_code` | Use 3–16 letters, numbers or dashes. | Guna 3–16 huruf, nombor atau tanda sempang. |
 | `area_loading` | Loading area information… | Sedang memuatkan maklumat kawasan… |
+| `area_local_preview` | Local preview: select Show demo data to explore the original Around Me reports. Live area reports and longhouse lookup require the AWS deployment. | Pratonton tempatan: pilih Papar data demo untuk melihat laporan Sekitar saya. Laporan kawasan sebenar dan carian rumah panjang memerlukan pelaksanaan AWS. |
 | `area_many_homes` | {count} homes | {count} rumah |
+| `area_map_approx` | Location approximate: placed at {near}. | Lokasi anggaran: diletakkan di {near}. |
+| `area_map_category` | {count}: {category} | {count}: {category} |
+| `area_map_credit` | SARES list: Sarawak Energy (May 2023). Map © OpenStreetMap contributors; satellite imagery © Esri. Village locations come from OpenStreetMap and GeoNames, and some are approximate. | Senarai SARES: Sarawak Energy (Mei 2023). Peta © penyumbang OpenStreetMap; imej satelit © Esri. Lokasi kampung daripada OpenStreetMap dan GeoNames, dan sesetengahnya anggaran. |
+| `area_map_demo` | Example reports, not real ones. | Contoh laporan, bukan laporan sebenar. |
+| `area_map_find` | Find | Cari |
+| `area_map_here` | {homes} homes reported problems within about 1 km of here. | {homes} rumah melaporkan masalah dalam lingkungan kira-kira 1 km dari sini. |
+| `area_map_here_none` | No area here had 3 or more homes report a problem in this period. | Tiada kawasan di sini dengan 3 atau lebih rumah melaporkan masalah dalam tempoh ini. |
+| `area_map_hint` | Tap the map or a pin to see what was reported there. | Ketik peta atau pin untuk melihat apa yang dilaporkan di situ. |
+| `area_map_intro` | Pins show SARES solar villages and longhouses. Shaded circles show areas where 3 or more homes reported a problem. Tap anywhere on the map to see what was reported there. | Pin menunjukkan kampung dan rumah panjang solar SARES. Bulatan berlorek menunjukkan kawasan di mana 3 atau lebih rumah melaporkan masalah. Ketik di mana-mana pada peta untuk melihat apa yang dilaporkan di situ. |
+| `area_map_legend_approx` | Dashed pin: location approximate, placed at the river mouth in its address. | Pin putus-putus: lokasi anggaran, diletakkan di muara sungai dalam alamatnya. |
+| `area_map_legend_danger` | Red dashed edge: danger signs reported there (not confirmed). | Garis putus-putus merah: tanda bahaya dilaporkan di situ (belum disahkan). |
+| `area_map_legend_reports` | Shaded circle: an area about 1 km across where 3 or more homes reported. Darker where areas overlap or more homes reported. | Bulatan berlorek: kawasan kira-kira 1 km di mana 3 atau lebih rumah membuat laporan. Lebih gelap di mana kawasan bertindih atau lebih banyak rumah melaporkan. |
+| `area_map_longhouses` | SARES longhouses | Rumah panjang SARES |
+| `area_map_nearest` | Nearest SARES village on the map: {name}, {km} km away. | Kampung SARES terdekat pada peta: {name}, {km} km dari sini. |
+| `area_map_not_found` | That name is not on the map yet. Try a shorter spelling. | Nama itu belum ada pada peta. Cuba ejaan yang lebih pendek. |
+| `area_map_picked_longhouse` | {name}: SARES longhouse, {households} households | {name}: rumah panjang SARES, {households} isi rumah |
+| `area_map_picked_village` | {name}: SARES village, {households} households | {name}: kampung SARES, {households} isi rumah |
+| `area_map_placed` | {placed} of {listed} SARES villages are on the map. The rest have no public location yet. | {placed} daripada {listed} kampung SARES ada pada peta. Selebihnya belum ada lokasi awam. |
+| `area_map_reports` | Reports | Laporan |
+| `area_map_reports_unavailable` | Reports could not load. The map still shows SARES villages. | Laporan tidak dapat dimuatkan. Peta masih menunjukkan kampung SARES. |
+| `area_map_reset` | Whole Sarawak | Seluruh Sarawak |
+| `area_map_satellite` | Satellite | Satelit |
+| `area_map_search` | Find a place | Cari tempat |
+| `area_map_street` | Map | Peta |
+| `area_map_title` | SARES villages and reports | Kampung SARES dan laporan |
+| `area_map_unavailable` | The map could not load. Check your connection and open this tab again. | Peta tidak dapat dimuatkan. Semak sambungan anda dan buka tab ini sekali lagi. |
+| `area_map_view` | Map view | Paparan peta |
+| `area_map_villages` | SARES villages | Kampung SARES |
+| `area_map_zoom_in` | Zoom in | Zum masuk |
+| `area_map_zoom_out` | Zoom out | Zum keluar |
 | `area_nearby` | Around your location | Sekitar lokasi anda |
 | `area_no` | No | Tidak |
 | `area_one_home` | {count} home | {count} rumah |
@@ -99,7 +130,9 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `caretaker_sms_copy` | Copy SMS text | Salin teks SMS |
 | `caretaker_storage_error` | Could not save the number on this phone. | Nombor tidak dapat disimpan pada telefon ini. |
 | `caretaker_whatsapp` | WhatsApp caretaker | WhatsApp penjaga |
+| `chat_energy_total` | The appliances in this report use about {total} Wh a day. That is {percentage}% of the {allowance} Wh daily allowance. | Peralatan dalam laporan ini menggunakan kira-kira {total} Wh sehari. Itu {percentage}% daripada peruntukan harian {allowance} Wh. |
 | `chat_friendly_fallback` | I can help you go over the assessment. What have you noticed about when the power goes off? | Saya boleh membantu menerangkan penilaian ini. Bilakah bekalan elektrik biasanya terputus? |
+| `chat_submit_first` | Please submit a report first. Fill in “{form}” and select “{button}”. Then I can answer questions about it. | Sila hantar laporan dahulu. Isi “{form}” dan pilih “{button}”. Selepas itu, saya boleh menjawab soalan tentangnya. |
 | `chat_visit` | This assessment recommends contacting the trained village caretaker. | Penilaian ini mencadangkan agar anda menghubungi penjaga sistem solar kampung yang terlatih. |
 | `check_batteries` | A technician can check the batteries and how well they charge. | Juruteknik boleh memeriksa bateri dan tahap pengecasannya. |
 | `close` | Close | Tutup |
@@ -218,3 +251,116 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `working` | Checking your report… | Sedang menyemak laporan anda… |
 | `working_slow` | Still working. This can take up to 25 seconds. | Penilaian masih berjalan dan boleh mengambil masa sehingga 25 saat. |
 | `your_area` | your area | kawasan anda |
+
+## River light
+
+New interface copy falls back to Bahasa Malaysia pending native review.
+
+| Key | English |
+| --- | --- |
+| `cover_top` | Solar support, |
+| `cover_end` | close to home. |
+| `cover_intro` | Check a solar problem, plan your daily energy use and know when to call your village caretaker. |
+| `cover_place` | Sarawak, Malaysia |
+| `cover_sketch` | Illustration of a solar longhouse by a river in Sarawak |
+| `cover_study` | Illustration of a family studying by electric light at dusk |
+| `cover_morning` | River sunrise |
+| `cover_evening` | Evening light |
+| `cover_prev` | Previous illustration |
+| `cover_next` | Next illustration |
+| `cover_scroll` | Explore SolarFix |
+| `nav_tools` | Tools |
+| `nav_how` | How solar works |
+| `nav_about` | About |
+| `nav_safety` | Safety |
+| `nav_open` | Open app |
+| `nav_plan` | Energy planner |
+| `nav_menu` | Menu |
+| `nav_skip` | Skip to content |
+| `nav_report` | Report |
+| `nav_area` | Around me |
+| `nav_daily` | Planner |
+| `nav_home` | Home |
+| `story_kicker` | Household tools |
+| `story_title` | What do you need |
+| `story_end` | today? |
+| `story_intro` | SolarFix helps households on off-grid solar in rural Sarawak. Choose a task to get started. |
+| `story_assess` | Tell us when the lights went out. Get an initial assessment and a summary you can share. |
+| `story_plan` | See how much of your daily allowance a fan, freezer or rice cooker could use. |
+| `story_safe` | Check what to do if you notice sparks, smoke or a burning smell. |
+| `story_help` | Get safety guidance |
+| `about_label` | Rural Sarawak |
+| `about_title` | After the sun |
+| `about_end` | goes down. |
+| `about_intro` | A lamp for homework, a fan through the night. A typical household under the Sarawak Alternative Rural Electrification Scheme (SARES) has 3 kWh to use each day. |
+| `about_figures` | SARES programme • May 2023 |
+| `about_villages` | Villages |
+| `about_homes` | Households |
+| `about_source` | Source · Sarawak Energy |
+| `about_note` | Concept illustration |
+| `about_faq` | What can SolarFix tell me? |
+| `about_ai` | An assessment uses the symptoms you describe. The cloud version uses AI on Amazon Bedrock. SolarFix cannot read your battery or confirm a fault. A trained technician can check the equipment. |
+| `about_offline` | What works without a signal? |
+| `about_queue` | After your first visit, you can plan energy and read safety guidance offline. Saved reports exclude photos and village names. Keep SolarFix open when you reconnect so they can be sent. |
+| `about_team` | An independent project by Team AI-Rizz |
+| `about_close` | Need help with your solar? |
+| `safe_title` | Solar safety |
+| `safe_intro` | Sparks, smoke, a burning smell or other danger signs |
+| `safe_urgent` | Fire emergency |
+| `safe_return` | Go back |
+| `report_intro` | Describe the problem in your own words. SolarFix gives an initial assessment and helps you prepare a report for your caretaker. |
+| `report_demo` | Local preview · Example responses |
+| `report_form` | Problem details |
+| `report_progress` | Report details entered |
+| `report_privacy` | Leave out names, phone numbers and other personal details. |
+| `report_limits` | Based on your report. SolarFix cannot read your battery. |
+| `report_details` | How your details are used |
+| `report_saved` | This browser remembers your language and a device ID. A saved caretaker number stays on this device. Clearing browser data also deletes unsent reports. |
+| `report_local` | Local assessments use example responses. The preview server keeps cases in memory for up to 24 hours. |
+| `report_queued` | Offline reports |
+| `scene_fail` | Illustration unavailable |
+| `flow_eyebrow` | How solar works |
+| `flow_title` | From sunlight to |
+| `flow_end` | lamplight. |
+| `flow_time` | Time of day |
+| `flow_day` | Day |
+| `flow_night` | Night |
+| `flow_choose` | Explore a part of the solar system |
+| `flow_panel` | Solar panels |
+| `flow_hub` | Inverter |
+| `flow_battery` | Battery |
+| `flow_house` | Longhouse |
+| `flow_panel_day` | Panels turn sunlight into electricity. On a clear day, there may be enough to run appliances and charge the battery. |
+| `flow_panel_night` | After sunset the panels stop generating electricity. The longhouse then relies on energy stored during the day. |
+| `flow_hub_day` | The inverter converts power from the panels into electricity that household appliances can use. |
+| `flow_hub_night` | At night the inverter draws power from the battery to run household appliances. |
+| `flow_battery_day` | When the panels produce more power than the home needs, the battery can store the extra energy. |
+| `flow_battery_night` | The battery supplies stored energy after dark. Running fewer appliances can help it last longer. |
+| `flow_house_day` | Using appliances while the sun is bright can leave more stored energy for the evening. |
+| `flow_house_night` | Lights, fans and other appliances now share the stored energy. How long it lasts depends on how much you use. |
+| `flow_note` | Illustration only. No live readings. |
+| `flow_cta` | Plan your energy use |
+| `plan_room` | Longhouse appliances |
+| `plan_room_hint` | Choose an appliance below. Select it in the room to edit its use. |
+| `plan_entry` | Entry to edit |
+| `plan_title` | Energy planner |
+| `plan_intro` | Estimate a day’s electricity use. SolarFix can’t measure your battery or check how many appliances can run at once. |
+| `plan_allowance` | Daily allowance |
+| `plan_used` | {used} Wh of {allowance} Wh |
+| `plan_left` | {amount} Wh left |
+| `plan_over` | {amount} Wh over |
+| `plan_at_limit` | At the daily allowance |
+| `plan_choose` | Choose an appliance |
+| `plan_list` | Your plan |
+| `plan_empty` | Add an appliance to get started |
+| `plan_hint` | You can adjust the power, quantity and hours for each appliance. |
+| `plan_ephemeral` | This plan clears when you reload the page. |
+| `plan_edit` | Edit |
+| `plan_defaults` | Adjust the estimates to match your appliance. Enter 0.5 hours for 30 minutes. |
+| `plan_hours_slider` | Adjust daily hours in 15-minute steps |
+| `plan_invalid` | Enter a value from {min} to {max}. |
+| `plan_invalid_qty` | Enter a whole number from 1 to 1,000. |
+| `plan_enter_hours` | Enter hours to see an estimate. |
+| `plan_limit` | You can add up to 32 entries. Remove one to add another. |
+| `plan_jump` | View plan |
+| `plan_preview` | Daily estimate |
