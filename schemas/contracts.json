@@ -104,6 +104,7 @@
         "symptoms": { "type": "string", "maxLength": 2000 },
         "weather_usage": { "type": "string", "maxLength": 2000 },
         "photo": { "$ref": "#/$defs/Photo" },
+        "photos": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "$ref": "#/$defs/Photo" } },
         "assessment_version": { "const": 2 },
         "offline_replay": { "type": "boolean" },
         "slow_network": { "type": "boolean" },
@@ -134,12 +135,14 @@
     },
     "PhotoCheckRequest": {
       "type": "object", "additionalProperties": false,
-      "required": ["request_id", "case_token", "language", "photo"],
+      "required": ["request_id", "case_token", "language"],
+      "oneOf": [{ "required": ["photo"] }, { "required": ["photos"] }],
       "properties": {
         "request_id": { "type": "string", "format": "uuid" },
         "case_token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
         "language": { "$ref": "#/$defs/Language" },
-        "photo": { "$ref": "#/$defs/Photo" }
+        "photo": { "$ref": "#/$defs/Photo" },
+        "photos": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "$ref": "#/$defs/Photo" } }
       }
     },
     "PhotoFinding": {

@@ -32,3 +32,19 @@ def test_prompt_rules_from_the_test():
     assert "never suggest controlling the weather or the sun" in CHAT_TONE
     assert "Salin laporan" in CHAT_WORDS_MS
     assert "whole_longhouse" in ASSESSMENT_INSTRUCTIONS and "heavy use" in ASSESSMENT_INSTRUCTIONS
+
+
+def test_example_keeps_its_pictures_but_a_swapped_photo_makes_it_a_real_report():
+    import base64
+    from solarfix.contracts import ROOT
+    from solarfix.fixtures import demo_cases, demo_report_id
+    demo = demo_cases()['rain']
+    pictures = [{'mime_type': 'image/jpeg', 'data': base64.b64encode((ROOT / 'web/public' / path).read_bytes()).decode()}
+                for path in demo['photos']]
+    payload = {'demo_id': 'rainy_days', 'language': 'en', 'location': demo['location'], 'scope': demo['scope'],
+               'symptoms': demo['en'][0], 'weather_usage': demo['en'][1]}
+    assert demo_report_id(payload) == 'rainy_days'
+    assert demo_report_id({**payload, 'photos': pictures}) == 'rainy_days'
+    assert demo_report_id({**payload, 'photos': pictures[:1]}) is None
+    assert demo_report_id({**payload, 'photos': [pictures[1], pictures[0]]}) is None
+    assert all(len(base64.b64decode(item['data'])) < 200_000 for item in pictures)

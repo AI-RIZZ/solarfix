@@ -65,3 +65,15 @@ export async function resizePhoto(file: File): Promise<PreviewPhoto> {
     if (url) URL.revokeObjectURL(url);
   }
 }
+
+// The example pictures are already small JPEGs. They are sent unchanged so the server can recognise them.
+export async function examplePhoto(file: Blob): Promise<PreviewPhoto> {
+  if (file.type !== 'image/jpeg' || !file.size || file.size >= MAX_PHOTO_BYTES) throw new Error('Unsupported photo');
+  const data = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  return { mime_type: 'image/jpeg', data };
+}

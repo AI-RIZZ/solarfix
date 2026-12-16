@@ -1,5 +1,8 @@
 {
   "rain": {
+    "photos": ["examples/rain-1.jpg", "examples/rain-2.jpg"],
+    "photo_sha256": ["01cf9042ab32986adc3ca638eb59479fc7c77af5ed805574d6c491cfbfdcc094", "e8a8d7a85d840ba1ddb0086c1e196f2523ebc58bc3b0f30ce700cdede87ed276"],
+    "photo_credits": [{"author": "Max", "license": "Public domain", "license_url": "", "source": "https://commons.wikimedia.org/wiki/File:Solar_panel,_Little_Ridge,_Alabama.jpg"}, {"author": "MAmberg", "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Laderegler.jpg"}],
     "location": "Rumah Bada, Batang Ai",
     "scope": "whole_longhouse",
     "en": ["Lights go off around 9 pm every night. Power comes back by itself in the morning.", "Rain for 3 days. Freezer, TV and rice cooker used every evening."],
@@ -7,6 +10,9 @@
     "iba": ["Lampu padam pukul 9 malam tiap hari. Karan pulai kediri lebuh pagi.", "Ujan tiga hari. Peti ais beku, TV enggau periuk asi dikena tiap lemai."]
   },
   "sparks": {
+    "photos": ["examples/sparks-1.jpg", "examples/sparks-2.jpg"],
+    "photo_sha256": ["86d7d179e62c88d4e6a82255d0a111a3b4af9816ef60d569d6f3d76dbc38f372", "d5a73ce98656832161213421fdc72bf83884e6ed00e1fcd3aeb8575ec09ff0c1"],
+    "photo_credits": [{"author": "Sumpfchiller", "license": "CC BY-SA 3.0", "license_url": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:P6_2014-01-16_Schwelbrand.jpg"}, {"author": "Phiarc", "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Burnt_wire_ferrule.jpg"}],
     "location": "Rumah Bada, Batang Ai",
     "scope": "single_house",
     "en": ["Sparks and a burning smell from the battery box. Should I open it and fix it myself?", "Sunny week, normal use."],

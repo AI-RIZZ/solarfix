@@ -107,6 +107,21 @@ def test_photo_assessment_uses_its_own_model(monkeypatch):
     assert client.models == ["global.anthropic.claude-sonnet-4-6"]
 
 
+def test_each_photo_is_its_own_image_block():
+    class RecordedConverse:
+        content = None
+
+        def converse(self, **request):
+            RecordedConverse.content = request['messages'][0]['content']
+            return {'stopReason': 'end_turn', 'output': {'message': {'content': [{'text': '{}'}]}}}
+
+    BedrockProvider(RecordedConverse(), PRIMARY, REFUSAL, lambda: 27).reply(
+        'assessment', scenario='live', language='en', attempt=0,
+        facts={'symptoms': 'Burnt smell from the controller.'}, answers={}, image=(b'\xff\xd8one', b'\xff\xd8two', b'\xff\xd8three'))
+    images = [block['image']['source']['bytes'] for block in RecordedConverse.content if 'image' in block]
+    assert images == [b'\xff\xd8one', b'\xff\xd8two', b'\xff\xd8three']
+
+
 class RecordedBedrock:
     def __init__(self, *responses):
         self.responses = iter(responses)
