@@ -28,7 +28,7 @@
   "area_reason": "Choose an area to see anonymous reports near you.",
   "area_use_gps": "Use my location",
   "area_gps_wait": "Finding your rough area…",
-  "area_gps_fallback": "You can enter a longhouse code or choose a district below.",
+  "area_gps_fallback": "Your location could not be found. Allow location access and try again.",
   "area_code": "Longhouse code (ask your caretaker)",
   "area_use_code": "Use this code",
   "area_use_district": "Use this district",

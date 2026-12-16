@@ -28,7 +28,7 @@
   "area_reason": "Pilih kawasan untuk melihat laporan tanpa nama dari sekitar anda.",
   "area_use_gps": "Guna lokasi saya",
   "area_gps_wait": "Sedang mencari kawasan anggaran anda…",
-  "area_gps_fallback": "Anda boleh masukkan kod rumah panjang atau pilih daerah di bawah.",
+  "area_gps_fallback": "Lokasi anda tidak dapat ditemui. Benarkan akses lokasi dan cuba lagi.",
   "area_code": "Kod rumah panjang (tanya penjaga anda)",
   "area_use_code": "Guna kod ini",
   "area_use_district": "Guna daerah ini",

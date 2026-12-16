@@ -38,6 +38,8 @@
 .area-heading h1, .area-setup h2 { margin: 0; }
 .area-selected { padding: 12px 14px; background: #e8f0e6; border-radius: 12px; }
 .area-selected strong { margin-right: auto; overflow-wrap: anywhere; }
+.area-locate { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+.area-locate .area-selected { flex: 1 1 220px; }
 .area-setup > p { margin: 6px 0 14px; }
 .area-choices, .area-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .area-choices form { display: grid; gap: 8px; min-width: 0; }
