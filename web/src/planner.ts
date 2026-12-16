@@ -42,8 +42,14 @@ export function mountPlanner(defaults: Parameters<typeof offlineEnergy>[1], allo
     return text(key) === key ? id : text(key);
   };
   const fmt = (value: number) => value.toLocaleString('en-MY', { maximumFractionDigits: 10 });
-  const duty = (ratio: number) => text('energy_duty').replace('{pct}', fmt(ratio * 100));
-  const draft = (): Device => ({ name, qty: qty.valueAsNumber, watts: watts.valueAsNumber, hours: hours.valueAsNumber });
+  const duty = () => text('energy_cycles');
+  const basis = get<HTMLSelectElement>('basis');
+  basis.addEventListener('change', () => {
+    get('duty').textContent = basis.value === 'average' ? text('energy_average') : duty();
+    preview();
+  });
+  const draft = (): Device => ({ name, qty: qty.valueAsNumber, watts: watts.valueAsNumber, hours: hours.valueAsNumber,
+    ...(basis.value === 'average' ? { power_basis: 'average' as const } : {}) });
   const balance = (total: number) => total === allowance ? text('plan_at_limit')
     : text(total > allowance ? 'plan_over' : 'plan_left').replace('{amount}', fmt(Math.abs(allowance - total)));
 
@@ -80,7 +86,7 @@ export function mountPlanner(defaults: Parameters<typeof offlineEnergy>[1], allo
     const projected = items.slice();
     const index = editing >= 0 ? editing : items.length;
     projected[index] = draft();
-    const estimate = offlineEnergy(projected, defaults, allowance);
+    const estimate = offlineEnergy(projected, defaults, allowance, true);
     if (estimate.total_wh === null) return;
     summary.append(element('span', '', text('plan_preview')), element('strong', '', fmt(estimate.rows[index].wh!) + ' Wh'));
     const remaining = element('span', 'plan-remaining', balance(estimate.total_wh));
@@ -118,9 +124,12 @@ export function mountPlanner(defaults: Parameters<typeof offlineEnergy>[1], allo
       document.getElementById(field.id + '-error')!.hidden = true;
     }
     get('name').replaceChildren(applianceArt(name), label(name));
+    const average = items[index]?.power_basis === 'average';
     const cycle = defaults[name].duty_cycle;
-    get('duty').hidden = !cycle;
-    get('duty').textContent = cycle ? duty(cycle) : '';
+    basis.value = average ? 'average' : 'rated';
+    get('basis-label').hidden = !cycle && !average;
+    get('duty').hidden = !cycle && !average;
+    get('duty').textContent = average ? text('energy_average') : cycle ? duty() : '';
     form.querySelector('button[type=submit]')!.textContent = text(index < 0 ? 'offline_add_appliance' : 'save');
     preview();
   }
@@ -142,7 +151,7 @@ export function mountPlanner(defaults: Parameters<typeof offlineEnergy>[1], allo
   }
 
   function renderPlan(changed = false) {
-    const result = offlineEnergy(items, defaults, allowance);
+    const result = offlineEnergy(items, defaults, allowance, true);
     const total = result.total_wh;
     forecast(total ?? 0,changed);
     get('guide').hidden = !items.length;
@@ -164,7 +173,8 @@ export function mountPlanner(defaults: Parameters<typeof offlineEnergy>[1], allo
       const info = element('div');
       const title = label(row.name);
       info.append(element('strong', '', title), element('span', '', `${row.qty ?? 1} × ${fmt(row.watts!)} W × ${fmt(row.hours!)} h`));
-      if (row.duty_cycle) info.append(element('span', '', duty(row.duty_cycle)));
+      if (row.power_basis === 'average') info.append(element('span', '', text('energy_average')));
+      else if (row.duty_cycle) info.append(element('span', '', duty()));
       const percentage = 100 * row.wh! / allowance;
       const amount = element('div', 'plan-amount');
       const share = percentage > 0 && percentage < .05 ? '<0.1' : fmt(Math.round(percentage * 10) / 10);

@@ -1,7 +1,7 @@
 import { element, renderEnergy, type Energy, type Text } from './results.js';
 
 type Defaults = Record<string, { watts?: number; hours?: number; duty_cycle?: number; estimated?: boolean }>;
-type Appliance = { name: string; watts: number | null; hours: number | null; estimated?: boolean; qty?: number };
+type Appliance = { name: string; watts: number | null; hours: number | null; estimated?: boolean; qty?: number; power_basis?: 'rated' | 'average' };
 type Aliases = Record<string, string[] | Record<string, boolean>>;
 type Fixed = { value: bigint; places: number };
 
@@ -17,27 +17,31 @@ function asNumber({ value, places }: Fixed): number {
   return Number(`${value}e-${places}`);
 }
 
-export function offlineEnergy(appliances: Appliance[], defaults: Defaults, allowance: number): Energy {
+export function offlineEnergy(appliances: Appliance[], defaults: Defaults, allowance: number, precise = false): Energy {
   const exact: Fixed[] = [];
   const rows = appliances.map(appliance => {
     const name = appliance.name.trim().toLowerCase().replace(/\s+/g, ' ');
     const standard = defaults[name];
     const watts = appliance.watts ?? standard?.watts ?? null;
     const hours = appliance.hours ?? standard?.hours ?? null;
-    const duty = standard?.duty_cycle ?? 1;
+    const duty = appliance.power_basis === 'average' ? 1 : standard?.duty_cycle ?? 1;
     const qty = appliance.qty ?? 1;
     const usesDefault = appliance.watts === null && watts !== null || appliance.hours === null && hours !== null || duty !== 1;
     const estimated = Boolean(appliance.estimated || (usesDefault && standard?.estimated));
     let wh = null;
     if (standard && watts !== null && hours !== null) {
       const a = fixed(watts), b = fixed(hours), c = fixed(duty);
-      const divisor = 10n ** BigInt(a.places + b.places + c.places);
-      const rounded = (2n * BigInt(qty) * a.value * b.value * c.value + divisor) / (2n * divisor);
-      exact.push({ value: rounded, places: 0 });
-      wh = Number(rounded);
+      const places = a.places + b.places + c.places;
+      const value = BigInt(qty) * a.value * b.value * c.value;
+      const divisor = 10n ** BigInt(places);
+      const precision = precise ? 6 : 0;
+      const rounded = (2n * value * 10n ** BigInt(precision) + divisor) / (2n * divisor);
+      const cost = { value: precise && value > 0n && rounded === 0n ? 1n : rounded, places: precision };
+      exact.push(cost);
+      wh = asNumber(cost);
     }
     return { name: standard ? name : appliance.name.trim(), watts, hours, wh, estimated,
-      ...(qty !== 1 ? { qty } : {}), ...(duty !== 1 ? { duty_cycle: duty } : {}) };
+      ...(qty !== 1 ? { qty } : {}), ...(appliance.power_basis === 'average' ? { power_basis: appliance.power_basis } : {}), ...(duty !== 1 ? { duty_cycle: duty } : {}) };
   });
   if (!rows.length || exact.length !== rows.length) {
     return { rows, allowance_wh: allowance, total_wh: null, percentage: null, over_allowance: null,

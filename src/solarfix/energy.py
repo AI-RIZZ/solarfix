@@ -146,8 +146,11 @@ def merge_appliances(appliances: list[dict], changes: list[dict]) -> list[dict]:
     return rows
 
 
-def calculate_energy(appliances: list[dict]) -> dict:
-    validate("Appliances", {"appliances": appliances})
+def calculate_energy(appliances: list[dict], *, precise: bool = False) -> dict:
+    # The planner validates power_basis against its own row schema.
+    # Leave the report and assessment model contracts unchanged.
+    validated = [{k: v for k, v in row.items() if k != "power_basis"} for row in appliances] if precise else appliances
+    validate("Appliances", {"appliances": validated})
     rows = []
     for appliance in appliances:
         key = appliance_name(appliance["name"])
@@ -156,10 +159,16 @@ def calculate_energy(appliances: list[dict]) -> dict:
         watts = appliance["watts"] if appliance["watts"] is not None else defaults.get("watts")
         hours = appliance["hours"] if appliance["hours"] is not None else defaults.get("hours")
         qty = appliance.get('qty', 1)
-        duty_cycle = defaults.get("duty_cycle", Decimal(1))
+        basis = appliance.get("power_basis", "rated")
+        duty_cycle = defaults.get("duty_cycle", Decimal(1)) if basis == "rated" else Decimal(1)
         energy = None
         if defaults and watts is not None and hours is not None:
-            energy = (qty * Decimal(str(watts)) * Decimal(str(hours)) * duty_cycle).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+            energy = qty * Decimal(str(watts)) * Decimal(str(hours)) * duty_cycle
+            if precise and energy:
+                resolution = Decimal("0.000001")
+                energy = max(resolution, energy.quantize(resolution, rounding=ROUND_HALF_UP))
+            if not precise:
+                energy = energy.quantize(Decimal(1), rounding=ROUND_HALF_UP)
         used_default = (
             (appliance["watts"] is None and watts is not None)
             or (appliance["hours"] is None and hours is not None)
@@ -167,6 +176,8 @@ def calculate_energy(appliances: list[dict]) -> dict:
         )
         estimated = appliance.get("estimated", False) or (used_default and defaults.get("estimated", False))
         row = {"name": name, "watts": watts, "hours": hours, "wh": energy, "estimated": estimated}
+        if basis == "average":
+            row["power_basis"] = basis
         if qty != 1:
             row['qty'] = qty
         if duty_cycle != 1:

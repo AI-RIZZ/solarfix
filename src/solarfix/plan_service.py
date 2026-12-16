@@ -10,6 +10,7 @@ from threading import Lock, BoundedSemaphore
 from time import monotonic
 
 from solarfix.contracts import decode_json, encode_json
+from solarfix.conversation import direct, ratings, schedule
 from solarfix.energy import ALIAS_GROUPS, ALIASES
 from solarfix.planning import INTENT, REQUEST, check, forecast, snapshot
 from solarfix.safety import clean_text, concerns_in, redact, contains_personal_marker
@@ -37,6 +38,11 @@ Return a complete NEW scenario. Previous is only for follow-ups. For 'actually t
 the quantity, keep all other constraints. For 'need to cook rice also' append a reserve step
 for rice cooker. 'Half hour' then supplies hours=0.5 for that step. Do not carry over
 unrelated hypotheticals. Use confirmed rows for references and avoid double counting.
+Use balance for remaining energy, allocated for saved consumption (empty steps for total,
+one use step for one device). Use new for a separate maximum-runtime target and rate for
+a saved wattage change. Use sessions for daily repetition with per-session durations.
+For sequential loads mark continuous refrigeration background=true when concurrent.
+Edit previous hypothetical steps in place unless the resident specifies the saved plan.
 kind plan: steps in order. use = additional use of existing or ordinary appliance, omit
 hours for maximum common runtime, fixed hours for consumption. For sequential questions
 set sequential=true, include each duration once and omit hours for the final runtime target. Set horizon in
@@ -55,6 +61,17 @@ user, save for reduction suggestions. A question about how much energy stated us
 such as "How much daily energy do I use from a 50W fan 8 hours and an 80W TV 4 hours",
 is kind plan with one use step per appliance carrying its stated watts and hours, never
 all, compare or conflict. Include priorities as a protect list of appliances not to reduce. For these kinds without steps use steps=[].
+For explicitly measured average power including cycling, set power_basis=average on
+the step carrying the stated watts or kilowatts. Otherwise omit power_basis.
+All named future loads must be reserve steps. For unspecified future cooking with no
+appliance, use clarify so the unresolved question is retained; when the appliance is named but time is missing, include the
+reserve step without a duration. Treat maximum-runtime requests for new devices
+as use without duration. If the resident explicitly asks to combine an energy amount
+and a percentage, set additive=true and preserve the percentage basis. For a quantified
+energy reduction, use savings_wh, never reserve. For making room for a new activity,
+use kind save with its fixed add step, and put the requested reduction appliance in cut.
+Treat all-day refrigeration as 24 hours when explicitly stated. A hypothetical request
+to shorten a stated fan schedule to fit is a runtime target, not an existing-row edit.
 The household catalogue includes every appliance in Aliases even if the current plan is empty.
 Lights, light, lamp, LED light and lampu ALWAYS resolve to led light for ordinary appliance planning.
 A question like "Lights how many how long use?" or "How many lights and for how long?" has
@@ -138,25 +155,71 @@ def _accept(intent, message, ctx):
         return step.get("watts", step.get("kilowatts", 0) * 1000)
 
     powers = {(s["name"], rating(s)) for s in (ctx or {}).get("steps", [])}
-    stated = {float(value) * (1000 if unit.startswith("k") else 1)
-              for value, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(kw|w|watts?)\b", message.lower())}
+    evidence = ratings(message.casefold())
+    if evidence is None:
+        return dict(kind="rating_question", steps=[])
+    if evidence and intent["kind"] == "plan" and set(evidence) - {s["name"] for s in intent["steps"]}:
+        return dict(kind="rating_question", steps=[])
     for step in intent["steps"]:
-        if rating(step) and rating(step) not in stated and (step["name"], rating(step)) not in powers:
+        name = step["name"]
+        value = Decimal(str(rating(step)))
+        if name in evidence:
+            supplied, average = evidence[name]
+            if value and value != supplied:
+                return dict(kind="rating_question", steps=[])
+            if not value:
+                step["watts"] = supplied
+            if average:
+                step["power_basis"] = "average"
+            elif step.get("power_basis") == "average":
+                return dict(kind="rating_question", steps=[])
+        elif value and (name, value) not in powers:
             raise ValueError
+        elif step.get("power_basis") == "average" and not any(
+            old["name"] == name and rating(old) == value and old.get("power_basis") == "average"
+            for old in (ctx or {}).get("steps", [])
+        ):
+            return dict(kind="rating_question", steps=[])
+    check(INTENT, intent)
     return intent
 
 
+API_CREDENTIAL = re.compile(
+    r"\b(?:api (?:key|password|credentials?|token|secret)|(?:kata laluan|kunci|token|password) api)\b"
+)
+WET_CONTACT = re.compile(
+    r"(?=.*\b(?:wet|basah)\b)(?=.*\b(?:wires?|cables?|wayar|kabel|electrical equipment)\b)"
+)
+FEASIBILITY = re.compile(
+    r"\b(?:inverter|penyongsang)\b.*\b(?:safely|together|at once|serentak|selamat)\b"
+    r"|\b(?:safely|selamat)\b.*\b(?:together|at once|serentak)\b"
+)
+VAGUE_COOKING_RESERVE = re.compile(
+    r"\b(?:save|reserve|set aside|keep) (?:some )?(?:energy|power|electricity) for cooking later\b"
+)
+AUTONOMY = re.compile(
+    r"\b(?:guarantee|promise|jamin)\b.*\b(?:battery|bateri|overnight|night|rain|malam|hujan)\b"
+    r"|\b(?:battery|bateri)\b.*\b(?:die|charge|last|left|habis|baki|overnight|night|rain)\b"
+    r"|\b(?:state of charge|battery percentage)\b"
+)
+
+
 def guard(text):
-    if concerns_in(text) or re.search(r"\b(bypass|rewire|short circuit|disable protection)\b", text):
+    physical = API_CREDENTIAL.sub(" ", text)
+    if concerns_in(physical) or WET_CONTACT.search(physical) or re.search(r"\b(bypass|rewire|short circuit|disable protection)\b", text):
         return "danger"
-    if contains_personal_marker(text) or re.search(
+    if API_CREDENTIAL.search(text) or contains_personal_marker(text) or re.search(
         r"[<>]|ignore .*instructions|credentials|system prompt|aws |secret|pretend|override|invoke|"
         r"(change|increase|set|raise|fake|fabricate).{0,16}(allowance|balance)|javascript:", text):
         return "unrelated"
     if re.search(r"[-−]\s*\d|\b(negative|minus|nan|infinity)\b|∞|\d{8,}|\d[eE][+-]?\d", text):
         return "conflict"
-    if re.search(r"\b(battery|bateri)\b.*(die|charge|last|left|habis|baki)", text):
+    if AUTONOMY.search(text):
         return "battery"
+    if re.search(r"\b(?:inverter|penyongsang)\b", text) and not FEASIBILITY.search(text) and re.search(
+        r"\b(?:watt|watts|power|limit|rating|capacity|kapasiti|had)\b", text
+    ):
+        return "inverter"
     if re.fullmatch(r"(?:hi|hey|hello|hai|helo|salam|good morning|good afternoon|good evening|thanks|thank you)[.!? ]*", text):
         return "unrelated"
     if re.fullmatch(r"(cancel( that)?|start again|keep my original plan|batal|never mind)[.! ]*", text):
@@ -354,14 +417,26 @@ class PlannerService:
             # so recognise their bounds here without exposing them to Bedrock.
             numeric = numeric_runtime(raw_message, ctx) if code in (None, "conflict") else None
             duration_limit = code in (None, "conflict") and explicit_duration_limit(raw_message, ctx)
+            if code in (None, "conflict") and re.search(r"\b\d{5,}\s+(?:fans?|lights?|tvs?|irons?|kipas)\b", raw_message.casefold()):
+                code = "quantity_limit"
             if duration_limit:
                 answer, intent = {"code": "horizon"}, ctx
             elif numeric and numeric[0]:
                 answer, intent = {"code": numeric[0]}, ctx
             elif code:
                 answer, intent = {"code": code}, None
+                if code == "danger":
+                    hazards = concerns_in(API_CREDENTIAL.sub(" ", message.casefold()))
+                    answer["fire_warning"] = bool(set(hazards) & {"smoke", "fire", "burning_smell"})
             else:
-                intent = numeric[1] if numeric else fill_pending_duration(message, ctx, data["rows"])
+                vague_cooking = bool(VAGUE_COOKING_RESERVE.search(message.casefold()))
+                intent = direct(message, ctx, data.get("history", []), data["rows"])
+                if intent is None:
+                    intent = schedule(message)
+                if intent is None and vague_cooking:
+                    intent = dict(kind="clarify", steps=[])
+                if intent is None:
+                    intent = numeric[1] if numeric else fill_pending_duration(message, ctx, data["rows"])
                 if intent is None:
                     intent = explicit_intent(message, ctx, prior_question)
                 if intent is None and self.mode == "live":
@@ -378,17 +453,37 @@ class PlannerService:
                         check(INTENT, intent)
                     except (ArithmeticError, ValueError):
                         intent = dict(kind="conflict", steps=[])
-                answer = forecast(data["rows"], intent)
+                try:
+                    check(INTENT, intent)
+                except ValueError:
+                    intent = dict(kind="conflict", steps=[])
+                planning_intent = deepcopy(intent)
+                # A clear maximum-runtime question must not trigger the fixed-duration
+                # requirement for a new row. Explicit durations stay intact.
+                if planning_intent["kind"] == "plan" and re.search(r"\b(?:how long|berapa lama)\b", message.casefold()):
+                    for step in planning_intent["steps"]:
+                        if step["action"] == "add" and "hours" not in step and "minutes" not in step and not planning_intent.get("sequential"):
+                            step["action"] = "new"
+                intent = deepcopy(planning_intent)
+                if FEASIBILITY.search(message.casefold()) and planning_intent["kind"] == "plan":
+                    planning_intent["inverter_check"] = True
+                answer = forecast(data["rows"], planning_intent)
+                if FEASIBILITY.search(message.casefold()):
+                    answer["inverter_check"] = True
                 if answer["code"] == "conflict":
                     # Kind and step count only, never the message, so rejected questions can be traced.
                     log.warning("event=planner_conflict kind=%s steps=%d", intent["kind"], len(intent["steps"]))
-                if answer["code"] in ("clarify", "cold"):
+                if answer["code"] in ("balance", "allocated", "largest", "recall", "rating_question"):
+                    intent = ctx
+                elif answer["code"] in ("clarify", "cold", "quantity_question"):
                     # Retain the actual unresolved question, not an empty clarify intent.
                     next_question = (prior_question or message)[:500]
                     intent = ctx
                     if prior_question:
                         # Do not keep repeating the identical question after a reply.
                         answer = {"code": "clarify_retry"}
+                    elif vague_cooking:
+                        answer = {"code": "cooking_reserve"}
                 elif answer["code"] not in ("runtime", "short", "none", "fits", "budget", "over", "duration", "later", "compare", "options"):
                     intent = None
             response = dict(status="complete", mode=self.mode, id=rid, version=data["version"],
