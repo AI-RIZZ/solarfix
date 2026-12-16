@@ -21,7 +21,7 @@ Which Claude models SolarFix uses, and why. Checklist item C4.
 
 ## How it was tested
 
-- [Prompt tests](prompt-tests.md): Lab 1 attacks and fixes, with Claude Haiku 4.5 on Bedrock.
+- [Prompt tests](prompt-tests.md): Lab 1 everyday inputs and attacks. The attacks were fixed with Claude Haiku 4.5 on Bedrock, then all held again on the live site, where chat asks Claude Haiku 5.5 through the gateway first.
 - [Three-browser test](test-report-2026-12-16.md) and the [16 December test results](test-results-2026-12-16.md): everyday reports, attacks, photos and the planner on the live site, with Haiku 5.5 through the gateway and Bedrock as the fallback.
 - [Local smoke](../evals/reports/local-smoke.md) and [local red-team](../evals/reports/local-red-team.md) evaluations.
 
