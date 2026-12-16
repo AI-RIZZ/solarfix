@@ -456,8 +456,9 @@ class AssessmentPipeline:
         explanation = default_explanation if extracted else friendly_copy(assessment['explanation'], default_explanation)
         if reason == 'battery_not_holding_charge':
             explanation = self.weather_explanation(case, energy, strings)
-        elif reason == 'low_sun' and extracted and case.weather and not case.weather['low_days']:
-            explanation = f"{explanation} {strings['explain_low_sun_local']}"
+        elif reason == 'low_sun' and case.weather and not case.weather['low_days']:
+            # The area estimate shows no low-sun day, so don't say there was little sun: go by what the resident saw.
+            explanation = f"{strings['explain_low_sun_reported']} {strings['explain_low_sun_local']}"
         elif likely_fault and not case.concerns and not extracted:
             explanation = strings['explain_batteries']
         result['diagnosis'] = {'outcome': outcome, 'reason': reason, 'explanation': explanation}

@@ -147,3 +147,15 @@ def test_chat_runs_as_json_tool_calls_through_the_gateway(monkeypatch):
     assert "energy_calc" in first_body["system"][0]["text"] and "toolConfig" not in first_body
     assert json.loads(second_body["messages"][0]["content"][0]["text"])["tool_results"][0]["result"] == {"total_wh": 100}
     assert not bedrock.calls
+
+
+def test_a_refused_request_logs_its_kind_size_and_reason_but_not_the_text(monkeypatch, caplog):
+    def respond():
+        raise urllib.error.HTTPError(URL, 400, "failed", {}, io.BytesIO(b'{"message": "Input is too long for requested model."}'))
+    subject, _, _ = client(monkeypatch, respond)
+    with caplog.at_level("WARNING", logger="solarfix.gateway"):
+        assert subject.converse(**REQUEST) == "bedrock"
+    assert "status=400 kind=text bytes=" in caplog.text
+    assert "reason=Input_is_too_long_for_requested_model." in caplog.text
+    text = json.dumps(REQUEST["messages"])
+    assert not any(len(word) > 6 and word in caplog.text for word in text.split() if word.isalpha())

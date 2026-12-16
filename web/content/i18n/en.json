@@ -432,7 +432,7 @@
   "report_form": "Problem details",
   "report_progress": "Report details entered",
   "report_privacy": "Leave out names, phone numbers and other personal details.",
-  "report_limits": "Based on your report. SolarFix cannot read your battery.",
+  "report_limits": "Written by AI from your report, so it may be wrong. SolarFix cannot read your battery.",
   "report_details": "How your details are used",
   "report_saved": "This browser remembers your language and a device ID. A saved caretaker number stays on this device. Clearing browser data also deletes unsent reports.",
   "report_local": "Local assessments use example responses. The preview server keeps cases in memory for up to 24 hours.",
@@ -578,5 +578,9 @@
   "ef_duration_named": "About how long will you use your {name}?",
   "ef_cook_duration": "About how long do you cook rice?",
   "ef_together": "You can use:",
-  "ef_ready_for_later": "And you can keep enough for:"
+  "ef_ready_for_later": "And you can keep enough for:",
+  "service_busy": "SolarFix is busy or today’s limit is used up. Please try again later.",
+  "text_too_long": "Your message is too long. Keep it under 2,000 characters.",
+  "chat_ai_notice": "Answers are written by AI and may be wrong. Check with your caretaker before acting.",
+  "explain_low_sun_reported": "You reported little sun, but the area estimate shows normal sun, so the weather at your home may have been different. Your batteries may have charged less."
 }

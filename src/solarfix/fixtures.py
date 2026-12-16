@@ -62,8 +62,14 @@ def match_demo(report: dict) -> str | None:
     return None
 
 
+# Company names are not questions about energy use: "send it to Sarawak Energy" must not pick the energy topic.
+COMPANY_NAMES = (" sarawak energy ", " tenaga nasional ", " sesco ")
+
+
 def chat_topic(question: str) -> str:
     words = phrase_text(question)
+    for name in COMPANY_NAMES:
+        words = words.replace(name, " ")
     for topic, terms in TOPICS.items():
         if any(phrase_text(term) in words for term in terms):
             return topic

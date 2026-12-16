@@ -32,7 +32,7 @@
   transition:opacity .19s, transform .23s; transform-origin:center bottom;
 }
 #planner-view .room-object:disabled { opacity:0; transform:translateY(-5%) scale(.87); pointer-events:none; visibility:hidden; transition:opacity .16s,transform .18s,visibility 0s .19s }
-.room-object::before { content:""; position:absolute; width:max(100%,34px); height:max(100%,34px); left:50%; top:50%; transform:translate(-50%,-50%) }
+.room-object::before { content:""; position:absolute; width:max(100%,44px); height:max(100%,44px); left:50%; top:50%; transform:translate(-50%,-50%) }
 .room-object .plan-art { filter:drop-shadow(2px 4px 1px #331c144d) }
 .room-object:is(:hover,:focus-visible,.plan-highlight) .plan-art { filter:drop-shadow(0 0 3px #fff6bf) drop-shadow(0 0 6px #ffce62) }
 #planner-view .room-object:focus-visible { outline:3px solid white; box-shadow:0 0 0 6px #123931; outline-offset:0 }

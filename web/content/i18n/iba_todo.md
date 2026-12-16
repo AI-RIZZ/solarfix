@@ -364,3 +364,25 @@ New interface copy falls back to Bahasa Malaysia pending native review.
 | `plan_limit` | You can add up to 32 entries. Remove one to add another. |
 | `plan_jump` | View plan |
 | `plan_preview` | Daily estimate |
+| `chat_ai_notice` | Answers are written by AI and may be wrong. Check with your caretaker before acting. | Jawapan ditulis oleh AI dan mungkin salah. Semak dengan penjaga kampung sebelum bertindak. |
+| `explain_low_sun_reported` | You reported little sun, but the area estimate shows normal sun, so the weather at your home may have been different. Your batteries may have charged less. | Anda melaporkan kurang cahaya matahari, tetapi anggaran kawasan menunjukkan cahaya matahari biasa, jadi cuaca di rumah anda mungkin berbeza. Bateri anda mungkin kurang dicas. |
+| `service_busy` | SolarFix is busy or today’s limit is used up. Please try again later. | SolarFix sedang sibuk atau had hari ini sudah habis. Sila cuba lagi nanti. |
+| `text_too_long` | Your message is too long. Keep it under 2,000 characters. | Mesej anda terlalu panjang. Pastikan kurang daripada 2,000 aksara. |
+
+## Unreviewed Iban drafts for the report result (16 Dec 2026)
+
+Written without a native speaker, so they are not used in the app. A reviewer can correct them and move them into iba.json.
+
+| Key | Draft |
+| --- | --- |
+| `working` | Benung meresa laporan nuan… |
+| `next_action` | Utai ti patut digaga diatu |
+| `evidence_heading` | Bukti ari laporan nuan |
+| `likely_cause` | Utai ti engka nyadi |
+| `explain_uncertain` | Laporan tu apin madahka kebuah ti tentu. Penjaga nuan tau nulung ngatur pemeresa. |
+| `explain_fault_evidence` | Karan nuan padam lebih awal ari ti dikarapka. Juruteknik tau meresa kebuah karan padam. |
+| `explain_low_sun` | Panas matahari kurang, nya alai bateri nuan engka kurang ngisi karan. Bateri tau ngisi agi lebuh panas matahari pulai. |
+| `action_b_low_sun` | Kurangka pengena karan malam tu. Karan patut pulai enggau panas matahari. |
+| `action_low_sun_screen` | Ngena karan mimit agi malam tu tau ngasuh karan nuan tahan lama agi. |
+| `service_busy` | SolarFix benung sibuk tauka had ari tu udah abis. Uji baru lagi. |
+| `chat_ai_notice` | Saut ditulis AI lalu engka salah. Tanya penjaga nuan dulu sebedau ngaga utai. |

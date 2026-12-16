@@ -2,7 +2,9 @@
 
 import base64
 import http.client
+import json
 import logging
+import re
 import time
 import urllib.error
 import urllib.request
@@ -60,6 +62,7 @@ class GatewayClient:
     paused_until = 0.0
 
     def __init__(self, bedrock, *, url, model, region, credentials, remaining_seconds):
+        self.last_bytes = 0
         self.bedrock = bedrock
         self.url = url
         self.model = model
@@ -79,12 +82,16 @@ class GatewayClient:
                 log.info("event=gateway_reply model=%s", self.model)
                 return result
             except urllib.error.HTTPError as error:
+                reason = _error_reason(error)
                 error.close()
                 if error.code == 429:
                     GatewayClient.paused_until = time.monotonic() + QUOTA_PAUSE
-                log.warning("event=gateway_fallback status=%d", error.code)
+                # Which job failed, how big it was and the gateway's own reason, never the resident's text.
+                log.warning("event=gateway_fallback status=%d kind=%s bytes=%d reason=%s",
+                            error.code, "photo" if has_image else "text", self.last_bytes, reason)
             except Exception as error:
-                log.warning("event=gateway_fallback error=%s", type(error).__name__)
+                log.warning("event=gateway_fallback error=%s kind=%s bytes=%d",
+                            type(error).__name__, "photo" if has_image else "text", self.last_bytes)
         if has_image and self.remaining_seconds() < BEDROCK_PHOTO_SECONDS:
             raise TimeoutError("No time left to check the photo on Bedrock")
         return self.bedrock.converse(**request)
@@ -94,6 +101,7 @@ class GatewayClient:
             "modelId": self.model, "stream": False, "messages": _json_messages(request["messages"]), "system": request["system"],
             "inferenceConfig": {"maxTokens": max(MIN_TOKENS, request["inferenceConfig"]["maxTokens"])},
         })
+        self.last_bytes = len(body)
         signed = AWSRequest("POST", self.url, data=body, headers={"Content-Type": "application/json"})
         SigV4Auth(self.credentials.get_frozen_credentials(), "execute-api", self.region).add_auth(signed)
         outgoing = urllib.request.Request(self.url, data=body, headers=dict(signed.headers), method="POST")
@@ -103,3 +111,13 @@ class GatewayClient:
                 isinstance(block.get("text"), str) for block in result["output"]["message"]["content"]):
             raise http.client.HTTPException("Unusable gateway reply")
         return result
+
+
+def _error_reason(error) -> str:
+    """The gateway's short error message, cut to 120 characters, for the logs."""
+    try:
+        data = json.loads(error.read(2048) or b"{}")
+        message = (data.get("message") or data.get("error") or "") if isinstance(data, dict) else ""
+    except Exception:
+        message = ""
+    return re.sub(r"\s+", "_", str(message).strip())[:120] or "none"
