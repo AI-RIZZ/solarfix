@@ -84,11 +84,11 @@
   "area_privacy": "We keep the problem type, the assessment time, your rough area (about 1 km, your longhouse code, or your district), and an anonymous code to prevent repeat counting. Neighbours see counts for 7 days, never your words. A danger warning can appear after one report and shows only the hour. Expired entries are cleared automatically.",
   "area_credit": "Counts come from SolarFix users who chose to share. They are not official Sarawak Energy data.",
   "area_map_title": "SARES villages and reports",
-  "area_map_intro": "Pins show SARES solar villages and longhouses. Shaded circles show areas where 3 or more homes reported a problem. Tap anywhere on the map to see what was reported there.",
+  "area_map_intro": "SARES solar villages and longhouses, with recent problem reports.",
   "area_map_search": "Find a place",
   "area_map_find": "Find",
-  "area_map_villages": "SARES villages",
-  "area_map_longhouses": "SARES longhouses",
+  "area_map_villages": "Villages",
+  "area_map_longhouses": "Longhouses",
   "area_map_zoom_in": "Zoom in",
   "area_map_zoom_out": "Zoom out",
   "area_map_reset": "Whole Sarawak",
@@ -582,5 +582,6 @@
   "service_busy": "SolarFix is busy or today’s limit is used up. Please try again later.",
   "text_too_long": "Your message is too long. Keep it under 2,000 characters.",
   "chat_ai_notice": "Answers are written by AI and may be wrong. Check with your caretaker before acting.",
-  "explain_low_sun_reported": "You reported little sun, but the area estimate shows normal sun, so the weather at your home may have been different. Your batteries may have charged less."
+  "explain_low_sun_reported": "You reported little sun, but the area estimate shows normal sun, so the weather at your home may have been different. Your batteries may have charged less.",
+  "area_map_about": "About this map"
 }
