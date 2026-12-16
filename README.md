@@ -1,8 +1,36 @@
 # SolarFix
 
-SolarFix is a phone-friendly local preview of the PartyRock assistant for off-grid solar systems in Sarawak longhouses. It runs with fixture responses and needs no AWS credentials.
+## What it does
 
-[V2 design, verification and preview guide](docs/solarfix/review.md)
+SolarFix helps people in SARES solar longhouses and villages in Sarawak when their solar power goes wrong. It's a phone-friendly website, live at https://d2goi3b8ejbbxq.cloudfront.net, in English and Malay (Iban texts are waiting for a native speaker's review).
+
+- **Report a problem:** the resident describes what happened, with up to 5 photos. SolarFix gives the likely cause, what to do now (including a keep-clear warning when there are danger signs), and a prepared report for the caretaker or Sarawak Energy.
+- **Ask SolarFix:** follow-up questions about the assessment.
+- **Energy planner:** "Can I use the fan for 5 hours?" against the home's daily allowance.
+- **Around me:** a map of SARES villages and longhouses, with problems reported nearby.
+
+Answers are written by AI and may be wrong, and the app says so on screen.
+
+## How it's built
+
+```mermaid
+flowchart LR
+  P["Resident's phone"] --> CF["CloudFront<br/>website and API address"]
+  CF --> API["API Gateway<br/>throttling, 1,000 requests a day"]
+  API --> L["Lambda<br/>SolarFix API (Python)"]
+  L --> G["CendekiAwan AI gateway<br/>Claude Haiku 5.5"]
+  L --> B["Amazon Bedrock with a Guardrail<br/>Claude Haiku 4.5, Sonnet 4.6"]
+  L --> D[("DynamoDB<br/>cases, Around me reports")]
+  L --> W["Weather<br/>MET Malaysia, Open-Meteo"]
+```
+
+The phone loads the website from CloudFront, which also passes API calls to API Gateway. API Gateway limits requests, then a Lambda function handles each report. It asks Claude through the CendekiAwan gateway first, and falls back to Amazon Bedrock if the gateway is slow or refuses. Every Bedrock call carries the SolarFix guardrail, and the resident's words are checked with it before a gateway call. Cases and Around me reports are kept in DynamoDB. Everything is defined in [infra/template.yaml](infra/template.yaml). The model choice is explained in [docs/model-choice.md](docs/model-choice.md).
+
+## Go back to the last working version
+
+Every version is a merge on `main`, and the deploy always builds `main`. To go back, open the latest merged pull request on GitHub and press **Revert**, merge the revert, then run **Actions → Deploy SolarFix → Run workflow** with **deploy** ticked.
+
+The design, verification and preview guide is in [docs/solarfix/review.md](docs/solarfix/review.md).
 
 ## Conversational energy planner
 
@@ -10,6 +38,8 @@ The Energy Planner works manually offline. The local Python server also provides
 See [Planner setup and engineering notes](docs/solarfix/forecaster.md) for live Bedrock access, trial mode, data use and limits.
 
 ## Run the preview
+
+The local preview runs with fixture responses and needs no AWS credentials.
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 24 or later. From the repository root, run the following commands.
 
@@ -45,7 +75,7 @@ The AWS preview's place search uses MET Malaysia district forecasts, with Bedroc
 
 1. Verify the selected Claude profiles in Bedrock for the target account and Region and check the account's inference logging and retention settings. Global inference profiles can process requests outside the source Region. Use synthetic cases for the preview. The Malaysia tutorial sandbox uses Haiku 4.5 and Sonnet 4.6. [Sandbox model access](https://docs.eliteacademy.id/tutorials/partyrock-to-aws/tutorial.html) · [AWS global inference](https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html)
 2. Create or reuse a private S3 artifact bucket in the target Region. Keep **Block Public Access** enabled. Save its name for `SAM_DEPLOY_BUCKET`. [Tutorial deployment bucket](https://docs.eliteacademy.id/tutorials/partyrock-to-aws/tutorial.html)
-3. Use the AWS OIDC role that trusts the `main` branch of `AI-RIZZ/solarfix`. The trust policy audience is `sts.amazonaws.com` and the subject is `repo:AI-RIZZ@365876163/solarfix@1486580660:ref:refs/heads/main`. In **IAM → Roles → solarfix-github-deployer → Permissions**, use the [SAM deployer permissions policy](infra/sam-deployer-policy.json) as an inline policy. Replace `AWS_ACCOUNT_ID`, `AWS_REGION`, and `SAM_DEPLOY_BUCKET` throughout the JSON with your target account ID, Region, and artifact bucket name. If you created an inline policy to assume the old CDK roles, edit that policy and paste the SAM policy in its place. [GitHub OIDC](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) · [IAM inline policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage-attach-detach.html)
+3. Use the AWS OIDC role that trusts the `main` branch of `AI-RIZZ/solarfix`. The trust policy audience is `sts.amazonaws.com` and the subject is `repo:AI-RIZZ@365876163/solarfix@1486580660:ref:refs/heads/main`. In **IAM → Roles → solarfix-github-deployer → Permissions**, use the [SAM deployer permissions policy](infra/sam-deployer-policy.json) as an inline policy. Replace `AWS_ACCOUNT_ID`, `AWS_REGION`, and `SAM_DEPLOY_BUCKET` throughout the JSON with your target account ID, Region, and artifact bucket name. If you created an inline policy to assume the old CDK roles, edit that policy and paste the SAM policy in its place. Also attach the [extra deployer permissions](infra/sam-deployer-extras-policy.json) (guardrail and alarms) as the managed policy `SolarFixDeployExtras`. **This role and its policies are for the hackathon only: remove them on 19 December 2026.** [GitHub OIDC](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) · [IAM inline policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage-attach-detach.html)
 4. Set these repository variables in **Settings → Secrets and variables → Actions → Variables**.
 
    | Variable | Value |
@@ -55,8 +85,14 @@ The AWS preview's place search uses MET Malaysia district forecasts, with Bedroc
    | `SAM_DEPLOY_BUCKET` | Name of the private S3 artifact bucket |
    | `SOLARFIX_PRIMARY_MODEL` | `global.anthropic.claude-haiku-5-5` or `global.anthropic.claude-haiku-4-5-20251001-v1:0` |
    | `SOLARFIX_REFUSAL_MODEL` | `global.anthropic.claude-sonnet-5-5` for Haiku 5.5 or `global.anthropic.claude-sonnet-4-6` for Haiku 4.5 |
+   | `SOLARFIX_ALARM_EMAIL` | Email for the refused-request and server-error alarms. Click **Confirm subscription** in the first AWS email |
 
 5. On the default branch, open **Actions → Deploy SolarFix → Run workflow**. Run with **deploy** unchecked to test and validate the template. After approving the preview deployment, start a run with **deploy** checked. Anyone with the CloudFront URL from the run summary can open the preview. Try a new synthetic case, a follow-up question, and the Sparks case. [GitHub manual workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+6. Create the USD 20 budget once, in AWS CloudShell. CloudFormation can't create budgets in ap-southeast-5, so it isn't in the template. Replace the account ID and email:
+
+   ```bash
+   aws budgets create-budget --account-id AWS_ACCOUNT_ID --budget '{"BudgetName":"SolarFixPreview-budget","BudgetLimit":{"Amount":"20","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST","CostTypes":{"IncludeCredit":false,"IncludeRefund":false}}' --notifications-with-subscribers '[{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":50,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"EMAIL"}]},{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":75,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"EMAIL"}]}]'
+   ```
 
 Bedrock may need up to approximately 90 seconds to compile a new output schema. The first request for a schema can time out within the preview's request deadline. The [task plan](.kiro/specs/solarfix-bedrock/tasks.md) tracks AWS account verification, live smoke, native-speaker review, and resident release. [AWS structured outputs](https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html)
 
