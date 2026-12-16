@@ -49,7 +49,7 @@ This review was first run at about 22:00, when 8 of the 12 were Met. The History
 
 | ID | Level | Check | Status | Evidence |
 |---|---|---|---|---|
-| C1 | Must | A budget alert exists on the account | **Met** | Budget `SolarFixPreview-budget`: USD 20 a month, emails solarfix.aws@gmail.com at 50% and 75%, credits left out. Created at about 22:28 with the AWS CLI, because CloudFormation can't create budgets in ap-southeast-5; the command is in the README, deploy step 6. The account also has an older budget, `SolarFix-monthly` |
+| C1 | Must | A budget alert exists on the account | **Met** | Budget `SolarFixPreview-budget`: USD 20 a month, emails solarfix.aws@gmail.com at 50% and 75%, credits left out. Created at about 22:28 with the AWS CLI, because CloudFormation can't create budgets in ap-southeast-5; the command is in the README, deploy step 6. The account also has an older budget, `SolarFix-monthly`. Screenshot: [c1-budget.png](evidence/c1-budget.png) |
 | C2 | Must | The length of each AI answer is capped | **Met** | `maxTokens` is set on every Bedrock call: 1,024 for the report steps and 128 for the district step (`src/solarfix/bedrock.py` lines 172, 241 and 288). Calls through the CendekiAwan gateway are capped at 3,000 (`gateway.py` line 29) |
 | C3 | Must | Nothing runs and bills by the hour while idle | **Met** | `infra/template.yaml` has only pay-per-use services: Lambda, API Gateway, DynamoDB on demand (`PAY_PER_REQUEST`), CloudWatch logs and CloudFront. No servers, databases or provisioned capacity |
 | C4 | Should | The model was chosen by testing, and the reason recorded | **Partly met** | [docs/model-choice.md](model-choice.md) records the models (Claude Haiku 5.5 through the gateway, Haiku 4.5 and Sonnet 4.6 on Bedrock), why, and the tests behind it. The side-by-side Lab 2 table is not in the repository |
@@ -85,3 +85,5 @@ Detailed test tables for today are in [test-results-2026-12-16.md](test-results-
 ## Appendix
 
 T4 screenshots: [t4-1-rainy-days.png](evidence/t4-1-rainy-days.png), [t4-2-sparks.png](evidence/t4-2-sparks.png), [t4-3-around-me.png](evidence/t4-3-around-me.png).
+
+C1 screenshot: [c1-budget.png](evidence/c1-budget.png).
