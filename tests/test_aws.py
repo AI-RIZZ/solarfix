@@ -5,7 +5,7 @@ from io import BytesIO
 from uuid import uuid4
 
 import pytest
-from boto3.dynamodb.types import TypeSerializer
+from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.exceptions import ClientError
 
 from solarfix import lambda_handler
@@ -311,13 +311,37 @@ class VersionedTable:
 
     def get_item(self, *, Key, ConsistentRead):
         assert ConsistentRead and Key["pk"] == self.item["pk"]
-        return {"Item": deepcopy(self.item)}
+        return {"Item": TypeDeserializer().deserialize(TypeSerializer().serialize(self.item))}
 
     def put_item(self, *, Item, ConditionExpression, ExpressionAttributeValues=None, **kwargs):
         TypeSerializer().serialize(Item)
         if ExpressionAttributeValues and self.item["version"] != ExpressionAttributeValues[":version"]:
             raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
         self.item = deepcopy(Item)
+
+
+def test_follow_up_reads_saved_appliance_quantities_from_dynamo(monkeypatch):
+    client = RecordedBedrock(
+        {"stop_reason": "tool_use", "content": [{
+            "type": "tool_use", "id": "toolu_energy", "name": "energy_calc", "input": {"appliances": []},
+        }]},
+        completed(reply="Four LED lights use about 200 Wh.", escalate_to_c=False, topic="energy", concerns=[]),
+    )
+    store = DynamoCaseStore(VersionedTable(), b"test-key", clock=lambda: 100)
+    token = store.create(Case("live", "B", "low_sun", [], [
+        {"name": "led light", "qty": 4, "watts": 10, "hours": 5},
+    ], 200, weather={"forecast_limit_wh": 1400}))
+    with store.edit(token) as case:
+        assert type(case.weather["forecast_limit_wh"]) is int
+    stub_application(monkeypatch, client, store)
+    response = lambda_handler.handler(event("/chat", {
+        "request_id": str(uuid4()), "case_token": token, "language": "en", "message": "How much energy do the lights use?",
+    }), LambdaContext())
+    assert response["statusCode"] == 200
+    result = json.loads(response["body"])
+    assert result["energy_check"]["total_wh"] == 200
+    assert result["energy_check"]["rows"][0]["qty"] == 4
+    assert json.loads(client.requests[0][1]["messages"][0]["content"])["appliances"][0]["qty"] == 4
 
 
 def test_dynamo_rejects_stale_chat_write_after_danger_promotion():

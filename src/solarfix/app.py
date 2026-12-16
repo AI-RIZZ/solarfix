@@ -379,7 +379,7 @@ class PreviewApp:
             }
             if case.outcome != "C":
                 appliances = tuple(
-                    {key: row[key] for key in ("name", "watts", "hours", "estimated")}
+                    {key: row[key] for key in ("name", "watts", "hours", "estimated", "qty") if key in row}
                     for row in calculate_energy(case.appliances)["rows"]
                 )
         retry = 0

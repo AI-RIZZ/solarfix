@@ -4,6 +4,7 @@ import secrets
 import time
 from collections import deque
 from contextlib import contextmanager
+from decimal import Decimal
 
 from botocore.exceptions import BotoCoreError, ClientError
 
@@ -101,13 +102,20 @@ class DynamoCaseStore:
         if item is None or item["expires_at"] <= self.now():
             yield None
             return
+        appliances = [row.copy() for row in item["appliances"]]
+        for row in appliances:
+            if "qty" in row:
+                row["qty"] = _restore_integer(row["qty"])
+        weather = item.get("weather")
+        if weather and "forecast_limit_wh" in weather:
+            weather = {**weather, "forecast_limit_wh": _restore_integer(weather["forecast_limit_wh"])}
         case = Case(
             scenario=item["scenario"], outcome=item["outcome"], reason=item["reason"],
-            concerns=item["concerns"].copy(), appliances=item["appliances"].copy(),
+            concerns=item["concerns"].copy(), appliances=appliances,
             expires_at=int(item["expires_at"]), turns=deque(item["turns"], maxlen=6),
             request_ids=deque(item["request_ids"], maxlen=64),
             facts=item.get('facts', {}), questions=item.get('questions', []), rounds=int(item.get('rounds', 0)),
-            answers=item.get('answers', {}), weather=item.get('weather'), observations=item.get('observations', []),
+            answers=item.get('answers', {}), weather=weather, observations=item.get('observations', []),
             components=item.get('components', []), priority=item.get('priority', 'normal'),
             demo_id=item.get('demo_id'), report_district=item.get('report_district'),
             photo_notice=item.get('photo_notice'),
@@ -133,6 +141,13 @@ class DynamoCaseStore:
             raise Unavailable from None
         except BotoCoreError:
             raise Unavailable from None
+
+
+def _restore_integer(value):
+    # Boto3 reads all DynamoDB numbers as Decimal, including JSON integer fields.
+    if isinstance(value, Decimal) and value.is_finite() and value == value.to_integral_value():
+        return int(value)
+    return value
 
 
 def _case_key(token: str) -> str:
