@@ -65,8 +65,6 @@ export interface Result {
   area_pending?: string;
   area_grant?: string;
   area_explanation?: string;
-  reply_language?: Language;
-  notices?: Notice[];
   questions?: { id: string; text: string; quick_replies?: string[] }[];
   past_sun?: { source: string; area_label: string; normal_sun_hours: number; low_days: number;
     days: { date: string; weekday: string; sun_hours: number }[] } | null;
@@ -489,7 +487,7 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
   for (const key of result.message_keys) {
     if (result.diagnosis && actionLines.includes(key)) continue;
     if (key === 'cause_uncertain' && result.diagnosis?.explanation) continue;
-    const alert = ['safety_keep_away', 'call_caretaker', 'injury_call_999', 'support_abuse', 'support_self_harm'].includes(key);
+    const alert = key === 'safety_keep_away' || key === 'call_caretaker';
     target.append(element('p', alert ? 'status-message safety-message' : 'status-message', messageCopy(key, text)));
   }
   const advice = result.diagnosis?.outcome === 'B'

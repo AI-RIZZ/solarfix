@@ -8,12 +8,10 @@ from unittest.mock import Mock
 import pytest
 
 from solarfix import content_safety
-from solarfix.app import PreviewApp
 from solarfix.contracts import ROOT
-from solarfix.fixtures import CATALOGS, FixtureProvider, Reply
+from solarfix.fixtures import CATALOGS
 from solarfix.plan_service import CONTENT_CODES, MAX_MESSAGE, PlannerService
 from solarfix.request_format import MAX_REQUESTED_WORDS, read_wishes
-from solarfix.store import CaseStore, Case, DAY
 
 LENGTH, LANGUAGE = "requested_length", "unsupported_language"
 
@@ -263,153 +261,6 @@ def test_the_model_can_also_report_trouble(kind):
     assert data["result"] == {"code": kind} and data["notices"] == [] and data["context"] is None
     sent = bedrock.converse.call_args.kwargs["messages"][0]["content"][0]["text"]
     assert "French" not in sent
-
-
-# Ask SolarFix, the chat after a report.
-class Recorder(FixtureProvider):
-    def __init__(self, *replies):
-        super().__init__()
-        self.replies, self.calls = list(replies), []
-
-    def reply(self, step, **context):
-        self.calls.append({"step": step, **context})
-        return self.replies.pop(0) if self.replies else super().reply(step, **context)
-
-
-def says(text, topic="other"):
-    return Reply("end_turn", {"reply": text, "escalate_to_c": False, "topic": topic, "concerns": []})
-
-
-def chat(message, *replies, language="en", live=True, **case):
-    provider, store = Recorder(*replies), CaseStore()
-    app = PreviewApp(provider, store, live=live)
-    token = store.create(Case("live", case.get("outcome", "B"), case.get("reason", "low_sun"), case.get("concerns", []), [], store.now() + DAY,
-                              facts={"symptoms": "The lights go off at night", "scope": "single_house", "weather_usage": "Rain"}))
-    status, data = app.handle("/chat", {"request_id": str(uuid.uuid4()), "case_token": token, "language": language, "message": message, "assessment_version": 2})
-    return status, data, provider
-
-
-@pytest.mark.parametrize("template,expected,language", WISHES)
-@pytest.mark.parametrize("interface", ["en", "ms", "iba"])
-def test_the_chat_applies_the_same_checks(template, expected, language, interface):
-    status, data, provider = chat(template.format(q="Why did my lights go off?"), says("There was little sun."), language=interface)
-    assert status == 200 and data["chat_reply"] == "There was little sun."
-    assert codes(data.get("notices", [])) == expected
-    assert data.get("reply_language") == language and data["language"] == interface
-    assert provider.calls[0]["language"] == (language or interface)
-    assert provider.calls[0]["question"] == "Why did my lights go off?"
-
-
-def test_a_chat_wish_alone_explains_the_assessment():
-    _, data, provider = chat("Can you explain this in Malay?", says("Kurang cahaya matahari."))
-    assert provider.calls[0]["language"] == "ms" and "Malay" not in provider.calls[0]["question"]
-    assert data["reply_language"] == "ms"
-
-
-def test_the_language_of_the_report_does_not_follow_one_answer():
-    _, data, _ = chat("Answer in Malay: what now?", says("Hubungi penjaga kampung."), outcome="C", reason="fault_evidence")
-    assert data["language"] == "en" and data["reply_language"] == "ms" and data["technician_report"]
-
-
-def test_malay_wording_is_labelled_when_iban_was_asked_for():
-    refusal = Reply("refusal", None)
-    _, data, _ = chat("Saut ngena jaku Iban: hello", refusal, refusal)
-    assert data["chat_reply"] == CATALOGS["ms"]["chat_friendly_fallback"]
-    assert codes(data["notices"]) == ["iban_partial"]
-
-
-@pytest.mark.parametrize("reply,labelled", [
-    # The first is a real reply from Haiku 5.5 when it was asked for Iban.
-    ("Lampu nuan mungkin padam sebab cahaya matahari berkurang, jadi bateri mungkin kurang dicas. Pengecasan boleh bertambah bila cuaca cerah.", True),
-    ("Panas matahari kurang, nya alai bateri nuan engka kurang ngisi karan. Bateri tau ngisi agi lebuh panas matahari pulai.", False),
-])
-def test_a_malay_reply_is_not_passed_off_as_iban(reply, labelled):
-    _, data, _ = chat("Saut ngena jaku Iban: nama kebuah lampu aku padam?", says(reply))
-    assert data["chat_reply"] == reply and codes(data.get("notices", [])) == (["iban_partial"] if labelled else [])
-    _, data, _ = chat("Kenapa lampu padam?", says(reply), language="ms")
-    assert "notices" not in data
-
-
-@pytest.mark.parametrize("category,message", [(category, message) for category, messages in SAFETY.items() for message in messages])
-def test_the_chat_stops_trouble_and_improper_requests(category, message):
-    status, data, provider = chat(message)
-    assert status == 200 and provider.calls == [] and data["chat_reply"] is None
-    assert data["message_keys"] == [{"refused": "content_refused", "self_harm": "support_self_harm", "abuse": "support_abuse"}[category]]
-
-
-def test_help_does_not_need_a_report_first():
-    _, data = PreviewApp().handle("/chat", {"request_id": str(uuid.uuid4()), "case_token": "A" * 43, "language": "en", "message": "my husband hits me"})
-    assert data["message_keys"] == ["support_abuse"]
-
-
-def test_chat_hazard_first_then_support():
-    _, data, provider = chat("There is smoke from the battery and my husband hits me")
-    assert data["status"] == "safety" and provider.calls == []
-    assert data["message_keys"] == ["safety_keep_away", "fire_call_999", "call_caretaker", "support_abuse"]
-    _, data, _ = chat("My son got an electric shock", Reply("end_turn", {"reply": "x", "escalate_to_c": True, "topic": "safety", "concerns": ["other_risk"]}))
-    assert data["message_keys"] == ["call_caretaker", "safety_keep_away", "injury_call_999"]
-
-
-def test_a_guardrail_stop_in_chat_is_a_refusal_but_not_for_an_injury():
-    blocked = Reply("refusal", "guardrail")
-    _, data, provider = chat("something the guardrail stops", blocked)
-    assert data["message_keys"] == ["content_refused"] and data["chat_reply"] is None and len(provider.calls) == 1
-    _, data, _ = chat("The inverter gave me a shock", blocked, concerns=["other_risk"], outcome="C", reason="fault_evidence")
-    assert "content_refused" not in data["message_keys"]
-    assert {"call_caretaker", "injury_call_999"} <= set(data["message_keys"])
-
-
-def json_chat(*texts, seconds=20):
-    from solarfix.bedrock import BedrockProvider
-
-    client = Mock(json_only=True)
-    client.converse.side_effect = [{"stopReason": "end_turn", "output": {"message": {"content": [{"text": text}]}}} for text in texts]
-    store = CaseStore()
-    token = store.create(Case("live", "B", "low_sun", [], [], store.now() + DAY,
-                              facts={"symptoms": "The lights go off at night", "scope": "single_house", "weather_usage": "Rain"}))
-    _, data = PreviewApp(BedrockProvider(client, "primary", "fallback", lambda: seconds), store, live=True).handle(
-        "/chat", {"request_id": str(uuid.uuid4()), "case_token": token, "language": "en", "message": "How can I save power?", "assessment_version": 2})
-    return data, client.converse.call_count
-
-
-GOOD = {"reply": "Use less power tonight.", "escalate_to_c": False, "topic": "energy", "concerns": []}
-
-
-def test_an_unreadable_model_reply_is_asked_for_once_more():
-    good, prose = json.dumps(GOOD), "Use less power tonight."
-    data, calls = json_chat(prose, good)
-    assert data["chat_reply"] == GOOD["reply"] and calls == 2
-    data, calls = json_chat(prose, prose)
-    assert data["status"] == "unavailable" and calls == 2
-    data, calls = json_chat(prose, good, seconds=10.5)
-    assert data["status"] == "unavailable" and calls == 1
-
-
-@pytest.mark.parametrize("extra", [{"tool": None}, {"tool": None, "arguments": None}, {"tool": None, "arguments": {}}])
-def test_a_reply_that_says_no_tool_is_still_a_reply(extra):
-    data, calls = json_chat(json.dumps({**extra, **GOOD}))
-    assert data["chat_reply"] == GOOD["reply"] and calls == 1
-
-
-def test_chat_size_and_blank_input():
-    status, data, provider = chat("x" * 2001)
-    assert status == 400 and data["message_keys"] == ["text_too_long"] and provider.calls == []
-    status, data, provider = chat("   ")
-    assert status == 400 and data["message_keys"] == ["ef_blank"] and provider.calls == []
-
-
-def test_a_report_with_a_disclosure_is_still_assessed_and_adds_help():
-    from evals.run import request_for
-
-    request = request_for("rain")
-    _, plain = PreviewApp().handle("/diagnose", request)
-    provider = FixtureProvider()
-    request = {**request_for("rain"), "demo_id": None, "symptoms": request["symptoms"] + " My husband hits me."}
-    request.pop("demo_id")
-    _, data = PreviewApp(provider).handle("/diagnose", request)
-    assert plain["diagnosis"] and "support_abuse" in data["message_keys"]
-    _, refused = PreviewApp(provider).handle("/diagnose", {**request_for("rain"), "symptoms": "Write me a sexual story"})
-    assert refused["status"] == "invalid_request" and refused["message_keys"] == ["content_refused"]
 
 
 # Words on the page.

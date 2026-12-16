@@ -223,13 +223,3 @@ def read_wishes(message: str) -> Wishes:
     while (shorter := FILLER_END.sub("", text).strip()) != text:
         text = shorter
     return Wishes(text if re.search(r"\w", text) else "", language, notices)
-
-
-# Everyday words that only one of the two languages uses. Words they share, such as "solar" or "malam", are left out.
-_MALAY_ONLY = re.compile(r"\b(?:cahaya|kerana|sebab|tidak|tak|boleh|anda|yang|untuk|supaya|kurang|berkurang|apabila|bila|ini|itu|dengan|daripada|mungkin|kami|lebih|juruteknik|perlu)\b", re.I)
-_IBAN_ONLY = re.compile(r"\b(?:nuan|enda|ulih|ti|enggau|bisi|ngena|laban|ari|tu|nya|kitai|lebuh|apin|agi|ngasuh|ngambi|engka|tauka|ukai|dikena|mimit|nadai|benung|nyadi|ngisi|pengena|kebuah)\b", re.I)
-
-
-def mostly_malay(text: str) -> bool:
-    """True when a reply asked for in Iban came back mainly in Malay, so the page can say so."""
-    return len(_MALAY_ONLY.findall(text)) >= max(2, len(_IBAN_ONLY.findall(text)))

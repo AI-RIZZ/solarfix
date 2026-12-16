@@ -254,13 +254,6 @@
         "priority": { "enum": ["high", "normal"] }
       }
     },
-    "Notice": {
-      "type": "object", "additionalProperties": false, "required": ["code"],
-      "properties": {
-        "code": { "enum": ["requested_length", "unsupported_language", "iban_partial"] },
-        "language": { "type": "string", "pattern": "^[a-z]{2,3}$" }
-      }
-    },
     "Response": {
       "type": "object",
       "additionalProperties": false,
@@ -277,14 +270,12 @@
         "chat_reply": { "type": ["string", "null"], "maxLength": 800 },
         "message_keys": {
           "type": "array",
-          "items": { "enum": ["safety_keep_away", "fire_call_999", "call_caretaker", "cause_uncertain", "energy_incomplete", "energy_unavailable", "temporarily_unavailable", "diagnosis_limit", "case_expired", "retry_question", "invalid_request", "text_too_long", "remove_identifying_details", "photo_omitted", "photo_review", "photo_unrelated_notice", "photo_not_used", "content_refused", "support_self_harm", "support_abuse", "injury_call_999", "ef_blank"] }
+          "items": { "enum": ["safety_keep_away", "fire_call_999", "call_caretaker", "cause_uncertain", "energy_incomplete", "energy_unavailable", "temporarily_unavailable", "diagnosis_limit", "case_expired", "retry_question", "invalid_request", "text_too_long", "remove_identifying_details", "photo_omitted", "photo_review", "photo_unrelated_notice", "photo_not_used"] }
         },
         "questions": { "type": "array", "maxItems": 2, "items": {
           "type": "object", "required": ["id", "text"], "additionalProperties": false,
           "properties": { "id": { "type": "string" }, "text": { "type": "string" }, "quick_replies": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string" } } }
         } },
-        "reply_language": { "$ref": "#/$defs/Language" },
-        "notices": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/Notice" } },
         "past_sun": { "type": ["object", "null"] },
         "demo_id": { "enum": ["rainy_days", "sparks"] },
         "report_district": { "type": "string", "pattern": "^Ds[0-9]{3}$" },

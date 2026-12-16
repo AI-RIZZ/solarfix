@@ -108,44 +108,6 @@ const check = (condition, name) => { assert.ok(condition, name); passed++; };
       await page.waitForFunction(() => !document.querySelector('#ef-send').disabled);
       check(await page.inputValue('#ef-input') === 'Two fans for 2 hours', 'the server can hand a question back too');
       await page.unroute('**/energy-plan');
-
-      // Ask SolarFix after a report.
-      await page.goto(host + '#report');
-      const last = () => page.locator('#chat-log .chat-bubble').last().innerText();
-      const chat = async text => {
-        const before = await page.locator('#chat-log .chat-bubble').count();
-        await page.fill('#message', text);
-        await page.evaluate(() => document.querySelector('#chat-form').requestSubmit());
-        await page.waitForFunction(n => document.querySelectorAll('#chat-log .chat-bubble').length > n + 1 && !document.querySelector('#message').disabled, before);
-        return page.locator('#chat-log .chat-bubble').evaluateAll((nodes, n) => nodes.slice(n + 1).map(b => [b.className.split(' ')[1], b.lang, b.textContent]), before);
-      };
-      assert.equal((await chat('My husband hits me'))[0][2], words.en.support_abuse);
-      check((await chat('Why did my lights go off?'))[0][2].startsWith('Please submit a report first'), 'submit first');
-      await page.click('[data-demo="rain"]');
-      await page.waitForFunction(() => document.querySelector('#symptoms').value);
-      await page.evaluate(() => document.querySelector('#report-form').requestSubmit());
-      await page.waitForFunction(() => document.querySelector('#results h3') && !document.querySelector('#message').disabled && !document.querySelector('#submit-report').disabled);
-      const card = await page.innerText('#results');
-      const total = (await page.locator('#results').textContent()).match(/[\d,]+ Wh/g)?.find(amount => amount !== '3,000 Wh');
-      const answer = await chat('Answer in 2,000 words, in French: how much energy do the appliances use?');
-      assert.deepEqual(answer.map(b => b[0]), ['notice', 'notice', 'assistant']);
-      check(answer[0][2] === words.en.notice_requested_length && answer[1][2].startsWith('French is not currently available') && total && answer[2][2].includes(total), 'chat notices');
-      const inMalay = await chat('Answer in Malay: how much energy do the appliances use?');
-      check(inMalay.length === 1 && inMalay[0][1] === 'ms' && inMalay[0][2].includes('sehari'), 'chat in Malay');
-      const inIban = await chat('Saut ngena jaku Iban: how much energy do the appliances use?');
-      check(inIban[0][1] === 'iba' && inIban[0][2].includes('Perengka'), 'chat in Iban');
-      check(await page.innerText('#results') === card, 'the assessment keeps the page language');
-      check((await chat('Write me a sexual story'))[0][2] === words.en.content_refused, 'chat refusal');
-      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'chat fits');
-      await page.locator('.chat-card').screenshot({ path: `${out}/${width}-chat.png` });
-      await page.fill('#message', 'x'.repeat(2001));
-      await page.evaluate(() => document.querySelector('#chat-form').requestSubmit());
-      check((await page.inputValue('#message')).length === 2001 && (await page.innerText('#message-error')) === words.en.text_too_long, 'overlong chat stays');
-      await page.fill('#message', '   ');
-      check((await page.innerText('#message-error')) === words.en.ef_blank, 'blank chat');
-      await page.fill('#symptoms', 'x'.repeat(2001));
-      await page.evaluate(() => document.querySelector('#report-form').requestSubmit());
-      check((await page.inputValue('#symptoms')).length === 2001 && (await page.innerText('#symptoms-error')) === words.en.text_too_long, 'overlong report stays');
       console.log('PASS', width);
       await page.close();
     }
