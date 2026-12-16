@@ -154,14 +154,14 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
       // areas overlap, or more homes reported, the shading builds up.
       L.circle([area.lat, area.lon], {
         radius: area.radius_m, interactive: false, className: 'area-map-report',
-        color: window.danger_reported ? '#b3261e' : '#7b3fa0', weight: window.danger_reported ? 3 : 1,
+        color: window.danger_reported ? '#7a1010' : '#d32f2f', weight: window.danger_reported ? 3 : 1,
         dashArray: window.danger_reported ? '6 5' : undefined,
-        fillColor: '#7b3fa0', fillOpacity: Math.min(0.12 + window.homes * 0.025, 0.4),
+        fillColor: '#d32f2f', fillOpacity: Math.min(0.12 + window.homes * 0.025, 0.4),
       }).addTo(group);
       if (map.getZoom() < DOT_ZOOM) {
         L.circleMarker([area.lat, area.lon], {
           radius: DOT_PIXELS, interactive: false, className: 'area-map-report-dot', weight: window.danger_reported ? 3 : 1.5,
-          color: window.danger_reported ? '#b3261e' : '#fff', fillColor: '#7b3fa0', fillOpacity: 0.75,
+          color: window.danger_reported ? '#7a1010' : '#fff', fillColor: '#d32f2f', fillOpacity: 0.75,
         }).addTo(group);
       }
     }
@@ -176,7 +176,7 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
       for (const pin of pins.filter(pin => pin[4] === value)) {
         L.circleMarker([pin[1], pin[2]], {
           radius: 6, weight: 2, color: '#fff', fillOpacity: 1, className: `area-map-pin area-map-pin-${kind}`,
-          fillColor: value ? '#c2512a' : '#2f7d6d', dashArray: pin[5] ? '3 2' : undefined,
+          fillColor: value ? '#2563c9' : '#2f7d6d', dashArray: pin[5] ? '3 2' : undefined,
         }).bindTooltip(pin[0]).on('click', event => { L!.DomEvent.stopPropagation(event); choose(pin); }).addTo(group);
       }
       layers[kind] = group;
