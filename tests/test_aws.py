@@ -87,7 +87,7 @@ def test_live_fact_prompt_excludes_weather_estimates_and_model_calculations():
 
 
 
-def test_photo_assessment_uses_the_primary_model():
+def test_photo_assessment_uses_its_own_model(monkeypatch):
     class RecordedConverse:
         def __init__(self):
             self.models = []
@@ -98,10 +98,13 @@ def test_photo_assessment_uses_the_primary_model():
             return {'stopReason': 'end_turn', 'output': {'message': {'content': [{'text': '{}'}]}}}
 
     client = RecordedConverse()
-    provider = BedrockProvider(client, "global.anthropic.claude-haiku-5-5", "global.anthropic.claude-sonnet-5-5", lambda: 27)
-    provider.reply('assessment', scenario='live', language='en', attempt=0,
-                   facts={'symptoms': 'Burnt smell from the controller.'}, answers={}, image=b'\xff\xd8jpeg')
-    assert client.models == ["global.anthropic.claude-haiku-5-5"]
+    monkeypatch.setenv("SOLARFIX_PRIMARY_MODEL", "global.anthropic.claude-haiku-5-5")
+    monkeypatch.setenv("SOLARFIX_REFUSAL_MODEL", "global.anthropic.claude-sonnet-5-5")
+    monkeypatch.setenv("SOLARFIX_PHOTO_MODEL", "global.anthropic.claude-sonnet-4-6")
+    lambda_handler._provider(client, LambdaContext()).reply(
+        'assessment', scenario='live', language='en', attempt=0,
+        facts={'symptoms': 'Burnt smell from the controller.'}, answers={}, image=b'\xff\xd8jpeg')
+    assert client.models == ["global.anthropic.claude-sonnet-4-6"]
 
 
 class RecordedBedrock:

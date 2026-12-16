@@ -128,10 +128,11 @@ def sampling(model: str) -> dict:
 
 
 class BedrockProvider:
-    def __init__(self, client, primary: str, fallback: str, remaining_seconds, *, image_client=None):
+    def __init__(self, client, primary: str, fallback: str, remaining_seconds, *, image_client=None, photo_model: str | None = None):
         self.client = client
         self.image_client = client if image_client is None else image_client
         self.models = (primary, fallback)
+        self.photo_model = photo_model or fallback
         self.remaining_seconds = remaining_seconds
 
     def can_start_image(self):
@@ -227,8 +228,8 @@ class BedrockProvider:
             content.append({'image': {'format': 'jpeg', 'source': {'bytes': image}}})
         try:
             client = self.image_client if image is not None else self.client
-            # Photos use the primary model too: the fallback model (Sonnet 5.5) is not available on this account.
-            model = self.models[0]
+            # Haiku misses cracked glass and burnt plugs, so photos have their own, stronger model.
+            model = self.photo_model if image is not None else self.models[0]
             result = client.converse(
                 modelId=model, system=[{'text': f'{system}\n\n{instructions}\nReturn one raw JSON object without Markdown or commentary. Match this schema: {contract_text}'}],
                 messages=[{'role': 'user', 'content': content}],

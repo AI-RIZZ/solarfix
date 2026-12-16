@@ -45,7 +45,7 @@ def _provider(bedrock, context, *, image_client=None):
     return BedrockProvider(
         bedrock, os.environ["SOLARFIX_PRIMARY_MODEL"], os.environ["SOLARFIX_REFUSAL_MODEL"],
         lambda: context.get_remaining_time_in_millis() / 1000,
-        image_client=image_client,
+        image_client=image_client, photo_model=os.environ.get("SOLARFIX_PHOTO_MODEL"),
     )
 
 

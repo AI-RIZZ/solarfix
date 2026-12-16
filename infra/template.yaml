@@ -26,6 +26,13 @@ Parameters:
     AllowedValues:
       - global.anthropic.claude-sonnet-4-6
       - global.anthropic.claude-sonnet-5-5
+  PhotoModel:
+    Type: String
+    Description: Model that reads photos. Kept apart from the pair above because the sandbox account cannot call the 5.5 models on Bedrock.
+    AllowedValues:
+      - global.anthropic.claude-sonnet-4-6
+      - global.anthropic.claude-sonnet-5-5
+    Default: global.anthropic.claude-sonnet-4-6
 
 Conditions:
   UseGateway: !Not [!Equals [!Ref GatewayModel, '']]
@@ -331,6 +338,21 @@ Resources:
                     'bedrock:InferenceProfileArn':
                       - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PrimaryModel}'
                       - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${RefusalModel}'
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PhotoModel}'
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub
+                    - 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}'
+                    - ModelId: !Select [1, !Split ['global.', !Ref PhotoModel]]
+                  - !Sub
+                    - 'arn:${AWS::Partition}:bedrock:::foundation-model/${ModelId}'
+                    - ModelId: !Select [1, !Split ['global.', !Ref PhotoModel]]
+                Condition:
+                  ArnEquals:
+                    'bedrock:InferenceProfileArn': !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PhotoModel}'
               - !If
                 - UseGateway
                 - Effect: Allow
@@ -385,6 +407,7 @@ Resources:
           SOLARFIX_COUNTER_KEY: !Sub '{{resolve:secretsmanager:${CounterKey}:SecretString:::}}'
           SOLARFIX_PRIMARY_MODEL: !Ref PrimaryModel
           SOLARFIX_REFUSAL_MODEL: !Ref RefusalModel
+          SOLARFIX_PHOTO_MODEL: !Ref PhotoModel
           SOLARFIX_PHOTO_ANALYSIS: !Ref PhotoAnalysis
           SOLARFIX_GATEWAY_MODEL: !Ref GatewayModel
           SOLARFIX_GATEWAY_URL: !If [UseGateway, 'https://1g88vhzioi.execute-api.ap-southeast-5.amazonaws.com/prod/v1/converse', '']
