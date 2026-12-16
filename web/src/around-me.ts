@@ -9,7 +9,7 @@ const categories = ['night_cutoff', 'allowance_used_up', 'low_sun', 'no_power', 
 type Category = typeof categories[number];
 type Period = 'last_24h' | 'last_7d';
 type SavedCode = { code: string; name?: string; district?: string };
-type Selection = { house?: SavedCode; cell?: { value: string; saved_at: string }; district?: string };
+type Selection = { house?: SavedCode; cell?: { value: string; saved_at: string; name?: string }; district?: string };
 type WindowSummary = { status: 'below_threshold' | 'complete'; homes?: number; categories?: Partial<Record<Category, number>>;
   danger_reported: boolean; latest_danger_hour?: string };
 type Periods = Record<Period, WindowSummary>;
@@ -79,6 +79,8 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   const shareUrl = get<HTMLInputElement>('area-share-url');
   const qr = get('area-share-qr');
   const forget = get<HTMLButtonElement>('area-forget');
+  const savePlace = get<HTMLButtonElement>('area-save');
+  const refreshButton = get<HTMLButtonElement>('area-refresh');
   const map = mountAreaMap(text, { demo: () => demo.checked, read, save });
   const stored = readSelection(read);
   let saved = stored.selection;
@@ -115,15 +117,19 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   function paint(): void {
     if (!visible) return;
     selectionBar.replaceChildren();
-    selectionBar.hidden = !hasArea() || demo.checked;
-    if (!selectionBar.hidden) {
+    if (hasArea() && !demo.checked) {
       const label = saved.house ? replace(text('area_house_saved'), { house: saved.house.name ?? saved.house.code }) +
-        (saved.house.name ? '' : ` (${text('area_unlisted')})`) : saved.cell ? text('area_cell_saved') :
+        (saved.house.name ? '' : ` (${text('area_unlisted')})`) :
+        saved.cell ? (saved.cell.name ? replace(text('area_place_saved'), { place: saved.cell.name }) : text('area_cell_saved')) :
         replace(text('area_district_saved'), { district: districts[district() ?? '']?.[0] ?? text('area_district') });
       selectionBar.append(element('strong', '', label));
       if (saved.house) selectionBar.append(button('area_share', () => void offerShare()));
+    } else {
+      selectionBar.append(element('span', 'area-none-saved', text('area_none_saved')));
     }
-    forget.hidden = !hasArea() || demo.checked;
+    // Clear stays in view at all times, and is simply unavailable while there is nothing to clear.
+    forget.disabled = !hasArea() || demo.checked;
+    savePlace.disabled = demo.checked;
     gps.hidden = demo.checked;
     gps.disabled = locationPending;
     setupStatus.textContent = districtNotice ? replace(text('area_district_code_set'), districtNotice) : setupKey ? text(setupKey) : '';
@@ -399,6 +405,29 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     paint();
   });
   forget.addEventListener('click', () => { saveArea({}); gps.focus(); });
+  savePlace.addEventListener('click', () => {
+    const place = map.picked();
+    if (!place) {
+      setupKey = 'area_save_pick_first';
+      paint();
+      get('area-map-search').focus();
+      return;
+    }
+    // A searched or tapped place replaces any saved longhouse or district, as only the newest place counts.
+    saveArea({ cell: { value: coarseCell(place.lat, place.lon), saved_at: new Date().toISOString().slice(0, 10), ...(place.name ? { name: place.name } : {}) } });
+    savePlace.focus();
+  });
+  refreshButton.addEventListener('click', async () => {
+    if (refreshButton.getAttribute('aria-busy') === 'true') return;
+    refreshButton.setAttribute('aria-busy', 'true');
+    setupKey = '';
+    try { await Promise.all([refresh(), map.reload()]); }
+    finally {
+      refreshButton.removeAttribute('aria-busy');
+      if (statusKey !== 'area_unavailable') setupKey = 'area_refreshed';
+      paint();
+    }
+  });
   gps.addEventListener('click', () => {
     if (locationPending) return;
     const fallback = () => { locationPending = false; setupKey = 'area_gps_fallback'; paint(); gps.focus(); };

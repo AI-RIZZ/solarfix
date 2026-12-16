@@ -352,5 +352,13 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
       paintCounts();
       describe();
     },
+    /** The place last found by search or tapped on the map, which "Save my location" saves. */
+    picked(): { lat: number; lon: number; name?: string } | undefined {
+      return last && { lat: last.lat, lon: last.lon, name: last.pin?.[0] };
+    },
+    /** Fetch the report areas again, for the Refresh button. */
+    async reload(): Promise<void> {
+      if (data) await fetchReports();
+    },
   };
 }

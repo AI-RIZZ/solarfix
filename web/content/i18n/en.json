@@ -60,7 +60,14 @@
   "area_cell_saved": "Your rough location is saved ✓",
   "area_district_saved": "Your district: {district} ✓",
   "area_change": "Change",
-  "area_forget": "Clear saved area",
+  "area_forget": "Clear my location",
+  "area_map_key": "Map key",
+  "area_refreshed": "Updated just now.",
+  "area_refresh": "Refresh",
+  "area_none_saved": "No location saved yet.",
+  "area_place_saved": "Your location: {place} ✓",
+  "area_save_pick_first": "Find a place or tap the map first, then save it.",
+  "area_save_place": "Save my location",
   "area_forget_code": "Remove longhouse code",
   "area_forget_gps": "Remove saved location",
   "area_forget_district": "Remove saved district",
@@ -613,6 +620,5 @@
   "service_busy": "SolarFix is busy or today’s limit is used up. Please try again later.",
   "text_too_long": "Your message is too long. Keep it under 2,000 characters.",
   "chat_ai_notice": "Answers are written by AI and may be wrong. Check with your caretaker before acting.",
-  "explain_low_sun_reported": "You reported little sun, but the area estimate shows normal sun, so the weather at your home may have been different. Your batteries may have charged less.",
-  "area_map_about": "About this map"
+  "explain_low_sun_reported": "You reported little sun, but the area estimate shows normal sun, so the weather at your home may have been different. Your batteries may have charged less."
 }

@@ -38,7 +38,7 @@
     <symbol id="icon-cloud" viewBox="0 0 24 24"><path d="M7 19a7 7 0 1 1 7.9-10H17a5 5 0 0 1 0 10Z"/></symbol>
     <symbol id="icon-rain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6 M8 14v6 M12 16v6"/></symbol>
     <symbol id="icon-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></symbol>
-    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14 M12 5v14"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14 M12 5v14"/></symbol><symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
     <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14 m-7-7 7 7-7 7"/></symbol>
     <symbol id="icon-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-7 7a2.1 2.1 0 0 1-3-3l7-7a6 6 0 0 1 7.9-7.9z"/></symbol>
     <symbol id="icon-shield-alert" viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM12 8v4m0 4h.01"/></symbol>
@@ -242,22 +242,18 @@
             <button type="submit" class="demo-button" data-text="area_map_find">{{area_map_find}}</button>
             <datalist id="area-map-names"></datalist>
           </form>
-          <button type="button" class="demo-button area-gps-button" id="area-gps" data-text="area_use_gps">Use my location</button>
+          <button type="button" class="demo-button area-save-button" id="area-save" data-text="area_save_place">{{area_save_place}}</button>
         </div>
         <div class="area-locate">
-          <div id="area-selected" class="area-selected" hidden></div>
-          <button type="button" class="text-button" id="area-forget" data-text="area_forget" hidden>Clear saved area</button>
+          <div id="area-selected" class="area-selected"></div>
+          <div class="area-locate-actions">
+            <button type="button" class="demo-button" id="area-gps" data-text="area_use_gps">Use my location</button>
+            <button type="button" class="demo-button" id="area-forget" data-text="area_forget">{{area_forget}}</button>
+            <button type="button" class="demo-button area-refresh-button" id="area-refresh"><svg class="icon" aria-hidden="true"><use href="#icon-refresh"/></svg><span data-text="area_refresh">{{area_refresh}}</span></button>
+          </div>
         </div>
         <div id="area-setup-status" class="share-status" role="status"></div>
         <div id="area-confirm" class="area-confirm" hidden></div>
-        <div class="area-map-stage">
-          <div id="area-map" class="area-map-frame" role="application" data-label="area_map_title" aria-label="{{area_map_title}}"></div>
-          <div class="area-map-bases" role="group" data-label="area_map_view" aria-label="{{area_map_view}}">
-            <button type="button" data-base="street" aria-pressed="true" data-text="area_map_street">{{area_map_street}}</button>
-            <button type="button" data-base="satellite" aria-pressed="false" data-text="area_map_satellite">{{area_map_satellite}}</button>
-          </div>
-          <button type="button" class="area-map-whole" id="area-map-reset" data-text="area_map_reset">{{area_map_reset}}</button>
-        </div>
         <div class="area-map-filters">
           <div class="area-map-layers">
             <label class="area-chip"><input type="checkbox" id="area-map-villages" checked><span class="area-map-key area-map-key-village" aria-hidden="true"></span><span data-text="area_map_villages">{{area_map_villages}}</span> <span id="area-map-village-count" class="area-chip-count"></span></label>
@@ -270,17 +266,27 @@
             <label><input type="radio" name="area-map-window" value="last_7d" checked><span data-text="area_week">Last 7 days</span></label>
           </fieldset>
         </div>
-        <div id="area-map-summary" class="area-map-summary" role="status" aria-live="polite"></div>
-        <details class="area-map-about">
-          <summary data-text="area_map_about">{{area_map_about}}</summary>
+        <div class="area-map-stage">
+          <div id="area-map" class="area-map-frame" role="application" data-label="area_map_title" aria-label="{{area_map_title}}"></div>
+          <div class="area-map-bases" role="group" data-label="area_map_view" aria-label="{{area_map_view}}">
+            <button type="button" data-base="street" aria-pressed="true" data-text="area_map_street">{{area_map_street}}</button>
+            <button type="button" data-base="satellite" aria-pressed="false" data-text="area_map_satellite">{{area_map_satellite}}</button>
+          </div>
+          <button type="button" class="area-map-whole" id="area-map-reset" data-text="area_map_reset">{{area_map_reset}}</button>
+        </div>
+        <section class="area-map-keybox" aria-labelledby="area-map-key-title">
+          <h3 id="area-map-key-title" data-text="area_map_key">{{area_map_key}}</h3>
           <ul class="area-map-legend">
             <li><span class="area-map-swatch area-map-swatch-report" aria-hidden="true"></span><span data-text="area_map_legend_reports">{{area_map_legend_reports}}</span></li>
             <li><span class="area-map-swatch area-map-swatch-danger" aria-hidden="true"></span><span data-text="area_map_legend_danger">{{area_map_legend_danger}}</span></li>
             <li><span class="area-map-swatch area-map-swatch-approx" aria-hidden="true"></span><span data-text="area_map_legend_approx">{{area_map_legend_approx}}</span></li>
           </ul>
-          <p id="area-map-placed" class="table-caption"></p>
-          <p class="table-caption" data-text="area_map_credit">{{area_map_credit}}</p>
-        </details>
+        </section>
+        <div id="area-map-summary" class="area-map-summary" role="status" aria-live="polite"></div>
+        <div class="area-map-disclaimer">
+          <p id="area-map-placed"></p>
+          <p data-text="area_map_credit">{{area_map_credit}}</p>
+        </div>
       </section>
     </section>
     </div>

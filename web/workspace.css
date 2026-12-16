@@ -443,8 +443,22 @@ dialog#caretaker-dialog, dialog#area-share-dialog { padding:var(--panel-pad); }
 .area-map-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .area-map-search { display: flex; align-items: center; gap: var(--space-2); flex: 1 1 20rem; min-width: 0; }
 .area-map-search input { flex: 1; min-width: 0; min-height: 44px; padding: 10px 14px; border: 1px solid #b1bfb2; border-radius: 9px; background: #fff; font: inherit; color: inherit; }
-.area-map-search button, .area-map-bar #area-gps { min-height: 44px; padding-inline: var(--space-4); }
-.area-locate:not(:has(:not([hidden]))) { display: none; }
+.area-map-search button, .area-map-bar #area-save { min-height: 44px; padding-inline: var(--space-4); }
+.area-map-bar #area-save { color: var(--cream); background: var(--pine); border-color: var(--pine); }
+.area-map-bar #area-save:enabled:hover { background: #195442; }
+/* Saved location on the left; Use my location, Clear and Refresh always on the right. */
+.area-locate { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-radius: 12px; background: #eef4ec; }
+#around-panel .area-locate .area-selected { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0; background: none; }
+.area-none-saved { color: var(--muted); }
+#area-setup-status:empty { display: none; }
+.area-locate-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+#around-panel .area-locate-actions #area-gps { min-height: 44px; padding-inline: var(--space-4); color: var(--pine); background: var(--surface); border-color: #bacbbb; }
+.area-locate-actions .demo-button { min-height: 44px; }
+.area-locate-actions .demo-button:disabled { opacity: .5; cursor: not-allowed; }
+.area-refresh-button { gap: 6px; }
+.area-refresh-button[aria-busy="true"] .icon { animation: area-spin 1s linear infinite; }
+@keyframes area-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .area-refresh-button[aria-busy="true"] .icon { animation: none; } }
 /* The map, with its view buttons on top of it. */
 .area-map-stage { position: relative; }
 .area-map-stage .area-map-bases { position: absolute; top: 10px; right: 10px; z-index: 1; display: flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--surface); box-shadow: 0 1px 4px #0003; }
@@ -470,18 +484,18 @@ dialog#caretaker-dialog, dialog#area-share-dialog { padding:var(--panel-pad); }
 .area-map-frame .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; font-size: 1.25rem; color: var(--pine); }
 .area-map-frame .leaflet-control-attribution { font-size: .6875rem; }
 .area-map-frame .leaflet-tooltip { font-weight: 650; }
-.area-map-about { color: var(--muted); font-size: .875rem; }
-.area-map-about summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 650; color: var(--pine); }
-.area-map-about summary::marker { content: ""; }
-.area-map-about summary::after { content: "+"; margin-left: var(--space-2); font-weight: 400; }
-.area-map-about[open] summary::after { content: "\2212"; }
-.area-map-about[open] { display: grid; gap: var(--space-3); }
-.area-map-legend { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .875rem; line-height: 1.45; }
+/* Map key: the most important reading aid, so large and boxed under the map. */
+.area-map-keybox { padding: var(--space-4); border: 2px solid var(--pine); border-radius: 14px; background: var(--surface); }
+.area-map-keybox h3 { margin: 0 0 var(--space-3); color: var(--pine); font-size: 1.25rem; }
+.area-map-legend { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; color: var(--ink); font-size: 1.0625rem; font-weight: 550; line-height: 1.5; }
 .area-map-legend li { display: flex; align-items: flex-start; gap: var(--space-2); }
-.area-map-swatch { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; }
+.area-map-swatch { flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; }
 .area-map-swatch-report { background: #7b3fa04d; border: 1.5px solid #7b3fa0; }
 .area-map-swatch-danger { background: #7b3fa033; border: 2.5px dashed #b3261e; }
-.area-map-swatch-approx { width: 14px; height: 14px; margin: 3px 2px 0; background: #c2512a; border: 2px dashed white; box-shadow: 0 0 0 1px #c2512a; }
+.area-map-swatch-approx { width: 18px; height: 18px; margin: 4px 3px 0; background: #c2512a; border: 2px dashed white; box-shadow: 0 0 0 1px #c2512a; }
+/* Disclaimer under a thin line, apart from the map's information. */
+.area-map-disclaimer { display: grid; gap: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.area-map-disclaimer p { margin: 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
 .area-map-summary { display: grid; gap: var(--space-2); min-height: 1.5em; padding: var(--space-4); border-radius: 12px; background: #f3f0f7; }
 .area-map-summary:has(.area-map-hint) { padding: 0; background: none; }
 .area-map-summary h3 { margin: var(--space-1) 0 0; font-size: 1rem; }
@@ -494,5 +508,8 @@ dialog#caretaker-dialog, dialog#area-share-dialog { padding:var(--panel-pad); }
 .area-map-card .table-caption { margin: 0; }
 @media (max-width: 560px) {
   .area-map-frame { height: 62vh; min-height: 320px; }
-  .area-map-bar #area-gps { flex: 1 1 100%; }
+  .area-map-bar #area-save { flex: 1 1 100%; }
+  .area-locate-actions { flex: 1 1 100%; }
+  #around-panel .area-locate-actions #area-gps { flex: 1 1 100%; }
+  .area-locate-actions #area-forget, .area-locate-actions #area-refresh { flex: 1 1 0; }
 }

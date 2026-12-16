@@ -60,7 +60,14 @@
   "area_cell_saved": "Lokasi anggaran anda disimpan ✓",
   "area_district_saved": "Daerah anda: {district} ✓",
   "area_change": "Tukar",
-  "area_forget": "Padam kawasan yang disimpan",
+  "area_forget": "Padam lokasi saya",
+  "area_map_key": "Petunjuk peta",
+  "area_refreshed": "Baru dikemas kini.",
+  "area_refresh": "Muat semula",
+  "area_none_saved": "Belum ada lokasi disimpan.",
+  "area_place_saved": "Lokasi anda: {place} ✓",
+  "area_save_pick_first": "Cari tempat atau ketik peta dahulu, kemudian simpan.",
+  "area_save_place": "Simpan lokasi saya",
   "area_forget_code": "Buang kod rumah panjang",
   "area_forget_gps": "Buang lokasi yang disimpan",
   "area_forget_district": "Buang daerah yang disimpan",
@@ -613,6 +620,5 @@
   "service_busy": "SolarFix sedang sibuk atau had hari ini sudah habis. Sila cuba lagi nanti.",
   "text_too_long": "Mesej anda terlalu panjang. Pastikan kurang daripada 2,000 aksara.",
   "chat_ai_notice": "Jawapan ditulis oleh AI dan mungkin salah. Semak dengan penjaga kampung sebelum bertindak.",
-  "explain_low_sun_reported": "Anda melaporkan kurang cahaya matahari, tetapi anggaran kawasan menunjukkan cahaya matahari biasa, jadi cuaca di rumah anda mungkin berbeza. Bateri anda mungkin kurang dicas.",
-  "area_map_about": "Tentang peta ini"
+  "explain_low_sun_reported": "Anda melaporkan kurang cahaya matahari, tetapi anggaran kawasan menunjukkan cahaya matahari biasa, jadi cuaca di rumah anda mungkin berbeza. Bateri anda mungkin kurang dicas."
 }
