@@ -110,7 +110,7 @@
   "area_map_street": "Map",
   "area_map_satellite": "Satellite",
   "area_map_legend_reports": "Shaded circle: an area about 1 km across where 3 or more homes reported. Darker where areas overlap or more homes reported.",
-  "area_map_legend_danger": "Red dashed edge: danger signs reported there (not confirmed).",
+  "area_map_legend_danger": "Dark red dashed edge: danger signs reported there (not confirmed).",
   "area_map_legend_approx": "Dashed pin: location approximate, placed at the river mouth in its address.",
   "area_map_approx": "Location approximate: placed at {near}.",
   "area_map_demo": "Example reports, not real ones.",

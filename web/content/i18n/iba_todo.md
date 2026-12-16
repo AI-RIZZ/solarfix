@@ -75,7 +75,7 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `area_map_hint` | Tap the map or a pin to see what was reported there. | Ketik peta atau pin untuk melihat apa yang dilaporkan di situ. |
 | `area_map_intro` | SARES solar villages and longhouses, with recent problem reports. | Kampung dan rumah panjang solar SARES, dengan laporan masalah terkini. |
 | `area_map_legend_approx` | Dashed pin: location approximate, placed at the river mouth in its address. | Pin putus-putus: lokasi anggaran, diletakkan di muara sungai dalam alamatnya. |
-| `area_map_legend_danger` | Red dashed edge: danger signs reported there (not confirmed). | Garis putus-putus merah: tanda bahaya dilaporkan di situ (belum disahkan). |
+| `area_map_legend_danger` | Dark red dashed edge: danger signs reported there (not confirmed). | Garis putus-putus merah tua: tanda bahaya dilaporkan di situ (belum disahkan). |
 | `area_map_legend_reports` | Shaded circle: an area about 1 km across where 3 or more homes reported. Darker where areas overlap or more homes reported. | Bulatan berlorek: kawasan kira-kira 1 km di mana 3 atau lebih rumah membuat laporan. Lebih gelap di mana kawasan bertindih atau lebih banyak rumah melaporkan. |
 | `area_map_longhouses` | Longhouses | Rumah panjang |
 | `area_map_nearest` | Nearest SARES village on the map: {name}, {km} km away. | Kampung SARES terdekat pada peta: {name}, {km} km dari sini. |
