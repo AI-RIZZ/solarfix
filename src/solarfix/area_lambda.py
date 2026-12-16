@@ -15,7 +15,7 @@ from solarfix.around_me import (DAY, LONGHOUSES, RETENTION, AreaKeys, aggregate,
                                 hmac_hex, longhouse_key, lookup_code, normalize_code, selected_areas)
 from solarfix.assessment import friendly_copy
 from solarfix.contracts import decode_json, validate
-from solarfix.lambda_handler import _aws_session, _bedrock_client, _reply
+from solarfix.lambda_handler import _assessment_client, _aws_session, _bedrock_client, _reply
 from solarfix.safety import contains_personal_marker, scrub_output, unsafe_output_text
 
 log = logging.getLogger('solarfix.area')
@@ -199,7 +199,12 @@ class AreaService:
             return 200, {'status': 'complete'}
         place = 'this longhouse' if 'lh' in areas else 'the area around this phone'
         sentence = f'{len(neighbours)} other homes in {place} reported {CATEGORY_TEXT[category]} in the last 24 hours.'
-        addendum = safe_addendum(explain(sentence, claim['language'], claim['scope']))
+        try:
+            addendum = safe_addendum(explain(sentence, claim['language'], claim['scope']))
+        except Exception:
+            # The report is already counted; the extra sentence is optional.
+            log.warning('event=area_explain_failed')
+            addendum = ''
         return 200, {'status': 'complete', **({'explanation_addendum': addendum} if addendum else {})}
 
 
@@ -227,7 +232,8 @@ def _explain(context, sentence, language, scope):
     from solarfix.bedrock import BedrockProvider
 
     model = os.environ['SOLARFIX_PRIMARY_MODEL']
-    provider = BedrockProvider(_bedrock_client(), model, model, lambda: context.get_remaining_time_in_millis() / 1000)
+    provider = BedrockProvider(_assessment_client(_bedrock_client(), context), model, model,
+                               lambda: context.get_remaining_time_in_millis() / 1000)
     return provider.reply('area_context', scenario='live', language=language, attempt=0,
                           neighbour_context=sentence, scope=scope)
 
