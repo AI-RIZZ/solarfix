@@ -1,3 +1,5 @@
+import base64
+import hashlib
 from copy import deepcopy
 from dataclasses import dataclass
 from functools import cache
@@ -36,11 +38,21 @@ def _fixture_replies() -> dict:
     return read_json("prompts/fixtures/replies.json")
 
 
+def photo_sha256(photo):
+    try:
+        return hashlib.sha256(base64.b64decode(photo['data'], validate=True)).hexdigest()
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def demo_report_id(payload):
     demo_id = payload.get('demo_id')
     if demo_id not in ('rainy_days', 'sparks') or payload.get('photo'):
         return None
     demo = demo_cases()['rain' if demo_id == 'rainy_days' else 'sparks']
+    # An example keeps its own pictures. Any other photo makes it the resident's own report.
+    if payload.get('photos') and [photo_sha256(photo) for photo in payload['photos']] != demo.get('photo_sha256'):
+        return None
     language = payload.get('language')
     symptoms, usage = demo[language] if language in LANGUAGES else demo['en']
     fields = {'symptoms': symptoms, 'weather_usage': usage, 'location': demo['location'], 'scope': demo['scope']}

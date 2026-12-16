@@ -109,7 +109,7 @@ def test_photo_report_without_real_model_calls(fields, outcome, first_observatio
     _, result = app.handle('/diagnose', report(photo=jpeg()))
     assert result['diagnosis']['outcome'] == outcome
     assert result['technician_report']['photo'] == {'status': 'provided', 'observations': [first_observation]}
-    assert next(call['image'] for call in provider.calls if 'image' in call).startswith(b'\xff\xd8')
+    assert next(call['image'] for call in provider.calls if 'image' in call)[0].startswith(b'\xff\xd8')
     if outcome == 'C':
         assert result['message_keys'][:3] == ['safety_keep_away', 'fire_call_999', 'call_caretaker']
         assert result['technician_report']['safety_concerns'] == ['other_risk']
@@ -169,7 +169,7 @@ def test_bad_photo_reply_retries_once_without_a_second_report(stop_reason, reaso
     assert status == 200 and result['diagnosis']['outcome'] == 'B'
     assert result['technician_report'] is None and result['message_keys'].count('photo_not_used') == 1
     text_only, with_photo = sorted(provider.calls, key=lambda call: 'image' in call)
-    assert with_photo.pop('image').startswith(b'\xff\xd8') and with_photo == text_only
+    assert with_photo.pop('image')[0].startswith(b'\xff\xd8') and with_photo == text_only
     assert list(app.store._counts.values()) == [1]
     assert [record.args[:6] for record in caplog.records if record.name == 'solarfix.assessment'] == [
         ('diagnose', request['request_id'], 'retried_without_photo', 0, 0, reason),
@@ -479,7 +479,7 @@ def test_urgent_unrelated_or_failed_photo_check_keeps_case(reply):
 
 
 def test_photo_prompts_and_response_message_keys():
-    unrelated_examples = ('only when the photo clearly shows none of these, such as people, food, a landscape '
+    unrelated_examples = ('only when the photos clearly show none of these, such as people, food, a landscape '
                           'or a room with no equipment visible, or a screenshot or document.')
     assert 'individual cells, connector bars, terminals, clamps, corrosion' in PHOTO_RELEVANCE
     assert 'charge controllers and their screens' in PHOTO_RELEVANCE
@@ -534,3 +534,24 @@ def test_weather_disagreement_in_both_directions_keeps_assessment(input_weather,
     _, result = app.handle('/diagnose', report(weather_usage=input_weather,
                                                weather_evidence=sign_weather(history, now.timestamp() + 60, key)))
     assert result[field] is True and result['diagnosis']['outcome'] == 'B'
+
+
+def test_up_to_five_photos_reach_the_photo_call_together():
+    provider = RecordedProvider([recorded('assessment_image', observations=['A terminal cover is broken.'])])
+    app = PreviewApp(provider, live=True, photo_analysis=True)
+    status, result = app.handle('/diagnose', report(photos=[jpeg() for _ in range(5)]))
+    assert status == 200 and result['technician_report']['photo']['status'] == 'provided'
+    images = next(call['image'] for call in provider.calls if 'image' in call)
+    assert len(images) == 5 and all(image.startswith(b'\xff\xd8') for image in images)
+
+
+def test_a_sixth_photo_is_refused():
+    app = PreviewApp(RecordedProvider([]), live=True, photo_analysis=True)
+    status, result = app.handle('/diagnose', report(photos=[jpeg() for _ in range(6)]))
+    assert status == 400 and result['status'] == 'invalid_request'
+
+
+def test_five_photos_fit_the_request_size_limit():
+    from solarfix.contracts import MAX_BODY, MAX_PHOTOS
+    base64_photo = 4 * -(-200_000 // 3)  # the web app keeps each photo under 200 KB
+    assert MAX_PHOTOS * base64_photo + 8 * 1024 < MAX_BODY

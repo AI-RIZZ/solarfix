@@ -13,7 +13,10 @@ import { mountAroundMe } from './around-me.js';
 
 type Catalog = Record<string, string | Record<string, boolean>>;
 type DemoName = 'rain' | 'sparks';
-type Demo = Record<Language, [string, string]> & { location: string; scope: string };
+type PhotoCredit = { author: string; license: string; license_url: string; source: string };
+type Demo = Record<Language, [string, string]> & { location: string; scope: string; photos?: string[]; photo_credits?: PhotoCredit[] };
+type AttachedPhoto = { id: number; photo: PreviewPhoto | null; example: boolean; credit?: PhotoCredit };
+const MAX_PHOTOS = 5;
 type CaseSession = { token: string; expiry: number };
 type Contacts = { seb_hotline: string; seb_hotline_tel: string; seb_cares_url: string };
 
@@ -23,7 +26,7 @@ type DiagnosisRequest = Partial<Record<FieldName, string>> & {
   request_id: string;
   device_nonce: string;
   language: Language;
-  photo?: PreviewPhoto;
+  photos?: PreviewPhoto[];
   assessment_version: 2;
   offline_replay?: boolean;
   slow_network?: boolean;
@@ -102,6 +105,9 @@ async function start(): Promise<void> {
   const chatForm = byId<HTMLFormElement>('chat-form');
   const fields = Object.fromEntries(fieldNames.map(key => [key, byId<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(key)])) as Record<FieldName, HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>;
   const photoInput = byId<HTMLInputElement>('photo');
+  const photoDrop = byId<HTMLLabelElement>('photo-drop');
+  const photoPreviews = byId<HTMLUListElement>('photo-previews');
+  const photoCredits = byId<HTMLElement>('photo-credits');
   const removePhoto = byId<HTMLButtonElement>('remove-photo');
   const photoStatus = byId<HTMLElement>('photo-status');
   const results = byId<HTMLElement>('results');
@@ -132,9 +138,11 @@ async function start(): Promise<void> {
   saveStorage('solarfix.device', deviceNonce);
 
   let selectedDemo: DemoName | null = null;
-  let photo: PreviewPhoto | null = null;
-  let photoState = 'photo_optional';
+  // Up to five photos; a null photo is still being resized. photoNotice is the last add's problem, if any.
+  let photos: AttachedPhoto[] = [];
+  let photoNotice: string | null = null;
   let photoVersion = 0;
+  let photoSeq = 0;
   let result: Result | null = null;
   let forecastAdvice: ForecastAdvice | null = null;
   let generation = 0;
@@ -190,7 +198,7 @@ async function start(): Promise<void> {
   }
 
   function updateControls(): void {
-    const preparing = photoState === 'photo_preparing';
+    const preparing = photoState() === 'photo_preparing';
     const urgentWhilePreparing = preparing && detectReportDanger(safety.danger, {
       location: fields.location.value, symptoms: fields.symptoms.value,
       weather_usage: fields.weather_usage.value, scope_detail: fields.scope_detail.value,
@@ -207,10 +215,10 @@ async function start(): Promise<void> {
     sendChat.disabled = message.disabled;
     sendChat.textContent = text(offline() ? 'needs_signal' : chatPending ? 'chat_pending' : 'chat_send');
     chatHint.textContent = text(session ? 'chat_intro' : 'chat_wait');
-    photoStatus.textContent = text(photoState);
-    removePhoto.hidden = !photo && photoState !== 'photo_preparing';
+    photoStatus.textContent = text(photoState()).replace('{count}', String(photos.length)).replace('{max}', String(MAX_PHOTOS));
+    removePhoto.hidden = photos.length < 2;
     retryReport.hidden = !retryPayload || reportPending;
-    retryTextOnly.hidden = !retryPayload?.photo || !retryWithoutPhoto || reportPending;
+    retryTextOnly.hidden = !retryPayload?.photos?.length || !retryWithoutPhoto || reportPending;
     shareReport.hidden = !result?.technician_report && !result?.diagnosis;
     shareReport.textContent = text('copy_report');
     assessmentControls.hidden = retryReport.hidden && retryTextOnly.hidden;
@@ -272,6 +280,7 @@ async function start(): Promise<void> {
     for (const node of document.querySelectorAll<HTMLElement>('[data-alt]')) node.setAttribute('alt', text(node.dataset.alt!));
     for (const node of document.querySelectorAll<HTMLElement>('[data-label]')) node.setAttribute('aria-label', text(node.dataset.label!));
     for (const node of reportForm.querySelectorAll<HTMLElement>('.field-error')) node.textContent = text('required_field');
+    renderPhotos();
     updateControls();
     renderAssessment();
     renderOfflineEstimate();
@@ -301,12 +310,113 @@ async function start(): Promise<void> {
     if (keys[0]) fields[keys[0]].focus();
   }
 
+  function readyPhotos(): PreviewPhoto[] {
+    return photos.flatMap(item => item.photo ? [item.photo] : []);
+  }
+
+  function sameAsAttached(sent: PreviewPhoto[]): boolean {
+    const ready = readyPhotos();
+    return sent.length === ready.length && sent.every((item, index) => item === ready[index]);
+  }
+
+  function photoState(): string {
+    if (photos.some(item => !item.photo)) return 'photo_preparing';
+    if (photoNotice) return photoNotice;
+    return photos.length ? 'photo_count' : 'photo_optional';
+  }
+
+  function renderPhotos(): void {
+    photoPreviews.replaceChildren(...photos.map((item, index) => {
+      const tile = element('li', item.photo ? 'photo-preview' : 'photo-preview is-preparing');
+      if (item.photo) {
+        const image = element('img');
+        image.src = `data:${item.photo.mime_type};base64,${item.photo.data}`;
+        image.alt = text(item.example ? 'photo_example_alt' : 'photo_alt').replace('{n}', String(index + 1));
+        tile.append(image);
+      }
+      if (item.example) tile.append(element('span', 'photo-badge', text('photo_example')));
+      const remove = element('button', 'photo-remove', '×');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', text('photo_remove_one').replace('{n}', String(index + 1)));
+      remove.addEventListener('click', () => removePhotoItem(item));
+      tile.append(remove);
+      return tile;
+    }));
+    photoPreviews.hidden = !photos.length;
+    // The example photos are from Wikimedia Commons; most licences ask for the author and licence to be named.
+    const credits = photos.flatMap(item => item.credit ? [item.credit] : []);
+    photoCredits.replaceChildren();
+    if (credits.length) {
+      photoCredits.append(`${text('photo_credits')} `);
+      credits.forEach((credit, index) => {
+        const author = element('a', '', credit.author);
+        author.href = credit.source;
+        author.target = '_blank';
+        author.rel = 'noopener';
+        const licence = credit.license_url ? element('a', '', credit.license) : document.createTextNode(credit.license);
+        if (licence instanceof HTMLAnchorElement) { licence.href = credit.license_url; licence.target = '_blank'; licence.rel = 'noopener license'; }
+        photoCredits.append(...(index ? ['; '] : []), author, ' (', licence, ')');
+      });
+    }
+    photoCredits.hidden = !credits.length;
+    const full = photos.length >= MAX_PHOTOS;
+    photoDrop.classList.toggle('is-full', full);
+    photoInput.disabled = full;
+  }
+
+  function photosChanged(): void {
+    renderPhotos();
+    updateControls();
+  }
+
+  function leaveDemo(): void {
+    if (!selectedDemo) return;
+    selectedDemo = null;
+    forecast.setSuppressed(false);
+  }
+
+  // Photos are resized one at a time: five full-size phone photos decoded at once can exhaust a cheap phone's memory.
+  async function addPhotos(sources: Array<File | Promise<File>>, credits?: PhotoCredit[]): Promise<void> {
+    if (!sources.length) return;
+    const example = Boolean(credits);
+    if (!example) leaveDemo();
+    const room = Math.max(0, MAX_PHOTOS - photos.length);
+    photoNotice = sources.length > room ? 'photo_limit' : null;
+    const version = photoVersion;
+    const added = sources.slice(0, room).map((source, index) => ({ source, item: { id: ++photoSeq, photo: null, example, credit: credits?.[index] } as AttachedPhoto }));
+    photos = [...photos, ...added.map(entry => entry.item)];
+    photosChanged();
+    const { examplePhoto, resizePhoto } = await import('./photo.js');
+    for (const { source, item } of added) {
+      try {
+        const file = await source;
+        const ready = example ? await examplePhoto(file) : await resizePhoto(file);
+        if (version !== photoVersion || !photos.includes(item)) continue;
+        item.photo = ready;
+      } catch (error) {
+        if (version !== photoVersion) return;
+        photos = photos.filter(entry => entry !== item);
+        photoNotice = error instanceof Error && error.message === 'HEIC decode unavailable' ? 'photo_heic_error' : 'photo_error';
+      }
+      photosChanged();
+    }
+  }
+
+  function removePhotoItem(item: AttachedPhoto): void {
+    photos = photos.filter(entry => entry !== item);
+    photoNotice = null;
+    // The example's pictures belong to it: removing one makes it the resident's own report.
+    if (item.example) leaveDemo();
+    photosChanged();
+    photoInput.focus();
+  }
+
   function clearPhoto(): void {
     photoVersion++;
     photoInput.value = '';
-    photoState = 'photo_optional';
-    photo = null;
-    updateControls();
+    photoNotice = null;
+    photos = [];
+    photosChanged();
   }
 
   function resetCase(): void {
@@ -343,6 +453,13 @@ async function start(): Promise<void> {
     fields.scope_detail.value = '';
     [fields.symptoms.value, fields.weather_usage.value] = example[language];
     updateControls();
+    if (photoEnabled && example.photos?.length) {
+      void addPhotos(example.photos.map(async path => {
+        const response = await fetch(new URL(path, document.baseURI));
+        if (!response.ok) throw new Error('Example photo unavailable');
+        return new File([await response.blob()], path.split('/').pop() ?? 'example.jpg', { type: 'image/jpeg' });
+      }), example.photo_credits ?? []);
+    }
   }
 
   function show(value: Result): void {
@@ -510,30 +627,46 @@ async function start(): Promise<void> {
     clearFieldError(event.target.id as FieldName);
     updateControls();
   });
-  removePhoto.addEventListener('click', clearPhoto);
-  photoInput.addEventListener('change', async () => {
-    const version = ++photoVersion;
-    const file = photoInput.files?.[0];
-    if (file && selectedDemo) {
-      selectedDemo = null;
-      forecast.setSuppressed(false);
+  removePhoto.addEventListener('click', () => {
+    if (photos.some(item => item.example)) leaveDemo();
+    clearPhoto();
+    photoInput.focus();
+  });
+  photoInput.addEventListener('change', () => {
+    const files = [...photoInput.files ?? []];
+    photoInput.value = '';
+    void addPhotos(files);
+  });
+  // Drag and drop onto the photo card. Dropped files that are not pictures are ignored.
+  let dragDepth = 0;
+  const photoField = byId<HTMLElement>('photo-field');
+  photoField.addEventListener('dragenter', event => {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    dragDepth++;
+    photoDrop.classList.add('is-dragging');
+  });
+  photoField.addEventListener('dragover', event => {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = photos.length >= MAX_PHOTOS ? 'none' : 'copy';
+  });
+  photoField.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) photoDrop.classList.remove('is-dragging');
+  });
+  photoField.addEventListener('drop', event => {
+    if (!event.dataTransfer?.files.length) return;
+    event.preventDefault();
+    dragDepth = 0;
+    photoDrop.classList.remove('is-dragging');
+    const files = [...event.dataTransfer.files].filter(file => file.type.startsWith('image/') || /\.(?:heic|heif)$/i.test(file.name));
+    if (!files.length) {
+      photoNotice = 'photo_error';
+      updateControls();
+      return;
     }
-    photo = null;
-    photoState = file ? 'photo_preparing' : 'photo_optional';
-    updateControls();
-    if (!file) return;
-    try {
-      const { resizePhoto } = await import('./photo.js');
-      const resized = await resizePhoto(file);
-      if (version !== photoVersion) return;
-      photo = resized;
-      photoState = 'photo_ready';
-    } catch (error) {
-      if (version !== photoVersion) return;
-      photoInput.value = '';
-      photoState = error instanceof Error && error.message === 'HEIC decode unavailable' ? 'photo_heic_error' : 'photo_error';
-    }
-    updateControls();
+    void addPhotos(files);
   });
 
   function queueMessage(key: string, timestamp?: number): void {
@@ -605,13 +738,13 @@ async function start(): Promise<void> {
     if (!offline()) void flushQueue();
   }
 
-  async function enrichPhoto(payload: DiagnosisRequest, token: string, attachment: PreviewPhoto, ticket: number): Promise<void> {
+  async function enrichPhoto(payload: DiagnosisRequest, token: string, attachments: PreviewPhoto[], ticket: number): Promise<void> {
     let findings: PhotoFindings | null = null;
     try {
       const response = await fetch('/photo-check', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
         signal: AbortSignal.timeout(15000),
-        body: JSON.stringify({ request_id: newId(), case_token: token, language: payload.language, photo: attachment }),
+        body: JSON.stringify({ request_id: newId(), case_token: token, language: payload.language, photos: attachments }),
       });
       if (response.ok) {
         const value = await response.json();
@@ -620,13 +753,13 @@ async function start(): Promise<void> {
     } catch { /* The safety result remains visible even when the upload fails. */ }
     if (ticket !== generation || !result?.technician_report || result.diagnosis?.outcome !== 'C') return;
     show({ ...result, technician_report: applyPhotoCheck(result.technician_report, findings, text) });
-    if (photo === attachment) clearPhoto();
+    if (sameAsAttached(attachments)) clearPhoto();
   }
 
   async function assess(payload: DiagnosisRequest, omittedPhoto = false): Promise<Result | undefined> {
     if (reportPending) return;
     const hazards = detectReportDanger(safety.danger, payload, placeNames);
-    if (photoState === 'photo_preparing' && !hazards.length) return;
+    if (photoState() === 'photo_preparing' && !hazards.length) return;
     resetCase();
     if (payload.demo_id) forecast.setSuppressed(true);
     const ticket = generation;
@@ -638,7 +771,7 @@ async function start(): Promise<void> {
     };
     const urgent = hazards.length ? dangerResult(language, hazards, payload.scope ?? '') : null;
     if (urgent && payload.demo_id) urgent.demo_id = payload.demo_id;
-    if (urgent?.technician_report && payload.photo) urgent.technician_report.photo.status = 'checking';
+    if (urgent?.technician_report && payload.photos?.length) urgent.technician_report.photo.status = 'checking';
     if (urgent?.technician_report) {
       urgent.technician_report.location = reportFacts.location ?? null;
       urgent.technician_report.symptoms = reportFacts.symptoms ?? null;
@@ -662,7 +795,7 @@ async function start(): Promise<void> {
     const started = performance.now();
     try {
       if (offline() && !navigator.onLine) {
-        if (urgent?.technician_report && payload.photo) {
+        if (urgent?.technician_report && payload.photos?.length) {
           urgent.technician_report.photo.status = 'review';
           show(urgent);
         }
@@ -672,7 +805,7 @@ async function start(): Promise<void> {
         return;
       }
       const requestBody = { ...payload, slow_network: payload.slow_network || slowNetwork };
-      if (urgent) delete requestBody.photo;
+      if (urgent) delete requestBody.photos;
       else if (!payload.demo_id) requestBody.weather_evidence = await forecast.evidenceFor(payload.location ?? '');
       if (ticket !== generation) return;
       const response = await request('/diagnose', requestBody);
@@ -682,26 +815,26 @@ async function start(): Promise<void> {
       const failure = response.message_keys.find(key => key === 'connection_error' || key === 'server_error' || key === 'service_busy');
       if (failure || response.status === 'conflict') {
         retryPayload = payload;
-        retryWithoutPhoto = Boolean(payload.photo && failure && failure !== 'service_busy');
+        retryWithoutPhoto = Boolean(payload.photos?.length && failure && failure !== 'service_busy');
         if (failure !== 'service_busy') slowNetwork = true;
       }
       if (networkFailed && !payload.demo_id) await saveOffline(payload);
       const outcome = response.diagnosis?.outcome;
       if (urgent && (outcome !== 'C' || response.technician_report?.priority !== 'high')) {
-        if (urgent.technician_report && payload.photo) urgent.technician_report.photo.status = 'review';
+        if (urgent.technician_report && payload.photos?.length) urgent.technician_report.photo.status = 'review';
         if (failure) show({ ...urgent, message_keys: [...urgent.message_keys, failure] });
         return response;
       }
       if (response.case_token && response.expires_at) setSession({ token: response.case_token, expiry: response.expires_at });
-      if (urgent && payload.photo && response.technician_report) response.technician_report.photo.status = response.case_token ? 'checking' : 'review';
+      if (urgent && payload.photos?.length && response.technician_report) response.technician_report.photo.status = response.case_token ? 'checking' : 'review';
       if (omittedPhoto && response.diagnosis && response.technician_report?.photo.status !== 'provided') {
         if (response.technician_report) response.technician_report.photo.status = 'weak_signal';
         else response.photo_delivery = 'weak_signal';
       }
       show(response);
       followAreaResult(response, ticket);
-      if (urgent && payload.photo && response.case_token) void enrichPhoto(payload, response.case_token, payload.photo, ticket);
-      else if (payload.photo && !failure && photo === payload.photo) clearPhoto();
+      if (urgent && payload.photos?.length && response.case_token) void enrichPhoto(payload, response.case_token, payload.photos, ticket);
+      else if (payload.photos?.length && !failure && sameAsAttached(payload.photos)) clearPhoto();
       if (response.missing_fields.length) {
         showFieldErrors(response.missing_fields);
         assessmentStatus.textContent = text('needs_input');
@@ -739,7 +872,7 @@ async function start(): Promise<void> {
     try { area = selectedDemo ? undefined : await aroundMe?.reportArea(values.location ?? ''); } finally { placing = false; }
     void assess({ ...values, request_id: newId(), device_nonce: deviceNonce, language, assessment_version: 2,
       ...(selectedDemo ? { demo_id: selectedDemo === 'rain' ? 'rainy_days' : selectedDemo } : { area }),
-      ...(photoEnabled && photo ? { photo } : {}) });
+      ...(photoEnabled && readyPhotos().length ? { photos: readyPhotos() } : {}) });
   });
 
   retryReport.addEventListener('click', () => {
@@ -747,7 +880,7 @@ async function start(): Promise<void> {
   });
   retryTextOnly.addEventListener('click', () => {
     if (!retryPayload) return;
-    const { photo: _discarded, ...payload } = retryPayload;
+    const { photos: _discarded, ...payload } = retryPayload;
     clearPhoto();
     void assess(payload, true);
   });

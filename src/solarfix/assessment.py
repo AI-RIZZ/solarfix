@@ -11,7 +11,7 @@ from jsonschema.exceptions import ValidationError
 from PIL import Image, ImageOps
 
 from solarfix.app import REPORT_TEXT, ImageDeadline, InvalidModelReply, ModelTimedOut, Refused, Unavailable, UnparseableModelReply, envelope, report_fields
-from solarfix.contracts import ASSESSMENT_DECISION_FIELDS, MAX_PHOTO_BYTES, SCHEMA, read_json, validate
+from solarfix.contracts import ASSESSMENT_DECISION_FIELDS, MAX_PHOTO_BYTES, SCHEMA, payload_photos, read_json, validate
 from solarfix.energy import appliance_name, calculate_energy, DEFAULTS, explicit_appliances, reported_appliances
 from solarfix.fixtures import CATALOGS, Reply, demo_report_id, match_demo
 from solarfix.safety import concerns_in, contains_personal_marker, phrase_text, redact, redact_verbatim, resident_text, safety_messages, scrub_output, unsafe_output_text
@@ -69,6 +69,12 @@ def jpeg_bytes(photo):
             return output.getvalue()
     except (ValueError, OSError, Image.DecompressionBombError):
         return None
+
+
+def jpeg_images(payload):
+    """Every photo in the request that decodes, in order, or None when none does."""
+    images = tuple(image for image in map(jpeg_bytes, payload_photos(payload)) if image is not None)
+    return images or None
 
 
 def friendly_copy(text, alternative, word_limit=59, sentence_words=20):
@@ -299,7 +305,7 @@ class AssessmentPipeline:
                         logging.getLogger(__name__).warning('event=area_grant_unavailable')
             return result
         finally:
-            if path in ('/diagnose', '/photo-check') and payload.get('photo') and REQUEST_ID.fullmatch(request_id):
+            if path in ('/diagnose', '/photo-check') and payload_photos(payload) and REQUEST_ID.fullmatch(request_id):
                 outcome = self.photo_handling[0]
                 reason = 'none' if outcome in ('used', 'unrelated') else self.photo_reason
                 log.info('event=photo_handling route=%s request_id=%s outcome=%s observations=%d components=%d reason=%s a_ms=%d b_ms=%d',
@@ -316,7 +322,7 @@ class AssessmentPipeline:
             return {**envelope(language, 'needs_input'), 'missing_fields': missing}
         if not self.store.allow_diagnosis(payload['device_nonce']):
             return envelope(language, 'rate_limited', 'diagnosis_limit')
-        image = jpeg_bytes(payload['photo']) if self.app.photo_analysis and payload.get('photo') else None
+        image = jpeg_images(payload) if self.app.photo_analysis and payload_photos(payload) else None
         from solarfix.forecast import match_district
 
         demo_id = demo_report_id(payload)
@@ -325,7 +331,7 @@ class AssessmentPipeline:
                     self.store.now() + DAY, facts=facts,
                     weather=DEMO_WEATHER.get(demo_id) if demo_id else self.assessment_weather(payload, district),
                     demo_id=demo_id, report_district=district)
-        if self.app.photo_analysis and payload.get('photo') and image is None:
+        if self.app.photo_analysis and payload_photos(payload) and image is None:
             self.photo_handling = ('undecodable', 0, 0)
             case.photo_notice = 'photo_not_used'
         reply = self.assess(case, language, bool(payload.get('slow_network')), image)
@@ -334,7 +340,7 @@ class AssessmentPipeline:
         if reply['status'] in ('complete', 'safety', 'needs_info'):
             reply['case_token'] = self.store.create(case, token)
             reply['expires_at'] = case.expires_at
-        if payload.get('photo') and not self.app.photo_analysis:
+        if payload_photos(payload) and not self.app.photo_analysis:
             reply['message_keys'].append('photo_review')
         return reply
 
@@ -666,7 +672,7 @@ class AssessmentPipeline:
     def photo_check(self, payload, language):
         if not self.app.photo_analysis:
             return envelope(language, 'unavailable', 'photo_not_used')
-        image = jpeg_bytes(payload['photo'])
+        image = jpeg_images(payload)
         if image is None:
             self.photo_handling = ('undecodable', 0, 0)
             return envelope(language, 'unavailable', 'photo_not_used')

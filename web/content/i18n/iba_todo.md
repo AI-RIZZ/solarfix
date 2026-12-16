@@ -193,6 +193,15 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `past_sun` | According to Open-Meteo weather data for {area}, the last 3 days had about {d1} · {d2} · {d3} hours of good sun ({w1}, {w2}, {w3}). A normal day here gets about {normal} hours. | Menurut data cuaca Open-Meteo untuk {area}, tiga hari lalu menerima kira-kira {d1} · {d2} · {d3} jam cahaya matahari ({w1}, {w2}, {w3}). Hari biasa di sini menerima kira-kira {normal} jam. |
 | `past_sun_low` | Low sun | Kurang cahaya matahari |
 | `past_sun_note` | This is an estimate for the area, not measured at your panels. | Ini anggaran bagi kawasan tersebut dan bukan ukuran pada panel solar anda. |
+| `photo_drop` | Drag photos here, or tap to choose. Up to 5. | Seret foto ke sini, atau ketik untuk memilih. Sehingga 5. |
+| `photo_count` | {count} of {max} photos ready | {count} daripada {max} foto sedia |
+| `photo_limit` | Up to 5 photos. The extra ones were not added. | Sehingga 5 foto sahaja. Foto selebihnya tidak ditambah. |
+| `photo_remove_one` | Remove photo {n} | Buang foto {n} |
+| `photo_remove_all` | Remove all photos | Buang semua foto |
+| `photo_alt` | Your photo {n} | Foto anda {n} |
+| `photo_example` | Example | Contoh |
+| `photo_example_alt` | Example picture {n} | Gambar contoh {n} |
+| `photo_credits` | Example photos from Wikimedia Commons: | Foto contoh dari Wikimedia Commons: |
 | `photo_checking` | Photo attached · checking… | Foto dilampirkan · sedang disemak… |
 | `photo_heic_error` | This phone couldn't open the HEIC photo. Please choose a JPEG instead. | Telefon ini tidak dapat membuka foto HEIC. Sila pilih JPEG. |
 | `photo_omitted` | Photo was not analysed. | Foto tidak dianalisis. |

@@ -6,8 +6,19 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(os.environ.get("LAMBDA_TASK_ROOT") or Path(__file__).resolve().parents[2])
-MAX_BODY = 768 * 1024
+MAX_PHOTOS = 5
+# Five photos of up to 200 KB each from the web app, base64-encoded, plus the report text.
+MAX_BODY = 1600 * 1024
 MAX_PHOTO_BYTES = 512 * 1024
+
+
+
+def payload_photos(payload) -> list:
+    """The photos in a request: the list sent since multi-photo reports, or the older single photo
+    that reports queued offline before then still carry."""
+    if payload.get('photos'):
+        return list(payload['photos'])[:MAX_PHOTOS]
+    return [payload['photo']] if payload.get('photo') else []
 
 
 def read_json(relative: str):

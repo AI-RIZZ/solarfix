@@ -156,12 +156,21 @@
             </details>
           </section>
           <div class="photo-field" id="photo-field" hidden>
-            <div class="photo-info">
+            <label class="photo-drop" id="photo-drop" for="photo">
               <span class="photo-icon"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></span>
-              <div><label class="photo-label" for="photo" data-text="photo">Photo</label><p id="photo-status" aria-live="polite" data-text="photo_optional">Optional</p></div>
+              <span class="photo-info">
+                <span class="photo-label" data-text="photo">Photos</span>
+                <span class="photo-hint" data-text="photo_drop">Drag photos here, or tap to choose. Up to 5.</span>
+              </span>
+              <span class="file-button" aria-hidden="true" data-text="photo_choose">Choose photos</span>
+              <input id="photo" class="sr-only" type="file" multiple aria-describedby="photo-status" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif">
+            </label>
+            <ul class="photo-previews" id="photo-previews" hidden></ul>
+            <p class="photo-credits" id="photo-credits" hidden></p>
+            <div class="photo-footer">
+              <p id="photo-status" aria-live="polite" data-text="photo_optional">Optional</p>
+              <button class="text-button" id="remove-photo" type="button" hidden data-text="photo_remove_all">Remove all photos</button>
             </div>
-            <div class="file-button"><span data-text="photo_choose" aria-hidden="true">Choose photo</span><input id="photo" type="file" aria-describedby="photo-status" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"></div>
-            <button class="text-button" id="remove-photo" type="button" hidden data-text="photo_remove">Remove photo</button>
           </div>
           <div id="area-consent" class="area-consent" hidden>
             <label class="area-checkbox"><input type="checkbox" id="area-opt-in"><span data-text="area_opt_in">{{area_opt_in}}</span></label>

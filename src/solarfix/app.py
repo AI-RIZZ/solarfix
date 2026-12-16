@@ -7,7 +7,7 @@ from io import BytesIO
 from jsonschema.exceptions import ValidationError
 from PIL import Image
 
-from solarfix.contracts import MAX_PHOTO_BYTES, validate
+from solarfix.contracts import MAX_PHOTO_BYTES, payload_photos, validate
 from solarfix.energy import (
     DEFAULTS, appliance_name, calculate_energy, energy_figures, figures_supported, highest_use_first, merge_appliances,
     ranking_supported, reported_appliances,
@@ -209,7 +209,7 @@ class PreviewApp:
             result['demo_id'] = demo_id
         result["diagnosis"] = {"outcome": "C", "reason": "danger_match", "explanation": None}
         result["technician_report"] = report_fields(
-            facts, concerns, priority="high", photo="omitted" if payload.get("photo") else "none",
+            facts, concerns, priority="high", photo="omitted" if payload_photos(payload) else "none",
         )
         if not store_case:
             return result
@@ -270,8 +270,8 @@ class PreviewApp:
             return envelope(language, "unavailable", "temporarily_unavailable")
         result = envelope(language)
         photo_status = "none"
-        if "photo" in payload:
-            if not valid_photo(payload["photo"]):
+        if payload_photos(payload):
+            if not all(valid_photo(item) for item in payload_photos(payload)):
                 return envelope(language, "invalid_request", "invalid_request")
             photo_status = "omitted"
             result["message_keys"].append("photo_omitted")
