@@ -58,3 +58,8 @@ test('a danger follow-up preserves safe context from the original technician rep
   assert.deepEqual(result.technician_report.safety_concerns, ['sparks', 'smoke']);
   assert.equal(result.technician_report.priority, 'high');
 });
+
+test('chat display masks card numbers and their expiry', () => {
+  assert.equal(redactDisplay('card 4111 1111 1111 1234, expiry 09/28, fan 50 W for 6 hours'),
+    'card [redacted], [redacted], fan 50 W for 6 hours');
+});

@@ -1,3 +1,6 @@
+import { mountShell } from './shell.js';
+import { mountPlanner } from './planner.js';
+import { mountSystem } from './system.js';
 import { detectDanger, detectReportDanger, redactDisplay, type DangerCatalog } from './safety.js';
 import type { PreviewPhoto } from './photo.js';
 import { mountForecast } from './forecast.js';
@@ -153,10 +156,8 @@ async function start(): Promise<void> {
     slow_network: boolean; area_pending?: string; device_nonce?: string } | null = null;
   const offline = () => !navigator.onLine || networkFailed;
 
-  try {
-    const stored = JSON.parse(readStorage('solarfix.case', true) ?? 'null') as CaseSession | null;
-    if (stored && /^[A-Za-z0-9_-]{43}$/.test(stored.token) && stored.expiry * 1000 > Date.now()) session = stored;
-  } catch { /* Treat a malformed stored case as expired. */ }
+  // The report is not kept after a reload, so the chat must not answer about a case the page no longer shows.
+  try { sessionStorage.removeItem('solarfix.case'); } catch { /* Storage is disabled. */ }
 
   const text = (key: string) => {
     const value = catalogs[language][key] ?? (language === 'iba' ? ms[key] : undefined) ?? en[key];
@@ -170,6 +171,9 @@ async function start(): Promise<void> {
       nearby = undefined;
       if (result) { renderAssessment(); refreshNearby(result); }
     }) : undefined;
+  const renderPlanner = mountPlanner(defaults, system.daily_allowance_wh, text);
+  const renderSystem = mountSystem(text);
+  const renderShell = mountShell(text, areaEnabled, caretaker);
   const renderOfflineEstimate = mountOfflineEstimate(offlineEstimate, defaults, system.daily_allowance_wh, text, aliases);
   void registerOffline().catch(() => { /* Online use remains available. */ });
 
@@ -182,7 +186,6 @@ async function start(): Promise<void> {
 
   function setSession(value: CaseSession | null): void {
     session = value;
-    saveStorage('solarfix.case', JSON.stringify(value), true);
   }
 
   function updateControls(): void {
@@ -193,7 +196,11 @@ async function start(): Promise<void> {
     }, placeNames).length > 0;
     submitReport.disabled = reportPending || (preparing && !urgentWhilePreparing);
     submitLabel.textContent = text(reportPending ? 'working' : 'submit');
-    message.disabled = !session || chatPending || offline() || result?.status === 'needs_info';
+    submitReport.setAttribute('aria-busy', String(reportPending && !result));
+    sendChat.setAttribute('aria-busy', String(chatPending));
+    byId<HTMLProgressElement>('report-progress').value = fieldNames.filter(key =>
+      key !== 'scope_detail' && fields[key].value.trim()).length;
+    message.disabled = chatPending || offline() || (reportPending && !session) || result?.status === 'needs_info';
     offlineBanner.hidden = !offline();
     offlineEstimate.hidden = !offline() || result?.status === 'safety' || result?.diagnosis?.outcome === 'C' || Boolean(result?.energy_check);
     sendChat.disabled = message.disabled;
@@ -269,6 +276,9 @@ async function start(): Promise<void> {
     renderOfflineEstimate();
     forecast.render();
     aroundMe?.repaint();
+    renderPlanner();
+    renderSystem();
+    renderShell();
   }
 
   function clearFieldError(key: FieldName): void {
@@ -377,8 +387,9 @@ async function start(): Promise<void> {
     const diagnosis = result?.diagnosis;
     assessmentStatus.textContent = diagnosis ? diagnosisLabel(result!, text)
       : result?.message_keys.map(key => messageCopy(key, text)).join(' ') || text('assessment');
+    if (!assessment.getClientRects().length) return;
     assessmentTitle.focus({ preventScroll: true });
-    const instant = result?.status === 'safety' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const instant = result?.status === 'safety' || diagnosis?.outcome === 'C' || matchMedia('(prefers-reduced-motion: reduce)').matches;
     assessment.scrollIntoView({ block: 'start', behavior: instant ? 'instant' : 'smooth' });
   }
 
@@ -741,15 +752,21 @@ async function start(): Promise<void> {
   chatForm.addEventListener('submit', async event => {
     event.preventDefault();
     const question = message.value.trim();
-    if (!question || !session || chatPending) return;
+    if (!question || message.disabled) return;
     const ticket = generation;
-    const token = session.token;
     const previousReport = result?.technician_report ?? null;
     const hazards = detectDanger(safety.danger, [question]);
     const urgent = hazards.length ? dangerResult(language, hazards, previousReport?.scope ?? '') : null;
-    if (urgent) show(retainReportContext(urgent, previousReport));
+    if (urgent) { show(retainReportContext(urgent, previousReport)); revealAssessment(); }
     appendChat(redactDisplay(question), 'user');
     message.value = '';
+    if (!session) {
+      appendChat(urgent ? urgent.message_keys.map(key => messageCopy(key, text)).join(' ') : text('chat_submit_first')
+        .replace('{form}', text('form_title')).replace('{button}', text('submit')), 'assistant');
+      updateControls();
+      return;
+    }
+    const token = session.token;
     chatPending = true;
     updateControls();
     try {
@@ -765,6 +782,7 @@ async function start(): Promise<void> {
       }
       if (reply.status === 'safety' || (reply.diagnosis?.outcome === 'C' && (urgent || result?.diagnosis?.outcome !== 'C'))) {
         show(retainReportContext(reply, previousReport));
+        if (!urgent) revealAssessment();
       } else if (reply.energy_check && reply.diagnosis?.outcome !== 'C') {
         const previous = result ?? reply;
         show({ ...previous, energy_check: reply.energy_check,
@@ -794,5 +812,8 @@ async function start(): Promise<void> {
 start().catch(error => {
   console.error('SolarFix initialization failed', error instanceof Error ? error.name : 'Unknown error');
   byId('app-load-error').hidden = false;
+  delete document.documentElement.dataset.entry;
+  byId('cover').hidden = true;
+  byId('safety').hidden = false;
   byId<HTMLButtonElement>('submit-report').disabled = true;
 });

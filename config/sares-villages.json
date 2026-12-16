@@ -1,0 +1,3827 @@
+{
+ "source": "Sarawak Energy, List of electrified villages in Sarawak (SARES), May 2023",
+ "villages": [
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Napir (Kelabit)",
+   "households": 49,
+   "kwp": 48.72
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Napir (Penan)/(Kpg Bahagia)",
+   "households": 35,
+   "kwp": 35.09
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Sulong",
+   "households": 12,
+   "kwp": 13.92
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Rayeh",
+   "households": 21,
+   "kwp": 21.75
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Tegaan",
+   "households": 20,
+   "kwp": 23.2
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Kartadam",
+   "households": 7,
+   "kwp": 8.12
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Sulong",
+   "households": 19,
+   "kwp": 20.52
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Nyakit",
+   "households": 10,
+   "kwp": 25.52
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Gita",
+   "households": 15,
+   "kwp": null
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Persik",
+   "households": 17,
+   "kwp": 17.6
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Keneng",
+   "households": 12,
+   "kwp": 12.32
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Kartadam",
+   "households": 7,
+   "kwp": 7.04
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Long Adang (Limbang)",
+   "households": 24,
+   "kwp": 24.64
+  },
+  {
+   "division": "Limbang",
+   "district": "Limbang",
+   "name": "Rh Gerutu, Limbang (SHS)",
+   "households": 5,
+   "kwp": 5.45
+  },
+  {
+   "division": "Limbang",
+   "district": "Lawas",
+   "name": "Long Meringau",
+   "households": 4,
+   "kwp": 4.36
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Urang, Layun",
+   "households": 23,
+   "kwp": 23.02
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Jenalong",
+   "households": 26,
+   "kwp": 37.17
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Win, Apoh",
+   "households": 43,
+   "kwp": 45.43
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Kevok",
+   "households": 86,
+   "kwp": 84.37
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Leng, Layun",
+   "households": 31,
+   "kwp": 50.15
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Liwok (Long Nito)",
+   "households": 33,
+   "kwp": 29.205
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Latei, Apoh",
+   "households": 87,
+   "kwp": 87.32
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Ba' Pengaran Kelian, Ulu Akah, Lellang",
+   "households": 29,
+   "kwp": 29.04
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Ba' Pengaran Iman, Lellang",
+   "households": 18,
+   "kwp": 18.48
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Ba Keramo @ Ba Keramo, Lellang",
+   "households": 7,
+   "kwp": 8.4
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Sabai",
+   "households": 22,
+   "kwp": 22.44
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Main",
+   "households": 28,
+   "kwp": 28.38
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Kepong",
+   "households": 14,
+   "kwp": 14.52
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Benali",
+   "households": 36,
+   "kwp": 36.3
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Lubang",
+   "households": 20,
+   "kwp": 20.46
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Medamot",
+   "households": 36,
+   "kwp": 35.64
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Ba' Tik A",
+   "households": 22,
+   "kwp": 22.44
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Ba' Tik B",
+   "households": 11,
+   "kwp": 11.22
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Ba Lai",
+   "households": 53,
+   "kwp": 45.6
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Kerong",
+   "households": 56,
+   "kwp": 50.4
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Sait",
+   "households": 62,
+   "kwp": 55.2
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Spigen",
+   "households": 39,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Lamai",
+   "households": 128,
+   "kwp": 122.4
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Siut (Selungo)",
+   "households": 71,
+   "kwp": 60.06
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Lesuan",
+   "households": 12,
+   "kwp": 11.88
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Seliang",
+   "households": 12,
+   "kwp": 11.88
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Balau",
+   "households": 40,
+   "kwp": 65.34
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Menging",
+   "households": 8,
+   "kwp": 7.92
+  },
+  {
+   "division": "Miri",
+   "district": "Miri",
+   "name": "Long Ludin",
+   "households": 11,
+   "kwp": 11.88
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Pejawai, Tinjar",
+   "households": 4,
+   "kwp": 5.2
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Dunin",
+   "households": 34,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Nuah",
+   "households": 29,
+   "kwp": 37.05
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Aton, Tinjar",
+   "households": 49,
+   "kwp": 54.6
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Sebatang",
+   "households": 36,
+   "kwp": 35.1
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Sengung",
+   "households": 23,
+   "kwp": 23.075
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Pala",
+   "households": 7,
+   "kwp": 7.56
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Puah",
+   "households": 36,
+   "kwp": 36.075
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Buken",
+   "households": 13,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Liau (Long Liaw)",
+   "households": 16,
+   "kwp": 28.38
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Apau Nyaring",
+   "households": 50,
+   "kwp": 49.5
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Kerong Payau",
+   "households": 5,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Beret",
+   "households": 2,
+   "kwp": 3.6
+  },
+  {
+   "division": "Miri",
+   "district": "Beluru",
+   "name": "Long Ta'a",
+   "households": 12,
+   "kwp": 14.52
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Tepen",
+   "households": 59,
+   "kwp": 64.35
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Lunyim",
+   "households": 60,
+   "kwp": 76.05
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Julan",
+   "households": 13,
+   "kwp": 16.9
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Silat, Baram",
+   "households": 96,
+   "kwp": 118.95
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Ikang",
+   "households": 77,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Logan Sibong",
+   "households": 25,
+   "kwp": 23.4
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Kerangan",
+   "households": 33,
+   "kwp": 27.3
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Nen",
+   "households": 40,
+   "kwp": 46.8
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Sayan",
+   "households": 59,
+   "kwp": 52.65
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Nakan",
+   "households": 47,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Kesseh",
+   "households": 87,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Uma Bawang",
+   "households": 87,
+   "kwp": 88.2
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Kawi",
+   "households": 42,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Itam Kabeng (Ba Kabeng)",
+   "households": 24,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Itam",
+   "households": 35,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Beku",
+   "households": 37,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Sinung",
+   "households": 60,
+   "kwp": 64.35
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Anyat",
+   "households": 56,
+   "kwp": 64.35
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Lilim",
+   "households": 58,
+   "kwp": 64.35
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Daloh",
+   "households": 51,
+   "kwp": 52.65
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Keluan",
+   "households": 13,
+   "kwp": 13.2
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Selatong (Tanjung Palit)",
+   "households": 75,
+   "kwp": 75.6
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Selatong Dikan",
+   "households": 35,
+   "kwp": 35.4
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Ajeng",
+   "households": 49,
+   "kwp": 49.2
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Ba’ Muboi",
+   "households": 35,
+   "kwp": 35.4
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Lio Mato",
+   "households": 95,
+   "kwp": 95.4
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Tungan",
+   "households": 65,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Anap",
+   "households": 66,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Luteng",
+   "households": 71,
+   "kwp": 71.28
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Daloh Bestari",
+   "households": 11,
+   "kwp": 11.22
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Miri",
+   "households": 135,
+   "kwp": 135.96
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Pillah",
+   "households": 193,
+   "kwp": 193.38
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Tebangan",
+   "households": 55,
+   "kwp": 55.68
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Kidah (Long Meraan)",
+   "households": 37,
+   "kwp": 44.85
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Siang",
+   "households": 25,
+   "kwp": 23.4
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Kawa",
+   "households": 37,
+   "kwp": 44.85
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Liam Keliman",
+   "households": 67,
+   "kwp": 67.32
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Selaan",
+   "households": 53,
+   "kwp": 52.8
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Moh",
+   "households": 106,
+   "kwp": 106.92
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Jeeh",
+   "households": 113,
+   "kwp": 113.52
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Jekitan",
+   "households": 97,
+   "kwp": 97.68
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Tikan",
+   "households": 17,
+   "kwp": 17.16
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Belok",
+   "households": 89,
+   "kwp": 85.14
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Bangan",
+   "households": 95,
+   "kwp": 93.06
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Ba Pakan",
+   "households": 59,
+   "kwp": 57.42
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Selulung",
+   "households": 30,
+   "kwp": 31.68
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Ba Abang",
+   "households": 66,
+   "kwp": 63.36
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Naah",
+   "households": 140,
+   "kwp": 125.4
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Selawan",
+   "households": 62,
+   "kwp": 59.4
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Lamam",
+   "households": 97,
+   "kwp": 84.48
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Murung / Ba Murung",
+   "households": 35,
+   "kwp": 32.34
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Liam",
+   "households": 56,
+   "kwp": 52.8
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Sebateu",
+   "households": 38,
+   "kwp": 32.34
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Semiyang",
+   "households": 82,
+   "kwp": 69.3
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Ba Data Bila",
+   "households": 34,
+   "kwp": 31.02
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Suling",
+   "households": 106,
+   "kwp": 103.62
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Pelutan (Long Julan Pelutan)",
+   "households": 26,
+   "kwp": 24.42
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Apu",
+   "households": 193,
+   "kwp": 190.08
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Palai",
+   "households": 74,
+   "kwp": 64.02
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Makaba",
+   "households": 112,
+   "kwp": 103.62
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Ba Purau",
+   "households": 20,
+   "kwp": 19.24
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Bi / Long Bee",
+   "households": 37,
+   "kwp": 36.26
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Melangit",
+   "households": 33,
+   "kwp": 26.64
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Kaho",
+   "households": 20,
+   "kwp": 15.54
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Seniai",
+   "households": 49,
+   "kwp": 34.04
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Selaan",
+   "households": 56,
+   "kwp": 54.02
+  },
+  {
+   "division": "Miri",
+   "district": "Telang Usan",
+   "name": "Long Betaok, Telang Usan, Miri",
+   "households": 19,
+   "kwp": 19.32
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Rh Rok ak Anji",
+   "households": 16,
+   "kwp": 16.2
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Rh Genam (Rh Lajang)",
+   "households": 77,
+   "kwp": 77.35
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Rh Asong, Long Linei Bukit",
+   "households": 34,
+   "kwp": 33.15
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Long Palo",
+   "households": 30,
+   "kwp": 61.04
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Kpg Bt Belah, Long Patan",
+   "households": 31,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Long Ukok",
+   "households": 39,
+   "kwp": 39.2
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Long Iman",
+   "households": 58,
+   "kwp": 62.4
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Long Terawan",
+   "households": 97,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Long Panai Kanan (Long Panai)",
+   "households": 135,
+   "kwp": null
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Logan Tasong",
+   "households": 6,
+   "kwp": 6.93
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Kpg Benawa",
+   "households": 54,
+   "kwp": 55.055
+  },
+  {
+   "division": "Miri",
+   "district": "Marudi",
+   "name": "Kpg Kuala Tutoh",
+   "households": 74,
+   "kwp": 73.92
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Mikai",
+   "households": 19,
+   "kwp": 19.14
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Gemong (Rh Peter), Sg Binyo",
+   "households": 31,
+   "kwp": 31.03
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Gasing (Rh Irai), Sg Binyo",
+   "households": 30,
+   "kwp": 30.16
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Binit, Sg Penyilam, Binyo",
+   "households": 7,
+   "kwp": 8.12
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Nyipa, Lbk Bungai, Sg Binyo",
+   "households": 14,
+   "kwp": 14.21
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Sigi, Sg Luap",
+   "households": 9,
+   "kwp": 10.44
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Gudang (Rh Pantang), Sg Binyo",
+   "households": 5,
+   "kwp": 5.8
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Lembang (Rh Joseph), Sg Binyo",
+   "households": 13,
+   "kwp": 13.05
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Edau, Sg Binyo",
+   "households": 5,
+   "kwp": 5.8
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Janting (Rh Serang), Sg Smayong, Binyo",
+   "households": 14,
+   "kwp": 14.21
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh George, Tg Mawang, Binyo",
+   "households": 17,
+   "kwp": 17.11
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Bampi",
+   "households": 2,
+   "kwp": 2.32
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Ulu",
+   "households": 3,
+   "kwp": 3.48
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Lawai Ak Chukai, Sg Sujan, Mapu",
+   "households": 35,
+   "kwp": 35.36
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Nompang, Sg Sujan (Rh Bandan)",
+   "households": 30,
+   "kwp": 31.28
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh. Palos",
+   "households": 25,
+   "kwp": 25.16
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh. Elwin Ugan",
+   "households": 12,
+   "kwp": 12.24
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Francis Embak, Sebauh",
+   "households": 24,
+   "kwp": 25.76
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh William Mandau, Sg. San labang, Sebauh",
+   "households": 10,
+   "kwp": 10.12
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Belabot, Sebauh",
+   "households": 15,
+   "kwp": 16.56
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Rh Ganda (Rh Seliman), Sebauh",
+   "households": 20,
+   "kwp": 22.08
+  },
+  {
+   "division": "Bintulu",
+   "district": "Sebauh",
+   "name": "Kampung Senap",
+   "households": 19,
+   "kwp": 19.82
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Malo, Ng Penyarai",
+   "households": 46,
+   "kwp": 46.2
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Segaya, Sg Penyarai",
+   "households": 31,
+   "kwp": 31.2
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Wot/Rh Oat (Rh Samun) Sg Penyarai",
+   "households": 22,
+   "kwp": 22.2
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Kanyan, Sg Penyarai",
+   "households": 39,
+   "kwp": 39.6
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Patong (Rh Nyuan), Sg Penyarai",
+   "households": 2,
+   "kwp": 13.8
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Billy, Sg Penyarai",
+   "households": 11,
+   "kwp": null
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Lasok, Sg Penyarai",
+   "households": 11,
+   "kwp": 11.4
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Geraman (Rh Layang), Lbk Ladong",
+   "households": 18,
+   "kwp": null
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Ganyun (Rh Sylvester Bunsu Ak Ganyun), Ng Selitai",
+   "households": 16,
+   "kwp": 16.2
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Rabong (Rh Sujang Ak Jemang), Ng Maing",
+   "households": 15,
+   "kwp": null
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Degom, Ng Puti",
+   "households": 17,
+   "kwp": 17.82
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Edwin, Ng Belungai",
+   "households": 36,
+   "kwp": 36.3
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Robert, Ng Segun",
+   "households": 14,
+   "kwp": 14.52
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Ta'a, Ng Seda",
+   "households": 14,
+   "kwp": 14.52
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Linggi, Ng Sikit",
+   "households": 19,
+   "kwp": 21.78
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Paren, Sg Meruyau",
+   "households": 9,
+   "kwp": 9.24
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Gerunsin, Sg Jambu",
+   "households": 6,
+   "kwp": 17.16
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Suat, Sg Jambu",
+   "households": 10,
+   "kwp": null
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Gasah",
+   "households": 5,
+   "kwp": 5.28
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Sayong",
+   "households": 12,
+   "kwp": 11.44
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Bilong",
+   "households": 23,
+   "kwp": 24.64
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Entiri",
+   "households": 12,
+   "kwp": 12.32
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Philip",
+   "households": 12,
+   "kwp": 8.8
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Kelisop",
+   "households": 36,
+   "kwp": 31.68
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Anai",
+   "households": 7,
+   "kwp": 6.16
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Usin",
+   "households": 13,
+   "kwp": 13.2
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Marayang Ak Gerina (Rh Gerina, Ng Malat, Ulu Anap)",
+   "households": 29,
+   "kwp": 28.16
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Wan Brujong",
+   "households": 21,
+   "kwp": 18.48
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Nyanau",
+   "households": 27,
+   "kwp": 28.16
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Saran",
+   "households": 46,
+   "kwp": 47.52
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Salleh",
+   "households": 24,
+   "kwp": null
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Nira Ak Impa (Rh Impa, Sg Tau, Ulu Anap)",
+   "households": 5,
+   "kwp": 5.28
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Satan",
+   "households": 22,
+   "kwp": 17.16
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Suang Ak Gambai (Rh Gambai, Sg Sana Anap)",
+   "households": 11,
+   "kwp": 11.88
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Janti (Rh Baja)",
+   "households": 16,
+   "kwp": 14.52
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Jan",
+   "households": 12,
+   "kwp": 13.2
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Dilang Ak Gindang, Ng Setenging, Ulu Anap",
+   "households": 33,
+   "kwp": null
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Medan Ak Langgong, Ng Setenging, Ulu Anap",
+   "households": 16,
+   "kwp": 14.52
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Luis",
+   "households": 10,
+   "kwp": 5.28
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Mapang AK Sadan (Rh Nuwing, Ng Serangir, Ulu Anap)",
+   "households": 10,
+   "kwp": 10.12
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Japing Ak Gasing (Rh Sekalai, Sg Dan, Ulu Anap)",
+   "households": 9,
+   "kwp": 9.2
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Jackson Rentap",
+   "households": 11,
+   "kwp": 11.04
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Minggat Ak Glau",
+   "households": 12,
+   "kwp": 36.8
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Sapit (Japit), Muput",
+   "households": 21,
+   "kwp": null
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Tuan",
+   "households": 11,
+   "kwp": 11.04
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Setang Ak Dingon, Ulu Anap",
+   "households": 17,
+   "kwp": 19.32
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Jemat Ak Kudang (Rh Asun), Ng Setusur, Ulu Anap",
+   "households": 16,
+   "kwp": 16.56
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Thomas Gundi",
+   "households": 10,
+   "kwp": 10.12
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Gelukau Ak Jakop (Rh Umap, Ng Dan, Anap)(Rh Umak)",
+   "households": 14,
+   "kwp": 14.72
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Ngindang Ak Buan (Rh Senaon, Ng Sg Gilang)",
+   "households": 47,
+   "kwp": 47.36
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Latit Ak Angok (Rh Latit, Ng Parang, Ulu Sangan)",
+   "households": 12,
+   "kwp": 12.58
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Junak Ak Sumok (Rh Umam, Sg Kayan, Sangan)",
+   "households": 9,
+   "kwp": 13.32
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Jabing, Ng Gilang, Sangan",
+   "households": 5,
+   "kwp": 6.6
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh James Lisang, Penyarai, Tatau",
+   "households": 7,
+   "kwp": 7.4
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Maring , Sangan",
+   "households": 16,
+   "kwp": 16.28
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Lanyau, Sangan",
+   "households": 8,
+   "kwp": 8.14
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Jeli Ak Gaun (Rh Gaun, Ng Mepah, Sg Muput)",
+   "households": 26,
+   "kwp": 26.55
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Bali Ak Geramong (Rh Barly)",
+   "households": 6,
+   "kwp": 6.3
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Narok",
+   "households": 13,
+   "kwp": 13.5
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Pisan Ak Adil w/s weel",
+   "households": 6,
+   "kwp": 6.3
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Thomson Achun",
+   "households": 6,
+   "kwp": 3.15
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Duming ak Jimbun",
+   "households": 13,
+   "kwp": 13.5
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Ladot Ak Ganyau (Rh Winnie Ladot)",
+   "households": 8,
+   "kwp": 8.1
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Barat Ak Jadam (Rh Intu, Sg Paji, Ulu Anap, Tatau)",
+   "households": 20,
+   "kwp": 20.25
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Andrew Jaraw, Nanga Belawit",
+   "households": 12,
+   "kwp": 12.15
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Kampung Data Sengala, Kakus",
+   "households": 24,
+   "kwp": 28.42
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Dasi, Tatau",
+   "households": 14,
+   "kwp": 14.17
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Nyalu, Kuala Tatau",
+   "households": 40,
+   "kwp": 40.33
+  },
+  {
+   "division": "Bintulu",
+   "district": "Tatau",
+   "name": "Rh Win, Kuala Tatau",
+   "households": 5,
+   "kwp": 13.08
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Osman Jau, Long Nanyan, Belaga",
+   "households": 35,
+   "kwp": 35.52
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Rh Matthew, Long Bangan",
+   "households": 48,
+   "kwp": 48.84
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Rh Ding Kun (Rh Anthony Lerang)",
+   "households": 14,
+   "kwp": 26.64
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Long Aie (Rh John Ding)",
+   "households": 8,
+   "kwp": 8.14
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Rh Penan Bayak, Long Telepeh",
+   "households": 34,
+   "kwp": 34.04
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Kenyah, Long Bangan",
+   "households": 121,
+   "kwp": 121.44
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Balui Lebuie, Naha Jalei",
+   "households": 11,
+   "kwp": 11.68
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Rh Jawe, Belaga",
+   "households": 25,
+   "kwp": 27.01
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Lesung, Naha Nyabung, Belaga",
+   "households": 40,
+   "kwp": 42.12
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Daro Long Benalui, Belaga",
+   "households": 14,
+   "kwp": 15.26
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Juman ida Beran, Belaga",
+   "households": 35,
+   "kwp": 37.05
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Penan, Long Lidem, Long Linau, Murum",
+   "households": 27,
+   "kwp": 27.3
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Penan, Long Abit, Long Linau",
+   "households": 20,
+   "kwp": 20.8
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Naha Jalei, Long Kabuho, Belaga",
+   "households": 20,
+   "kwp": 20.8
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Penan, Long Tanyit, Long Linau",
+   "households": 35,
+   "kwp": 36.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Penan, Punan Biau",
+   "households": 41,
+   "kwp": 41.58
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Penan, Punan Sama",
+   "households": 66,
+   "kwp": 67.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Rh Dari, Punan Biau, Belaga",
+   "households": 18,
+   "kwp": 18.48
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Tanjong, Long Pawah, Belaga",
+   "households": 41,
+   "kwp": 41.44
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Rh Lat Ng Munau Biau,Belaga",
+   "households": 22,
+   "kwp": 22.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Jelawing, Punan Biau B, Btg Rajang, Belaga",
+   "households": 14,
+   "kwp": 14.06
+  },
+  {
+   "division": "Kapit",
+   "district": "Belaga",
+   "name": "Uma Tevok, Long Buyun, Belaga",
+   "households": 31,
+   "kwp": 31.08
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Jamal (Rh Mengga), Ng Sepulau, Sg Gaat",
+   "households": 22,
+   "kwp": 22.8
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Belikau, (Rh William) Ng Sepulau, Sg Gaat",
+   "households": 9,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Lawan, Ng Ramong, Sg Gaat",
+   "households": 21,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Saba, Ng Grugu, Sg Oyan",
+   "households": 22,
+   "kwp": 24.3
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Sayon, Tatai Panto, Sg Oyan",
+   "households": 17,
+   "kwp": 17.28
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Minggat, Kerangan Sega, Sg Oyan",
+   "households": 18,
+   "kwp": 18.36
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Alex, Sg Suau, Oyan",
+   "households": 29,
+   "kwp": 29.16
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Baya (Rh Mungkok), Rantau Lelanggai, Sg Oyan",
+   "households": 22,
+   "kwp": 21.78
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Sylvester (Rh Anjan), Sg Sekeroh Tengah, Oya",
+   "households": 16,
+   "kwp": 15.84
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Umbang (Rh Rumpang), Ng Sekeroh, Sg Oyan",
+   "households": 11,
+   "kwp": 9.9
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Jimmy Jarau (Rh Ugak), Ng Sekeroh, Sg Oyan",
+   "households": 10,
+   "kwp": 9.9
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Masam (Rh Unting), Ng Sekeroh, Sg Oyan",
+   "households": 17,
+   "kwp": 17.16
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Luyoh Dugo (Rh Lugat), Ng Semawang",
+   "households": 21,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Pioh, Ng Sepayang, Sg Majau",
+   "households": 27,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Penin (Rh Ajai), Ng Senuang, Sg Majau",
+   "households": 19,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Sanggau (Rh Robin Ukong), Lbk Mawan",
+   "households": 14,
+   "kwp": 13.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Ansi (Rh Anchi), Ng Sepajie, Sg Majau",
+   "households": 33,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Jamba, Sg Paku, Mujong",
+   "households": 25,
+   "kwp": 25.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Chaong (Rh Jembu), Sg Paku, Mujong",
+   "households": 16,
+   "kwp": 16.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Tang, Ng Sepinang, Sg Paku",
+   "households": 23,
+   "kwp": 23.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Along, Ng Majau, Sg Mujong",
+   "households": 18,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Liok, Wong Pantu, Sg Mujong",
+   "households": 20,
+   "kwp": 20.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Lubang,Ng Sipoh,Sg Mujong",
+   "households": 15,
+   "kwp": 32.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Garamong,Ng Sipoh,Sg Mujong",
+   "households": 17,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Demong,Ng Sebatang,Sg Mujong",
+   "households": 18,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Minggu, Ng  , Sg Mujong (New)",
+   "households": 27,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Tungku(rh bawing l), Ng Sebiro, Sg Gaat",
+   "households": 10,
+   "kwp": 10.8
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Nading, Ng Selentang, Sg Gaat",
+   "households": 26,
+   "kwp": 26.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Sagen(Rh Bawing ll) Ng Ajan, Sg Gaat (14)",
+   "households": 14,
+   "kwp": 14.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Mamat (Rh Tajai), Ng Semirah, Sg Gaat",
+   "households": 22,
+   "kwp": 22.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Sait, Ng Puro, Sg Gaat",
+   "households": 25,
+   "kwp": 25.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Jawing (Rh Jaweng), Ng Sandau, Sg Pu",
+   "households": 4,
+   "kwp": 1.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Sugit (Rh Gendang), Ng Puro, Sg Gaat",
+   "households": 21,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Kupa (Rh Khancin), Ng Setapang, Sg Gaat",
+   "households": 35,
+   "kwp": 35.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Jegai, Ng Sebiro, Sg Gaat",
+   "households": 13,
+   "kwp": 13.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Bunyau (Rh Nisson), Sg Paku, Mujong",
+   "households": 28,
+   "kwp": 29.25
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Peter, Rantau Bidai, Sg Mujong",
+   "households": 31,
+   "kwp": 31.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Ngadit (Rh Salang), Pulau Sibau, Mujon",
+   "households": 16,
+   "kwp": 16.9
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Jala, Sg Melinau, Mujong",
+   "households": 49,
+   "kwp": 49.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Lingoh (Rh Inguh), Sg Paku, Mujong",
+   "households": 33,
+   "kwp": 33.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Tujang, Ulu Sg Paku, Mujong",
+   "households": 30,
+   "kwp": 30.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Ngiang, Sg Majau, Mujong",
+   "households": 43,
+   "kwp": 43.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Luyong Chenggai (Rh Mansai), Ng Seng",
+   "households": 15,
+   "kwp": 15.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Lingga (Rh Barang), Ng Pang, Sg Melinau",
+   "households": 33,
+   "kwp": 33.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Tanggai (Rh Tangai), Ng Sekali, Mujong",
+   "households": 20,
+   "kwp": 20.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Sengiang (Rh Segiang), Ng Ikah, Mujong",
+   "households": 27,
+   "kwp": 27.72
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh James Saka, Ng Tiau, Sg Mujong",
+   "households": 76,
+   "kwp": 79.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Narok, Sg Bebangan, Mujong",
+   "households": 9,
+   "kwp": 9.24
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Reba (Rh Jos), Ng Selamas, Mujong",
+   "households": 25,
+   "kwp": 25.74
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Tinggom, Emperan Jaong, Ulu Sg Mujong",
+   "households": 25,
+   "kwp": 25.74
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Ambu, Lepong Kasai, Ulu Sg Tiau",
+   "households": 22,
+   "kwp": 23.76
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Nyawai (Rh Saging), Ng Merama, Baleh",
+   "households": 12,
+   "kwp": 49.5
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Sebuang,Ng Merama, Baleh",
+   "households": 37,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Ujan (Rh Bigau), Ng Teliai, Ulu Sg Entuluh",
+   "households": 4,
+   "kwp": 4.8
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Jack Bidai (Rh Jack), Ng Sembawang",
+   "households": 12,
+   "kwp": 12.54
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Long Busang, Btg Rajang, Belaga",
+   "households": 133,
+   "kwp": 133.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Sang Anau, Belaga",
+   "households": 67,
+   "kwp": 67.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Long Unai, Belaga",
+   "households": 63,
+   "kwp": 63.36
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Long Singut",
+   "households": 60,
+   "kwp": 60.68
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Jamit, Ng Sepanggil, Baleh",
+   "households": 27,
+   "kwp": 27.38
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Nabau (Rh Jack), Ng Entelawan, Baleh",
+   "households": 25,
+   "kwp": 47.36
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh John (Rh Samon), Ng Entelawan, Baleh",
+   "households": 22,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Ramba (Rh Sosely Sintau), Ng Seringgat, Baleh",
+   "households": 6,
+   "kwp": 6.66
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Jantai, Ng Merirai, Baleh",
+   "households": 19,
+   "kwp": 18.5
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Banggau, Kerangan Lais, Baleh",
+   "households": 24,
+   "kwp": 24.42
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Malong (Rh Bully), Kerangan Besai, Baleh",
+   "households": 24,
+   "kwp": 22.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh James, Ng Sempeli, Baleh",
+   "households": 33,
+   "kwp": 35.52
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Bunsu (Rh Umbar), Ulu Sg Tiau, Mujong",
+   "households": 28,
+   "kwp": 28.12
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Alo, Sg Oyan",
+   "households": 26,
+   "kwp": 26.64
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Kiroh, Ng Sepantak Entuloh, Merirai",
+   "households": 23,
+   "kwp": 23.68
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Lion, Sg Sesalin Entuloh, Merirai",
+   "households": 20,
+   "kwp": 20.72
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Muran (Rh Bansa), Ng Sepulau, Baleh",
+   "households": 38,
+   "kwp": 38.48
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Itu, Sg Pulang, Baleh",
+   "households": 54,
+   "kwp": 54.02
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Raong (Rh Lembang), Ng Sedugau, Sg Gaat",
+   "households": 13,
+   "kwp": 13.32
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Bansa, Ng Sebilat, Sg Gaat",
+   "households": 32,
+   "kwp": 32.56
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Ugoh (Rh Kasau), Ng Sebayak, Sg Entuloh",
+   "households": 11,
+   "kwp": 11.1
+  },
+  {
+   "division": "Kapit",
+   "district": "Bkt Mabong",
+   "name": "Rh Nyamuk (Rh Nyamok)",
+   "households": 31,
+   "kwp": 31.08
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Guntur (Rh Ribut), Ng Serau, Sg Katibas",
+   "households": 24,
+   "kwp": 24.07
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Matan, Kerangan Rangkang, Sg Katibas",
+   "households": 10,
+   "kwp": 46.98
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Gendang, Karangan Rangkang, Sg. Katibas",
+   "households": 25,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Selugo, Karangan Rangkang, Sg. Katibas",
+   "households": 12,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Silo, Ng Semumban, Sg Bangkit",
+   "households": 10,
+   "kwp": 10.15
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rumah Berago, Nanga Terubok, Sg Katibas (",
+   "households": 31,
+   "kwp": 31.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Kawin, Ng Emperan, Sg Katibas",
+   "households": 20,
+   "kwp": 20.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Jabat (Rh Peter), Ng Lian, Sg Katibas",
+   "households": 32,
+   "kwp": 32.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rumah Jinggong (Rh Jimbun), Nanga Anchau",
+   "households": 13,
+   "kwp": 13.8
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rumah Taboh, Nanga Kajakar, Sg Katibas",
+   "households": 14,
+   "kwp": 14.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Saong (Rh Baja), Tapang Nawi, Sg Katibas",
+   "households": 14,
+   "kwp": 14.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Ngadit (Rh Serit), Ng Entimau, Sg Katibas",
+   "households": 14,
+   "kwp": 14.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Jempai, Rantau Lintang, Sg Katibas",
+   "households": 11,
+   "kwp": 11.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Api, Ng Terusa, Sg Katibas",
+   "households": 21,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Barang Ng Ngeranau, Ulu Sg Katibas",
+   "households": 17,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Gong, Wong Betong, Sg Bangkit, Song",
+   "households": 18,
+   "kwp": 18.48
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Jenang (Rh Kunyo), Pala Giam, Katibas, Song",
+   "households": 8,
+   "kwp": 8.58
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Lasin, Ng Nansang, Sg Bangkit, Song",
+   "households": 18,
+   "kwp": 18.48
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Sebastian Tambi, Ng Bangkit, Song (Rh Blikau)",
+   "households": 45,
+   "kwp": 46.92
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Lucy David Matan, Ulu Tekalit",
+   "households": 19,
+   "kwp": 19.14
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Jabu , Ulu Bangkit",
+   "households": 11,
+   "kwp": 11.22
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Sibat, Ng Segendang, Tekalit, Song",
+   "households": 10,
+   "kwp": 10.56
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Endah,  Ulu Tekalit, Song",
+   "households": 22,
+   "kwp": 22.44
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Selat, Rantau Abau, Sg Bangkit, Song",
+   "households": 23,
+   "kwp": 23.1
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Achau, Ulu Tekalit",
+   "households": 12,
+   "kwp": 12.54
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Ribut, Ulu Tekalit",
+   "households": 2,
+   "kwp": 2.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Nugu, Ng Sesibau, Ulu Katibas, Song",
+   "households": 24,
+   "kwp": 24.42
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Albert Lajong, Ng Setuchok, Ulu Katibas, Song",
+   "households": 29,
+   "kwp": 29.04
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Assan, Ng Engkuah, Ulu Katibas, Song",
+   "households": 40,
+   "kwp": 40.8
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Senada, Ng Ujat, Katibas, Song",
+   "households": 10,
+   "kwp": 10.56
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Leo, Ng Mukeh, Katibas, Song",
+   "households": 17,
+   "kwp": 56.1
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Ijau, Ng Mukeh, Katibas, Song",
+   "households": 19,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Kutak, Ng Mukeh, Katibas, Song",
+   "households": 20,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Sangkar, Ng Banin, Katibas, Song",
+   "households": 12,
+   "kwp": 12.54
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Ibi, Batu Labang, Katibas, Song",
+   "households": 24,
+   "kwp": 24.42
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Mengkan, Ulu Sg Engkabau, Katibas, Song",
+   "households": 14,
+   "kwp": 12.54
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Dominic Runggom, Ng Entuat, Katibas, Song",
+   "households": 28,
+   "kwp": 27.06
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Ngitar Sg. Song",
+   "households": 28,
+   "kwp": 28.16
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Manja, Ng Gerenjang, Sg Lijau, Btg Rejang Hulu",
+   "households": 16,
+   "kwp": 16.72
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Muni, Ulu Sg Manap, Batang Rejang Hulu, Song",
+   "households": 20,
+   "kwp": 20.24
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh James, Sg Manap, Batang Rejang Hulu, Song",
+   "households": 10,
+   "kwp": 10.56
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Jipon, Ng Gerenjang, Sg Lijau, Btg Rejang Hulu",
+   "households": 27,
+   "kwp": 28.16
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Kenedy, Ng Bekakap, Ulu Sg Iran, Btg Rjg Hilir",
+   "households": 15,
+   "kwp": 17.16
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Medan,Ng Selepong,Ulu Sg Iran,Btg Rjg Hilir",
+   "households": 28,
+   "kwp": 27.06
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Jackson Usun, Ng Dalai, Sg Iran, Btg Rejang Hilir",
+   "households": 7,
+   "kwp": 6.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Jannang, Ng Dalai, Sg Iran, Btg Rejang Hilir",
+   "households": 23,
+   "kwp": 22.44
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Empatie, Ng Dalai, Sg Iran, Btg Rejang Hilir",
+   "households": 15,
+   "kwp": 14.52
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Bada",
+   "households": 29,
+   "kwp": 29.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Tugang, Emperan Kasai, Sg Musah, Katibas",
+   "households": 10,
+   "kwp": 10.36
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Baro, Batu Ensulit, Sg Musah, Katibas",
+   "households": 16,
+   "kwp": 16.28
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Bagan (Rh Puso), Ng Tengangai, Sg Musah",
+   "households": 24,
+   "kwp": 23.68
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Tagi, Rantau Pitak, Sg Musah, Katibas",
+   "households": 7,
+   "kwp": 7.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Philip Geliga, Ng Semulong, Sg Musah, Katibas",
+   "households": 16,
+   "kwp": 15.54
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Sanda, Ng Setapang, Sg Musah, Katibas",
+   "households": 23,
+   "kwp": 23.68
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Anjan Ng Musah",
+   "households": 8,
+   "kwp": 7.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Dagum, Ng Makut, Katibas, Song",
+   "households": 31,
+   "kwp": 31.08
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Dari, Ng Sepanyun, Sg Musah, Song",
+   "households": 37,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Demang",
+   "households": 11,
+   "kwp": 11.1
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Joslee (Rh Ngabong)",
+   "households": 21,
+   "kwp": 21.46
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Sa, Ng Mesau, Sg Katibas",
+   "households": 16,
+   "kwp": 16.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Mapang (Rh Kahwin), Ng Malai, Ulu Katibas,",
+   "households": 15,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Suning, Ng Nayai, Sg Katibas",
+   "households": 15,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Jabu (Rh Janting), Ng Chemanong, Ulu Katibas",
+   "households": 26,
+   "kwp": 26.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Gindi (Rh Rambo), Ng Masak, Ulu Katibas",
+   "households": 32,
+   "kwp": 32.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Enggong  Tapang Nancham, Ulu Bangkit",
+   "households": 27,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Langga, Kerangan Panjang, Ulu Bangkit, Song",
+   "households": 12,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Akang, Batu Pikul, Sg Bangkit,",
+   "households": 36,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Layang, Sg Ayat, Sg Bangkit, Song",
+   "households": 23,
+   "kwp": 23.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Nyadang, Ng Sepunggok, Tekalit, Song",
+   "households": 10,
+   "kwp": 10.8
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Munting, Rantau Assam, Tekalit, Song",
+   "households": 19,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Bilon, Rantau Assam, Tekalit, Song",
+   "households": 7,
+   "kwp": 7.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Melayu, Ng Latong, Tekalit, Song",
+   "households": 19,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Song",
+   "name": "Rh Kana, Ng Barok, Tekalit, Song",
+   "households": 13,
+   "kwp": 13.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jana, Ng Gelong, Sekeroh",
+   "households": 15,
+   "kwp": 14.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Alan, Ng Gelong, Sekeroh",
+   "households": 15,
+   "kwp": 14.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Serani, Sg Sekeroh, Oyan",
+   "households": 4,
+   "kwp": 3.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Linggi, Ng Jelayan, Sg Sekeroh, Oyan",
+   "households": 22,
+   "kwp": 21.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh George, Ng Sebunut, Sg Pelagus",
+   "households": 46,
+   "kwp": 43.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Ekong (Rh Antau), Karangan Ara, Sg Pelagus",
+   "households": 23,
+   "kwp": 21.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Sekuan(Rh Sekudan), Rantau Lelengau, Pelagus",
+   "households": 24,
+   "kwp": 21.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jaan (Rh Jak), Ng Setabu, Sg Pelagus",
+   "households": 16,
+   "kwp": 14.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Itan (Rh Majo), Sg Iran, Pelagus",
+   "households": 23,
+   "kwp": 21.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jingga (Rh Jamit), Ng Letong, Sg Pila",
+   "households": 19,
+   "kwp": 39.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh William Jete, (Rh William) Ng Letong, Sg Pila",
+   "households": 20,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Vincent Banggau (Rh Nyanggau), Ng Sejambu, Sg Pila, Btg Rajang",
+   "households": 9,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Gendang Bili Ng Piun, Sg Pila, Btg Rajang",
+   "households": 13,
+   "kwp": 13.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Empang, Ng Bilat, Sg Pila, Btg Rajang",
+   "households": 24,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jenggot, Ng Bulo, Btg Rajang",
+   "households": 16,
+   "kwp": 18.83
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jalit, Pasir Nai, Btg Rajang, Kapi",
+   "households": 18,
+   "kwp": 16.38
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Laja, Ng Peraran, Btg Rajang, Kapit",
+   "households": 19,
+   "kwp": 19.11
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Tang, Ng Dap, Btg Rajang",
+   "households": 51,
+   "kwp": 51.09
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Ai Jalin (Rh Tedong, Ulu Sg Entawau, Bena, Sut)",
+   "households": 20,
+   "kwp": 20.15
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh. Mamot jete (Rh Bala, Ng Entawau, Sg Bena)",
+   "households": 23,
+   "kwp": 23.075
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Pengabang (Rh Seli), Ng Semirah, Sg Bena",
+   "households": 12,
+   "kwp": 12.025
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Puso, Ng Merating, Sg Encheremin",
+   "households": 42,
+   "kwp": 42.25
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Seliong, Ng Merating, Sg Encheremin",
+   "households": 32,
+   "kwp": 32.175
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Ngelai, Ng Danau Buya B, Btg Rajang",
+   "households": 16,
+   "kwp": 16.17
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Milang, Ng Ensawi, Btg Rajang",
+   "households": 15,
+   "kwp": 46.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Lawrence Larrie, Ng Ensawi, Btg Rajang",
+   "households": 11,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Berundang Tangai (Rh Beruntung, Ng Ensawi)",
+   "households": 20,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Seking (Rh Sekin, Ng Merit, Btg Rajang)",
+   "households": 50,
+   "kwp": 50.05
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Pekan Ng. Merit (Penempatan Ng Merit)",
+   "households": 7,
+   "kwp": 7.098
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Anthony Jiram (Rh Bdol, Ng Mujan, Btg Rajang)",
+   "households": 24,
+   "kwp": 24.26
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Yan (Rh Danggat, Ng Mujan, Btg Rajang)",
+   "households": 33,
+   "kwp": 33.11
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Wilfred Guyang (Rh Lanchang, Ng Jeli)",
+   "households": 24,
+   "kwp": 24.26
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Entili, Ng Musa, Btg Rajang",
+   "households": 26,
+   "kwp": 26.18
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jelanie (Rh Tagae, Ng Sama, Btg Rajang)",
+   "households": 61,
+   "kwp": 61.22
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Sabang Kalat (Rh Tingang, Ng Buya, Btg Rajang)",
+   "households": 23,
+   "kwp": 23.1
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Rajau (Ng Metah)",
+   "households": 15,
+   "kwp": 36.3
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Julan (Sg Metah)",
+   "households": 21,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Ibin Megong, Ng Mejup Metah",
+   "households": 22,
+   "kwp": 22.44
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Sadang, Ng Sekawi, Sg Metah",
+   "households": 22,
+   "kwp": 22.44
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Sampai Achoh, Ng Musa, Btg Rajang",
+   "households": 17,
+   "kwp": 19.36
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Mero Anthony, Lubuk Dabai, Sg Pila",
+   "households": 12,
+   "kwp": 12.32
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Ama, Ng Metah, Btg Rajang",
+   "households": 33,
+   "kwp": 33.44
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Sylvester, Ng Pila, Btg Rajang",
+   "households": 33,
+   "kwp": 33.44
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Pilai, Ng Pila, Btg Rajang",
+   "households": 63,
+   "kwp": 63.36
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Bajang , Sg. Lelai, Entuloh , Merirai",
+   "households": 47,
+   "kwp": 47.79
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jampang Ng. Kain",
+   "households": 5,
+   "kwp": 6.07
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Gare, Ng Kain",
+   "households": 29,
+   "kwp": 29.16
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh. Budit, Ng Mekey, Btg Rajang",
+   "households": 21,
+   "kwp": 21.46
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Asan, Ng Mekey, Btg Rajang",
+   "households": 18,
+   "kwp": 18.22
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Lasang, Ng Mekey",
+   "households": 6,
+   "kwp": 6.06
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Ensong, Ng Kain",
+   "households": 20,
+   "kwp": 20.25
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Diau, Pulau Raja, Batang Rajang",
+   "households": 31,
+   "kwp": 32.56
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jubang Deng, Ng Pangai, Sg Ibau",
+   "households": 29,
+   "kwp": 29.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jandah, Ng Nansang, Ng Ibau",
+   "households": 33,
+   "kwp": 33.3
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Langan ak Dari, Sg Ibau",
+   "households": 20,
+   "kwp": 20.72
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Beli, Ng Ensurai Ibau, Btg Rajang",
+   "households": 15,
+   "kwp": 15.54
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Uho, Sg. Segentok, Ng. Ibau",
+   "households": 7,
+   "kwp": 7.4
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Messop, Ulu Sg. Entangai",
+   "households": 18,
+   "kwp": 18.5
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Ringga (Rh Rengga, Sg Semujan, Belawai",
+   "households": 23,
+   "kwp": 23.68
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Semada, Sg. Semunjan",
+   "households": 13,
+   "kwp": 23.68
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Nuga, Ng Setapang, Sg Semujan",
+   "households": 14,
+   "kwp": 26.64
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Marung Kamarau, Ng Terusa Belawai",
+   "households": 26,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Gelu, Sekerangan Baruh Belawai",
+   "households": 19,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Mamat, Ng Sepudun, Belawai",
+   "households": 11,
+   "kwp": 71.04
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Madau, Sekerangan Tengah Belawai",
+   "households": 19,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Seliong, Sekarangan Atas, Sg Belawai",
+   "households": 21,
+   "kwp": null
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Pioh, Ng Paku, Sg. Belawai, Kapit",
+   "households": 15,
+   "kwp": 15.54
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Tungan (Rh Penghulu, Ng Senuang)",
+   "households": 28,
+   "kwp": 28.12
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Kendawang, Ng Sebarik, Btg Rajang",
+   "households": 27,
+   "kwp": 27.38
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Bandang (Rh Jelani), Kerangan Bangat, Btg Rjg",
+   "households": 16,
+   "kwp": 16.28
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Sura(Rh Bujoh) Ng Serian, Kerangan Bangat, Btg Rjg",
+   "households": 21,
+   "kwp": 21.46
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Selilih (Rh Jantai), Sg Encheremin",
+   "households": 15,
+   "kwp": 15.54
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Donald Ding (Rh Daniel Dian), Ng Baki, Btg Rajang",
+   "households": 22,
+   "kwp": 22.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Kunjan, Ng Arai, Btg Rajang",
+   "households": 8,
+   "kwp": 8.1
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Maling, Ng Stapang, Btg Rajang",
+   "households": 7,
+   "kwp": 7.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Rabar, Ng Setapang, Btg Rajang",
+   "households": 17,
+   "kwp": 17.1
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jengeng, Ng Mela, Btg Rajang",
+   "households": 29,
+   "kwp": 29.7
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh John Asun, Ng Benin, Btg Rajang",
+   "households": 10,
+   "kwp": 10.8
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Achong, Ng Benin, Btg Rajang",
+   "households": 12,
+   "kwp": 12.6
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Belaja, Ng Benin, Btg Rajang",
+   "households": 22,
+   "kwp": 22.5
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Bujah, Ng Pelagus",
+   "households": 34,
+   "kwp": 34.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jonathan Kaya, Ng Pelagus Asal",
+   "households": 13,
+   "kwp": 13.5
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Kaya, Sg Sut",
+   "households": 38,
+   "kwp": 39.06
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Irin, Sg Sut",
+   "households": 12,
+   "kwp": 11.16
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Kanang, Sg Sut",
+   "households": 43,
+   "kwp": 43.71
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jabang, Sg Belawai",
+   "households": 11,
+   "kwp": 11.16
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Mengga, Sg Senuang",
+   "households": 31,
+   "kwp": 30.69
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Lutau, Batang Rajang (24)",
+   "households": 24,
+   "kwp": 23.68
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Gerinsa",
+   "households": 4,
+   "kwp": 5.28
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Nuing",
+   "households": 6,
+   "kwp": 6.66
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Jimmy Paie",
+   "households": 10,
+   "kwp": 10.36
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Banau",
+   "households": 10,
+   "kwp": 10.36
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Leyang (Rh Agnes)",
+   "households": 11,
+   "kwp": 11.1
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Ulan",
+   "households": 22,
+   "kwp": 22.2
+  },
+  {
+   "division": "Kapit",
+   "district": "Kapit",
+   "name": "Rh Melintang, Sg Kapit Ulu, Btg Rajang",
+   "households": 26,
+   "kwp": 34.04
+  },
+  {
+   "division": "Sibu",
+   "district": "Selangau",
+   "name": "Rh Emong , Selangau",
+   "households": 31,
+   "kwp": 32.2
+  },
+  {
+   "division": "Sibu",
+   "district": "Kanowit",
+   "name": "Rh Langit Ak. Angol, Ng Bilat, Sg Poi, Kanowit",
+   "households": 17,
+   "kwp": 16.56
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Unan, Ng Kuap , Sg. Lijan",
+   "households": 9,
+   "kwp": 8.58
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Changgan, Ulu Sg.Lijan (Rh Laja) (Rh Changan)",
+   "households": 17,
+   "kwp": 16.5
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Nanduk (Rh Nabau, Lbk Lelayang, Sg Lijan)",
+   "households": 8,
+   "kwp": 7.26
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Naing, Ng Bulu, Sg Lijan",
+   "households": 12,
+   "kwp": 11.22
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Tangkum, Ng Bulu, Sg Lijan (SHS)",
+   "households": 3,
+   "kwp": 3.6
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Bantan (Rh Chali, Rantau Kelansaw,Sg Lijan)",
+   "households": 7,
+   "kwp": 6.6
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Anthony Bau, Rantau Tapang",
+   "households": 22,
+   "kwp": 21.12
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Linggong anak Kudu (Rh Kedu (Rh Kudu), Lepong Bilat)",
+   "households": 13,
+   "kwp": 11.22
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Micheal Jantan",
+   "households": 36,
+   "kwp": null
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh  Lugum, Ng Taba, Sg. Kanowit",
+   "households": 21,
+   "kwp": 17.16
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Nyaiyang",
+   "households": 21,
+   "kwp": 20.46
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Badak, Rayah Ulu",
+   "households": 24,
+   "kwp": 19.14
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Ju, Ulu Sg Rayah",
+   "households": 13,
+   "kwp": 11.22
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Entili, Nanga Setusur",
+   "households": 15,
+   "kwp": 14.52
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Anthony Ngelayan , Lubok Tembawai",
+   "households": 12,
+   "kwp": 10.56
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Manding , Nanga  Banyu",
+   "households": 18,
+   "kwp": 16.5
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Nyalih, Lepong Bilat, Julau",
+   "households": 26,
+   "kwp": 27.6
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Sang, Rantau Chire Ulu Entabai, Pakan",
+   "households": 16,
+   "kwp": 16.2
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Jalang, Ng Buyu Ulu Entabai, Pakan",
+   "households": 18,
+   "kwp": null
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Tonny, Emperan Dambar Ulu Entabai, Pakan",
+   "households": 6,
+   "kwp": 71.4
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Japar, Ng Kemalih, Pakan",
+   "households": 65,
+   "kwp": null
+  },
+  {
+   "division": "Sarikei",
+   "district": "Julau",
+   "name": "Rh Japok",
+   "households": 17,
+   "kwp": 16.2
+  },
+  {
+   "division": "Sarikei",
+   "district": "Pakan",
+   "name": "Rh Sat",
+   "households": 23,
+   "kwp": 23.4
+  },
+  {
+   "division": "Sarikei",
+   "district": "Pakan",
+   "name": "Rh Jepun",
+   "households": 27,
+   "kwp": 22.2
+  },
+  {
+   "division": "Sarikei",
+   "district": "Meradong",
+   "name": "Rh Bap, Mupong Ulin, Bintangor",
+   "households": 24,
+   "kwp": 25.76
+  },
+  {
+   "division": "Mukah",
+   "district": "Mukah",
+   "name": "Rh Tujoh, Sg. Anak Balingian",
+   "households": 11,
+   "kwp": 12.54
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Sri Aman",
+   "name": "Rh Jacob Anak Bedindang, (Tanjung Perin, Banting)",
+   "households": 5,
+   "kwp": 4.8
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Sri Aman",
+   "name": "Rh Mamut Anak Emparu, (Langgir Ili)",
+   "households": 30,
+   "kwp": 28.38
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Sri Aman",
+   "name": "Rh Agusti Ak Blassan, (Engkerepok Ili)",
+   "households": 18,
+   "kwp": 16.8
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Sri Aman",
+   "name": "Rh Jack Anak Ade, (Engkerepok Ulu)",
+   "households": 20,
+   "kwp": 19.14
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Sri Aman",
+   "name": "Rh Mathew Anak Kota, Langgir Ulu",
+   "households": 7,
+   "kwp": 7.26
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Sri Aman",
+   "name": "Rh Pridu anak Logah, Kampung Sg Pisang",
+   "households": 14,
+   "kwp": 14.52
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Remong, Begantong, Ulu Skrang",
+   "households": 21,
+   "kwp": 21.17
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Abun (Rh Juan), Panchor",
+   "households": 9,
+   "kwp": 8.99
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Junau(Rh Mengga), Ng Seladong",
+   "households": 12,
+   "kwp": 12.47
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Chaong (Rh Brown), Lubok Tabau",
+   "households": 10,
+   "kwp": 10.15
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Jilin (Rh Balisan)Tembawai Tumbang",
+   "households": 13,
+   "kwp": 13.05
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Lidom Sg Paya, Menjuau, Ulu Skrang",
+   "households": 27,
+   "kwp": 26.97
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Rantai  Lepong Kepayang, Ulu Skrang",
+   "households": 15,
+   "kwp": 17.4
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Bandang, Pinchoh, Ulu Skrang",
+   "households": 7,
+   "kwp": 8.12
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Sawing, Merutih, Ulu skrang",
+   "households": 5,
+   "kwp": 5.8
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Gait, Keranggas, Skrang",
+   "households": 14,
+   "kwp": 14.21
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Sambau, Ng Mengkak, Engkari",
+   "households": 39,
+   "kwp": 37.62
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Jangong, Pala Taong, Lubok Antu",
+   "households": 8,
+   "kwp": 8.28
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Griffin, Ng Jengin, Lubok Antu",
+   "households": 8,
+   "kwp": 9.2
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Kino (Rh Ribon), Menyang Sedi, Lubok Antu",
+   "households": 20,
+   "kwp": 22.08
+  },
+  {
+   "division": "Sri Aman",
+   "district": "Lubok Antu",
+   "name": "Rh Manggat, Menyang Tae, Lubok Antu",
+   "households": 17,
+   "kwp": 16.56
+  },
+  {
+   "division": "Samarahan",
+   "district": "Simunjan",
+   "name": "Kpg Sg Merah",
+   "households": 9,
+   "kwp": 10.8
+  },
+  {
+   "division": "Samarahan",
+   "district": "Simunjan",
+   "name": "Kampung Sinjor",
+   "households": 9,
+   "kwp": 10.25
+  }
+ ]
+}

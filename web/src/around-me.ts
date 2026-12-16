@@ -1,6 +1,7 @@
 import { element, type AreaSignal, type Language, type Result, type Text } from './results.js';
 import type { DistrictNames } from './forecast-location.js';
 import { areaQuery, coarseCell, districtCode, GPS_OPTIONS, normalizeHouseCode, type AreaSelectors } from './around-me-location.js';
+import { mountAreaMap } from './area-map.js';
 
 const AREA_STORAGE = 'solarfix.area';
 const CHOICE_STORAGE = 'solarfix.area-opt-in';
@@ -82,6 +83,7 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   const qr = get('area-share-qr');
   const forget = get<HTMLButtonElement>('area-forget');
   const clearActions = get('area-clear-actions');
+  const map = mountAreaMap(text, { demo: () => demo.checked, read, save });
   const stored = readSelection(read);
   let saved = stored.selection;
   let legacyDistrict = stored.legacyDistrict;
@@ -373,6 +375,7 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     const code = visible ? new URLSearchParams(rawQuery).get('lh') : null;
     confirmation = undefined;
     ++codeVersion;
+    if (visible) map.show();
     if (visible || legacyDistrict) void fillDistricts().then(paint);
     if (code !== null) void enterCode(code, true);
     void refresh();
@@ -443,7 +446,7 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
   openRoute();
 
   return {
-    repaint: () => { if (visible) void fillDistricts().then(paint); },
+    repaint: () => { map.repaint(); if (visible) void fillDistricts().then(paint); },
     restoreConsent,
     selection: () => hasArea() ? { ...allAreas(), share: optIn.checked } : undefined,
     assessmentSignal: async (result: Result): Promise<AreaSignal | undefined> => {

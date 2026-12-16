@@ -1,0 +1,327 @@
+<section id="planner-view" hidden aria-labelledby="plan-title">
+  <div class="plan-head">
+    <h1 tabindex="-1" id="plan-title" data-text="plan_title">{{plan_title}}</h1>
+    <p data-text="ef_safety">{{ef_safety}}</p>
+  </div>
+  <div class="plan-banner">
+    <div id="plan-room" role="group" data-label="plan_room" aria-label="{{plan_room}}">
+      <!-- The wall, sill, cabinet tops and mat share the 900 × 460 anchor grid in household.ts. -->
+      <svg class="plan-interior" viewBox="0 0 900 460" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bil-wall" x2="0" y2="1">
+            <stop stop-color="#97603a"/><stop offset=".54" stop-color="#ecc389"/><stop offset="1" stop-color="#ae693b"/>
+          </linearGradient>
+          <linearGradient id="bil-floor" x2=".4" y2="1">
+            <stop stop-color="#995730"/><stop offset=".45" stop-color="#e7aa67"/><stop offset="1" stop-color="#bd7b46"/>
+          </linearGradient>
+          <linearGradient id="bil-sky" x2="0" y2="1">
+            <stop stop-color="#99c5b4"/><stop offset=".6" stop-color="#fff0b5"/><stop offset="1" stop-color="#f3b95c"/>
+          </linearGradient>
+          <linearGradient id="bil-shade">
+            <stop stop-color="#45271c" stop-opacity=".8"/><stop offset=".28" stop-color="#774624" stop-opacity="0"/>
+            <stop offset=".7" stop-color="#774624" stop-opacity="0"/><stop offset="1" stop-color="#45271c" stop-opacity=".84"/>
+          </linearGradient>
+          <pattern id="bil-board" width="36" height="154" patternUnits="userSpaceOnUse">
+            <path d="M0 0v154m33 0V0M9 0q-4 70 2 110M28 49q-4 72 1 105" stroke="#6b3c24" opacity=".38" fill="none"/>
+            <path d="M2 0v154M16 20q4 53 0 110" stroke="#ffeead" opacity=".4" fill="none"/>
+          </pattern>
+          <pattern id="bil-weave" width="12" height="12" patternUnits="userSpaceOnUse">
+            <path d="m0 0 12 12m-12 0L12 0" stroke="#8f542d" stroke-width="3" opacity=".22"/>
+          </pattern>
+          <pattern id="bil-rattan" width="44" height="22" patternUnits="userSpaceOnUse">
+            <path d="m0 11 11-10 11 10 11-10 11 10-11 10-11-10-11 10z" stroke="#863d22" stroke-width="3" fill="none"/>
+            <path d="m6 11 5-5 5 5-5 5zm22 0 5-5 5 5-5 5z" fill="#21554a"/>
+          </pattern>
+          <g id="bil-leaf">
+            <path d="M0 0Q-17-56 21-86 38-36 0 0" fill="#39613d"/>
+            <path d="M0 0Q8-47 21-86 38-36 0 0" fill="#709444"/>
+            <path d="M0 0 20-78" stroke="#c2bf61" stroke-width="1.7"/>
+          </g>
+          <g id="bil-pot">
+            <use href="#bil-leaf" transform="rotate(-61) scale(.85)"/>
+            <use href="#bil-leaf" transform="rotate(-28)"/>
+            <use href="#bil-leaf" transform="rotate(21) scale(.88)"/>
+            <use href="#bil-leaf" transform="rotate(43) scale(.7)"/>
+            <use href="#bil-leaf" transform="rotate(-5) scale(.8)"/>
+            <path d="M-30 0h60l-8 45h-44z" fill="#a64727"/><path d="M-26 2h39l-4 41h-27z" fill="#d8743d"/>
+            <rect x="-33" y="-4" width="66" height="10" rx="3" fill="#f6ac69"/>
+          </g>
+          <g id="bil-palm" fill="#26594a">
+            <path d="M0 0q-14-66 2-108Q-8-62 7 0M1-105q-34-32-67 8 32-16 67-8-25-14-41-4M1-105q23-39 58-5-35-8-58 5M1-105q-45-4-46 38 20-28 46-38M1-105q30-10 43 27-25-21-43-27M1-105q-8-26 20-39-6 20-20 39"/>
+          </g>
+          <g id="bil-post">
+            <path d="M0 0h23v295H0z" fill="#59321f"/><path d="M5 0h13v291H5z" fill="#8e502b"/>
+            <path d="M6 0v282" stroke="#e69a54" stroke-width="2"/>
+            <path d="M1 60h20M1 63h20M1 66h20M1 69h20" stroke="#d5a75e" stroke-width="2"/>
+          </g>
+          <g id="bil-door">
+            <rect width="86" height="56" rx="2" fill="#97512b" stroke="#573221" stroke-width="3"/>
+            <path d="M5 51V5h76v46" fill="#d49453" stroke="#f8be73" stroke-width="2"/>
+            <path d="M7 7h72v43H7z" fill="url(#bil-weave)"/>
+            <circle cx="43" cy="14" r="4" fill="#503421"/>
+          </g>
+          <!-- Shared physical models for room, catalogue, editor and ledger. -->
+          <linearGradient id="bil-enamel" x2=".9" y2="1">
+            <stop stop-color="#fffef2"/><stop offset=".52" stop-color="#fff7da"/><stop offset="1" stop-color="#c9d1bb"/>
+          </linearGradient>
+          <linearGradient id="bil-green" x2="1" y2=".3">
+            <stop stop-color="#508d74"/><stop offset=".54" stop-color="#206451"/><stop offset="1" stop-color="#0c3d36"/>
+          </linearGradient>
+          <linearGradient id="bil-glass" x2=".8" y2=".8">
+            <stop stop-color="#597d79"/><stop offset=".5" stop-color="#235052"/><stop offset="1" stop-color="#112d35"/>
+          </linearGradient>
+          <symbol id="bil-fridge" viewBox="0 0 108 193">
+            <g stroke="#263c32" stroke-width="3" stroke-linejoin="round">
+              <path d="M4 13 20 2h80q6 0 6 7v169l-16 12H5z" fill="#9da995"/>
+              <rect x="2" y="10" width="90" height="178" rx="8" fill="url(#bil-enamel)"/>
+              <path d="M3 73h88l14-7M77 32v23m0 36v30" stroke-width="5" stroke-linecap="round" fill="none"/>
+            </g>
+            <path d="M12 15v51m0 16v94" stroke="white" stroke-width="6"/><rect x="24" y="24" width="18" height="5" rx="2" fill="#48705d"/>
+            <path d="M10 190h13m49 0h13" stroke="#18362f" stroke-width="6"/>
+          </symbol>
+          <symbol id="bil-freezer" viewBox="0 0 150 108">
+            <g stroke="#213d37" stroke-width="3" stroke-linejoin="round">
+              <path d="M5 25 28 7h120v74l-22 22H5z" fill="#91a598"/>
+              <rect x="4" y="23" width="123" height="80" rx="5" fill="url(#bil-enamel)"/>
+              <path d="M2 22 25 3h123l-21 19z" fill="#fff9e7"/>
+              <path d="M2 22h125l21-19v13l-21 19H2z" fill="#588570"/>
+              <rect x="48" y="24" width="34" height="9" rx="3" fill="#fbd277"/>
+            </g>
+            <path d="M107 80h12m-12 5h12m-12 5h12M65 48v38M49 57l32 20m-32 0 32-20m-22-5 6 6 6-6m-12 30 6-6 6 6" stroke="#43746c" stroke-width="3.5" fill="none"/>
+          </symbol>
+          <symbol id="bil-tv" viewBox="0 0 154 108">
+            <path d="m30 90-13 15m104-15 14 15" stroke="#102f2d" stroke-width="6"/>
+            <rect x="1" y="2" width="152" height="94" rx="6" fill="#132f2e"/>
+            <path fill="url(#bil-glass)" d="M7 8h140v80H7z"/>
+            <path d="M7 67 64 8h26L14 88H7zm19 21 77-80h9L36 88z" fill="#bbe1ce" opacity=".26"/>
+            <circle cx="77" cy="92" r="2" fill="#ffc95e"/>
+          </symbol>
+          <symbol id="bil-speaker" viewBox="0 0 62 99">
+            <rect x="1" y="2" width="59" height="95" rx="6" fill="#13312e"/>
+            <rect x="6" y="6" width="48" height="85" rx="5" fill="#35514a"/>
+            <g stroke="#f1c579" stroke-width="3" fill="#112e2c">
+              <circle cx="30" cy="63" r="19"/><circle cx="30" cy="23" r="11"/>
+            </g>
+            <circle cx="30" cy="63" r="10" fill="#597165"/><circle cx="30" cy="23" r="5" fill="#899785"/>
+          </symbol>
+          <symbol id="bil-rice" viewBox="0 0 100 83">
+            <g stroke="#163930" stroke-width="3.5" stroke-linejoin="round">
+              <path d="M35 14V4h30v10" fill="none" stroke-width="7"/>
+              <rect x="10" y="13" width="80" height="65" rx="19" fill="url(#bil-enamel)"/>
+              <path d="M9 32q0-22 41-22t41 22z" fill="url(#bil-green)"/>
+              <path d="M1 38h11m76 0h11M21 79h58" stroke-width="7"/>
+              <rect x="33" y="43" width="34" height="24" rx="6" fill="#255a47"/>
+            </g>
+            <circle cx="50" cy="51" r="4" fill="#ffce5d"/><path d="M43 60h14" stroke="#fff5de" stroke-width="4"/>
+          </symbol>
+          <symbol id="bil-kettle" viewBox="0 0 92 95">
+            <path d="M57 25q52-8 14 46" fill="none" stroke="#163a32" stroke-width="10"/>
+            <path d="M20 21 2 18l16 27-9 30q-3 13 12 13h40q13 0 9-15L58 20z" fill="url(#bil-green)" stroke="#18372c" stroke-width="3"/>
+            <path d="M16 21q2-14 22-14t24 14zM10 85h62v8H10z" fill="#ffcf65" stroke="#19362e" stroke-width="3"/>
+            <path d="M38 2v7" stroke="#19362e" stroke-width="9"/>
+            <path d="M30 35 21 70" stroke="#b5dcc0" stroke-width="5" stroke-linecap="round"/>
+            <path d="M46 39h6m-6 11h8m-8 11h11" stroke="#fff7d8" stroke-width="3"/>
+          </symbol>
+          <symbol id="bil-light" viewBox="0 0 84 105">
+            <path d="M42 0v45" stroke="#18392e" stroke-width="5"/>
+            <circle cx="42" cy="81" r="22" fill="#fff7b2" stroke="#cf7c22" stroke-width="3"/>
+            <path d="M29 51V38h26v13l25 28H4z" fill="url(#bil-green)" stroke="#18382c" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M27 49h30M4 79h76" stroke="#ffcf63" stroke-width="6"/>
+          </symbol>
+          <symbol id="bil-fan" viewBox="0 0 112 180">
+            <path d="M50 95h12v70H50z" fill="url(#bil-enamel)" stroke="#244135" stroke-width="4"/>
+            <ellipse cx="56" cy="167" rx="39" ry="10" fill="url(#bil-green)" stroke="#183930" stroke-width="4"/>
+            <circle cx="56" cy="56" r="53" fill="url(#bil-enamel)" stroke="#153a31" stroke-width="5"/>
+            <g fill="url(#bil-green)">
+              <path id="bil-blade" d="M56 56C32 43 20 10 56 12q26 2 0 44"/>
+              <use href="#bil-blade" transform="rotate(120 56 56)"/><use href="#bil-blade" transform="rotate(240 56 56)"/>
+            </g>
+            <g stroke="#244334" opacity=".64" fill="none" stroke-width="1.6">
+              <circle cx="56" cy="56" r="45"/><circle cx="56" cy="56" r="33"/>
+              <path d="M56 4v104M4 56h104M18 19l75 75m0-75L18 94"/>
+            </g>
+            <circle cx="56" cy="56" r="12" fill="#ffd36c" stroke="#264230" stroke-width="4"/>
+          </symbol>
+          <symbol id="bil-phone" viewBox="0 0 110 83">
+            <path d="M30 64q-8 25 38 11 18-6 22-20" stroke="#15342f" fill="none" stroke-width="5"/>
+            <g stroke="#173631" stroke-width="4" stroke-linejoin="round">
+              <path d="M5 64 21 4h47L54 67z" fill="url(#bil-glass)"/>
+              <path d="M79 37h27v23H79zm6 0V23m15 14V23" fill="#fff6d9"/>
+            </g>
+            <path d="M44 13 24 36h11l-6 18 21-26H38z" fill="#ffd35e"/>
+          </symbol>
+          <symbol id="bil-iron" viewBox="0 0 110 62">
+            <path d="M41 33 31 16Q27 4 44 4h41q12 0 12 27" stroke="#163b30" stroke-width="9" fill="none"/>
+            <path d="M3 54Q20 17 98 22l9 32z" stroke="#133a31" stroke-width="4" fill="url(#bil-enamel)"/>
+            <path d="M7 52q16-15 90-19l9 20z" fill="url(#bil-green)"/>
+            <path d="M3 57h105" stroke="#183c32" stroke-width="7"/>
+            <circle cx="85" cy="43" r="5" fill="#ffca5b"/>
+          </symbol>
+        </defs>
+        <!-- Split timber walls and a view across the river -->
+        <path fill="url(#bil-wall)" d="M0 0h900v460H0z"/>
+        <path fill="url(#bil-board)" d="M0 0h900v313H0z"/>
+        <path fill="url(#bil-shade)" d="M0 0h900v313H0z"/>
+        <path d="M207 39h359v159H207z" fill="#63321c"/>
+        <path fill="url(#bil-sky)" d="M219 47h335v139H219z"/>
+        <circle cx="340" cy="91" r="27" fill="#fff7c6"/>
+        <path d="M219 120q44-43 74-22t70 6q68-54 119-11t72 1v89H219" fill="#98b18a"/>
+        <path d="M219 111q47-27 91 4t81-2q38-23 67-11t96-13v88H219" fill="#578675"/>
+        <path d="M219 130q44-23 86 1t90-1q36-18 76 0t83-9v62H219" fill="#356c58"/>
+        <path d="M219 144h335v41H219" fill="#93b99a"/>
+        <path d="M263 148h113l-42 4h40l-33 3 17 3h-60l23-6zM403 155h75l-48 3z" fill="#f6db91"/>
+        <path d="M219 158q64-9 130 12 77 2 110-9t95-10v35H219" fill="#204d40"/>
+        <use href="#bil-palm" transform="translate(264 178) scale(.81)"/>
+        <use href="#bil-palm" transform="translate(498 180) scale(.74)"/>
+        <use href="#bil-palm" transform="translate(453 181) scale(.46)"/>
+        <path d="M307 79q6-3 11 1 5-6 11-5m50 0q5-2 8 2 4-4 8-4" stroke="#345343" stroke-width="2" fill="none"/>
+        <path d="M219 49h335M219 180h335M393 43v144M287 46v140M523 46v140" stroke="#68391e" stroke-width="9"/>
+        <path d="M201 187h373v7H201zM220 57h332v5H220z" fill="#ffcd82"/>
+        <path d="M202 194h370l-9 9H209z" fill="#834626"/>
+        <path d="M612 69h182v127H612z" fill="#edbd76"/>
+        <path d="M612 69h182v127H612z" fill="url(#bil-weave)"/>
+        <path d="M612 69h182v21H612zm0 100h182v21H612z" fill="url(#bil-rattan)"/>
+        <path d="M602 68h202" stroke="#68361f" stroke-width="7"/>
+        <use href="#bil-post" x="65"/><use href="#bil-post" x="179"/>
+        <use href="#bil-post" x="571"/><use href="#bil-post" x="817"/>
+        <path d="M0 0h900v57l-77-20H77L0 66z" fill="#42271b"/>
+        <path d="M0 0h900v16H0zM0 32 65 8h72L0 53zm900 0L835 8h-72l137 45z" fill="#754222"/>
+        <path d="M85 26h730" stroke="#b06b36" stroke-width="7"/>
+        <path d="M0 48 150 0M900 48 750 0" stroke="#d39050" stroke-width="4"/>
+        <!-- Floorboards, sun and a woven mat -->
+        <path d="M0 317 80 272h740l80 45v143H0z" fill="#59311e"/>
+        <path d="M0 329 80 285h740l80 44v131H0z" fill="url(#bil-floor)"/>
+        <path d="M140 285-80 460m279-175L0 460m259-175L90 460m236-175L209 460m174-175-64 175m131-175v175m67-175 64 175m-7-175 117 175m-51-175 169 175m-108-175 199 175m-140-175 220 175M25 314h850M0 353h900M0 404h900" fill="none" stroke="#8b4928" stroke-width="2" opacity=".7"/>
+        <path d="M210 284h335l295 176H389z" fill="#ffe292" opacity=".35"/>
+        <path d="M329 316h254l93 134H222z" fill="#905022"/>
+        <path d="M329 313h254l93 132H222z" fill="#e6b365"/>
+        <path d="M329 313h254l93 132H222z" fill="url(#bil-weave)"/>
+        <path d="M337 321h240l77 115H246z" fill="none" stroke="#335a43" stroke-width="6"/>
+        <path d="M284 396h329l17 25H265zM342 330h228l10 17H328z" fill="url(#bil-rattan)"/>
+        <!-- Kitchen and media bench -->
+        <path d="M163 302h250l21 10H131zM561 295h273l37 11H545z" fill="#512d1c" opacity=".55"/>
+        <path d="M189 218h213v85H189z" fill="#694022"/>
+        <use href="#bil-door" x="204" y="238"/><use href="#bil-door" x="299" y="238"/>
+        <path d="M202 209h197l13 14H181z" fill="#fae3a0"/>
+        <path d="M181 223h231v10H181z" fill="#754221"/><path d="M181 223h231" stroke="#ffbf6e" stroke-width="5"/>
+        <path d="M577 222h247v76H577z" fill="#66331e"/>
+        <path d="M584 240h231v43H584z" fill="#42271c"/>
+        <path d="M587 247h69v28h-69zm154 0h69v28h-69z" fill="#d09350"/>
+        <path d="M587 247h69v28h-69zm154 0h69v28h-69z" fill="url(#bil-weave)"/>
+        <path d="M604 248h31m125 0h31" stroke="#6e4125" stroke-width="6"/>
+        <path d="M669 264h47v10h-47" fill="#839569"/><path d="M676 254h49v9h-49" fill="#ecb455"/>
+        <path d="M579 214h229l26 11H565z" fill="#f6c681"/><path d="M565 225h269v10H565z" fill="#975026"/>
+        <use href="#bil-pot" transform="translate(865 291) scale(.84)"/>
+        <use href="#bil-pot" transform="translate(42 261) scale(.69)"/>
+        <!-- Foreground work table and charging shelf -->
+        <path d="M180 438h167l25 10H152zM631 431h202l37 11H607z" fill="#724122" opacity=".65"/>
+        <path d="M189 386v55m132-55v55M652 385v52m167-52v52" stroke="#69351e" stroke-width="15"/>
+        <path d="M191 393h131v18H191zm453-6h180v20H644z" fill="#95512f"/>
+        <path d="M214 357h128l-13 27H170zM635 359h160l45 27H631z" fill="#f7c97b"/>
+        <path d="M170 384h159v13H170zm461 2h209v13H631z" fill="#945029"/>
+        <path d="M329 384l13-27v12l-13 28M631 386l4-27v13l-4 27" fill="#64321c"/>
+        <path d="M170 385h159M631 387h209" stroke="#ffe5a0" stroke-width="4"/>
+        <use href="#bil-pot" transform="translate(804 357) scale(.43)"/>
+      </svg>
+    </div>
+    <div class="plan-gauge" role="status" aria-atomic="true">
+      <div class="plan-ring">
+        <svg viewBox="0 0 220 220" fill="none" aria-hidden="true">
+          <circle cx="110" cy="110" r="106" stroke="#abc6a9" stroke-width="4" pathLength="120" stroke-dasharray=".22 1.78"/>
+          <circle cx="110" cy="110" r="89" stroke="#45695b" stroke-width="17"/>
+          <g id="plan-segments" transform="rotate(-90 110 110)"></g>
+        </svg>
+        <strong id="plan-value"></strong>
+      </div>
+      <div class="plan-readout">
+        <span data-text="plan_allowance">{{plan_allowance}}</span>
+        <strong id="plan-total"></strong>
+        <span id="plan-balance"></span>
+      </div>
+    </div>
+  </div>
+  <div class="ef-actions">
+    <button type="button" id="plan-open" class="ef-primary" aria-haspopup="dialog" aria-controls="plan-catalogue">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span data-text="ef_add">{{ef_add}}</span>
+    </button>
+    <p id="plan-guide" data-text="ef_pick">{{ef_pick}}</p>
+  </div>
+  <dialog id="plan-catalogue" aria-labelledby="plan-choose">
+    <div class="plan-dialog-head">
+      <h2 id="plan-choose" data-text="plan_choose">{{plan_choose}}</h2>
+      <button type="button" class="plan-tool" id="plan-dismiss" data-label="close" aria-label="{{close}}" autofocus>
+        <svg class="plan-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="m9 9 14 14m0-14L9 23"/></svg>
+      </button>
+    </div>
+    <div id="plan-options"></div>
+    <div class="ef-done"><p id="plan-limit" hidden data-text="plan_limit">{{plan_limit}}</p>
+      <span id="plan-selection" role="status"></span>
+      <button type="button" id="plan-done" class="ef-primary" data-text="ef_done">{{ef_done}}</button>
+    </div>
+  </dialog>
+  <section id="ef" aria-labelledby="ef-heading">
+    <div class="ef-head">
+      <div><h2 id="ef-heading" data-text="ef_title">{{ef_title}}</h2>
+        <p data-text="ef_help">{{ef_help}}</p>
+      </div>
+      <div id="ef-balance"><strong></strong><span></span></div>
+    </div>
+    <div id="ef-log" role="log" aria-labelledby="ef-heading" hidden></div>
+    <form id="ef-form">
+      <input type="text" required id="ef-input" aria-label="{{ef_ask}}" data-label="ef_ask" placeholder="{{ef_ask}}" data-placeholder="ef_ask" maxlength="500" autocomplete="off" enterkeyhint="send">
+      <button type="submit" id="ef-send" aria-label="{{ef_send}}" data-label="ef_send">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8"/></svg>
+      </button>
+    </form>
+    <div class="ef-foot"><span id="ef-mode"></span><button type="button" class="plan-link" id="ef-clear" hidden data-text="ef_clear">{{ef_clear}}</button></div>
+  </section>
+  <div class="ef-ledger">
+    <section aria-labelledby="plan-list">
+      <div class="plan-bar">
+        <h2 id="plan-list" tabindex="-1" data-text="plan_list">{{plan_list}}</h2>
+        <button type="button" class="plan-link" id="plan-reset" data-text="reset" hidden>{{reset}}</button>
+      </div>
+      <p id="plan-empty" data-text="ef_empty">{{ef_empty}}</p>
+      <ul id="plan-rows"></ul>
+      <div id="plan-subtotal" hidden></div>
+      <p id="plan-note" class="plan-note" hidden data-text="plan_ephemeral">{{plan_ephemeral}}</p>
+    </section>
+  </div>
+  <dialog id="plan-editor" aria-labelledby="plan-name">
+    <form novalidate>
+      <div class="plan-dialog-head">
+        <h2 id="plan-name"></h2>
+        <button type="button" id="plan-close" class="plan-tool" data-label="close" aria-label="{{close}}">
+          <svg class="plan-icon" aria-hidden="true" viewBox="0 0 32 32"><path d="m9 9 14 14m0-14L9 23"/></svg>
+        </button>
+      </div>
+      <label id="plan-entries" hidden>
+        <span data-text="plan_entry">{{plan_entry}}</span>
+        <select id="plan-entry"></select>
+      </label>
+      <p class="plan-note" data-text="ef_manual">{{ef_manual}}</p>
+      <div class="plan-fields">
+        <label>
+          <span data-text="offline_quantity">{{offline_quantity}}</span>
+          <input type="number" id="plan-qty" required min="1" max="1000" step="1" inputmode="numeric" aria-describedby="plan-qty-error">
+          <span id="plan-qty-error" class="plan-error" hidden></span>
+        </label>
+        <label>
+          <span data-text="offline_watts">{{offline_watts}}</span> (W)
+          <input type="number" id="plan-watts" required min="0" max="100000" step="any" inputmode="decimal" aria-describedby="plan-watts-error">
+          <span id="plan-watts-error" class="plan-error" hidden></span>
+        </label>
+        <label class="plan-time">
+          <span data-text="offline_hours">{{offline_hours}}</span>
+          <input type="number" id="plan-hours" required min="0" max="24" step="any" inputmode="decimal" placeholder="0 – 24" aria-describedby="plan-hours-error">
+          <span id="plan-hours-error" class="plan-error" hidden></span>
+        </label>
+      </div>
+      <input type="range" id="plan-slider" min="0" max="24" step=".25" data-label="plan_hours_slider" aria-label="{{plan_hours_slider}}">
+      <div class="plan-scale" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
+      <p class="plan-note" id="plan-duty" hidden></p>
+      <div id="plan-preview" role="status" aria-atomic="true"></div>
+      <button type="submit" class="plan-submit"></button>
+    </form>
+  </dialog>
+</section>

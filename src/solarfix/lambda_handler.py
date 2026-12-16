@@ -20,10 +20,10 @@ def _aws_session():
 
 
 @cache
-def _bedrock_client(*, image=False):
+def _bedrock_client(*, image=False, read_timeout=None):
     from botocore.config import Config
 
-    config = Config(connect_timeout=1, read_timeout=13 if image else 8, retries={"total_max_attempts": 1})
+    config = Config(connect_timeout=1, read_timeout=read_timeout or (13 if image else 8), retries={"total_max_attempts": 1})
     return _aws_session().client("bedrock-runtime", config=config)
 
 
@@ -49,12 +49,24 @@ def _provider(bedrock, context, *, image_client=None):
     )
 
 
+def _assessment_client(bedrock, context):
+    url, model = os.environ.get('SOLARFIX_GATEWAY_URL'), os.environ.get('SOLARFIX_GATEWAY_MODEL')
+    if not url or not model:
+        return bedrock
+    from solarfix.gateway import GatewayClient
+
+    session = _aws_session()
+    return GatewayClient(bedrock, url=url, model=model, region=session.region_name,
+                         credentials=session.get_credentials(),
+                         remaining_seconds=lambda: context.get_remaining_time_in_millis() / 1000)
+
+
 def _application(context):
     bedrock, store = _aws_resources()
     key = os.environ.get('SOLARFIX_COUNTER_KEY', '').encode()
     photo_analysis = os.environ.get('SOLARFIX_PHOTO_ANALYSIS') == 'true'
     image_client = _bedrock_client(image=True) if photo_analysis else None
-    return PreviewApp(_provider(bedrock, context, image_client=image_client), store, live=True, evidence_key=key,
+    return PreviewApp(_provider(_assessment_client(bedrock, context), context, image_client=image_client), store, live=True, evidence_key=key,
                       photo_analysis=photo_analysis, area_keys=_area_keys(),
                       weather_lookup=_forecast_service().diagnosis_history)
 
@@ -74,6 +86,14 @@ def _forecast_service():
     return ForecastService(evidence_key=os.environ.get('SOLARFIX_COUNTER_KEY', '').encode())
 
 
+@cache
+def _planner():
+    from solarfix.plan_service import PlannerService
+
+    # The planner needs tool calls, which the gateway ignores, so it always uses Bedrock.
+    return PlannerService("live", bedrock=_bedrock_client(read_timeout=16), model=os.environ["SOLARFIX_PRIMARY_MODEL"])
+
+
 def _resolve_districts(context, place, districts):
     reply = _provider(_bedrock_client(), context).reply(
         "district", scenario="forecast", language="en", attempt=0, place=place, districts=districts,
@@ -86,7 +106,7 @@ def _resolve_districts(context, place, districts):
 def handler(event, context):
     started = time.monotonic()
     route = event.get("resource")
-    if route not in ("/diagnose", "/chat", "/forecast", '/photo-check'):
+    if route not in ("/diagnose", "/chat", "/forecast", '/photo-check', '/energy-plan'):
         return _reply(404, envelope("en", "invalid_request", "invalid_request"))
     if event.get("httpMethod") != "POST":
         return _reply(405, envelope("en", "invalid_request", "invalid_request"))
@@ -111,6 +131,8 @@ def handler(event, context):
     try:
         if route == "/forecast":
             status, result = _forecast_service().handle(payload, lambda place, districts: _resolve_districts(context, place, districts))
+        elif route == '/energy-plan':
+            status, result = _planner().handle(payload)
         else:
             status, result = _application(context).handle(route, payload)
         response = _reply(status, result)

@@ -30,7 +30,7 @@ test('the worker skips API requests and serves navigations network-first with a 
     });
     return response;
   }
-  for (const path of ['area?lh=BUJANG', 'area/report', 'diagnose', 'chat', 'forecast', 'photo-check', 'longhouse-code']) {
+  for (const path of ['area?lh=BUJANG', 'area/report', 'diagnose', 'chat', 'forecast', 'photo-check', 'energy-plan', 'longhouse-code']) {
     assert.equal(request(path), undefined);
   }
   assert.deepEqual(calls, []);

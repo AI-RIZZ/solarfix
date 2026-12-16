@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f5ed">
+  <meta name="theme-color" content="#0b362e">
   <meta name="solarfix-photo-analysis" content="{{photo_analysis_enabled}}">
   <meta name="solarfix-around-me" content="{{around_me_enabled}}">
   <link rel="manifest" href="manifest.webmanifest">
@@ -23,12 +23,19 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
   <link rel="icon" href="icon-512.png" sizes="512x512" type="image/png">
+  <link rel="preload" as="font" href="assets/{{build}}/dm.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="font" href="assets/{{build}}/instrument-serif-latin-400-normal.woff2" type="font/woff2" crossorigin>
+  <script async fetchpriority="high" src="assets/{{build}}/entry.js"></script>
   <link rel="stylesheet" href="assets/{{build}}/styles.css">
   <script type="module" src="assets/{{build}}/app.js"></script>
 </head>
 <body>
   <svg class="icon-library" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6"/><ellipse cx="12" cy="12" rx="4.3" ry="9.6"/><path d="M2.5 12h19"/></symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="icon-cloud" viewBox="0 0 24 24"><path d="M7 19a7 7 0 1 1 7.9-10H17a5 5 0 0 1 0 10Z"/></symbol>
     <symbol id="icon-rain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6 M8 14v6 M12 16v6"/></symbol>
     <symbol id="icon-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></symbol>
     <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14 M12 5v14"/></symbol>
@@ -44,49 +51,72 @@
     <symbol id="icon-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6m0-6-9 9m7 1v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></symbol>
   </svg>
   <template id="empty-sun-icon"><svg class="icon" aria-hidden="true"><use href="#icon-sun"/></svg></template>
-  <header class="site-header">
-    <div class="page-width header-inner">
-      <a class="brand" href="./" aria-label="SolarFix home" data-label="home_link">
-        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-sun"/></svg></span>
-        <span>SolarFix</span>
-      </a>
-      <div class="header-actions">
-        <label class="language-field">
-          <span data-text="language">Language</span>
+
+  <a class="skip" href="#main" data-text="nav_skip">{{nav_skip}}</a>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="#home" aria-label="SolarFix home" data-label="home_link"><svg class="rising" viewBox="0 0 48 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"><path d="M24 4v7" transform="rotate(-90 24 26)"/><path d="M24 4v7" transform="rotate(-72 24 26)"/><path d="M24 4v7" transform="rotate(-54 24 26)"/><path d="M24 4v7" transform="rotate(-36 24 26)"/><path d="M24 4v7" transform="rotate(-18 24 26)"/><path d="M24 4v7" transform="rotate(0 24 26)"/><path d="M24 4v7" transform="rotate(18 24 26)"/><path d="M24 4v7" transform="rotate(36 24 26)"/><path d="M24 4v7" transform="rotate(54 24 26)"/><path d="M24 4v7" transform="rotate(72 24 26)"/><path d="M24 4v7" transform="rotate(90 24 26)"/><path d="M4 32h40M11 38h26"/></g><path fill="currentColor" d="M12 27a12 12 0 0 1 24 0Z"/></svg>SolarFix</a>
+      <nav class="chapters" aria-label="SolarFix">
+        <a href="#about" data-text="nav_why">{{nav_why}}</a>
+        <a href="#faq" data-text="nav_faq">{{nav_faq}}</a>
+      </nav>
+      <div class="utilities">
+        <a class="safety-link" href="#safety" aria-label="Safety" data-label="nav_safety"><svg aria-hidden="true" class="icon"><use href="#icon-shield-alert"/></svg><span data-text="nav_safety">{{nav_safety}}</span></a>
+        <label class="language-compact">
+          <span class="sr-only" data-text="language">Language</span>
+          <svg aria-hidden="true" class="icon"><use href="#icon-globe"/></svg><strong aria-hidden="true" id="lang-short">EN</strong><svg aria-hidden="true" class="icon"><use href="#icon-chevron"/></svg>
           <select id="language">
             <option value="en">English</option>
             <option value="ms">Bahasa Malaysia</option>
             <option value="iba">Iban (sebahagian dalam Bahasa Malaysia)</option>
           </select>
+
         </label>
+        <a href="#tools" class="pill mast-open"><span data-text="nav_start">{{nav_start}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a>
+        <button class="menu-trigger" aria-expanded="false" aria-controls="menu" type="button" data-label="nav_menu" aria-label="Menu"><span></span><span></span></button>
       </div>
     </div>
+    <nav id="menu" class="mobile-links" aria-label="SolarFix" hidden>
+      <a href="#home" class=""><span data-text="nav_home">{{nav_home}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a><a href="#about" class=""><span data-text="nav_why">{{nav_why}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a><a href="#tools" class=""><span data-text="nav_tools">{{nav_tools}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a><a href="#faq" class=""><span data-text="nav_faq">{{nav_faq}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a><a href="#energy" class=""><span data-text="nav_plan">{{nav_plan}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a><a href="#report" class=""><span data-text="form_title">{{form_title}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a>
+      <a href="#around-me" data-area-entry hidden><span data-text="area_tab">{{area_tab}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a>
+    </nav>
+    <div class="reading" aria-hidden="true"></div>
   </header>
-
-  <main class="page-width">
+  <main id="main" tabindex="-1">
+    <p id="app-load-error" class="status-message" role="alert" data-text="load_error" hidden>{{load_error}}</p>
+    <noscript><p class="status-message">Enable JavaScript for the interactive tools. <a href="#safety">Solar safety</a></p></noscript>
+    <!-- include:cover -->
+    <div class="page-width" id="workspace" hidden>
+      <div class="workspace-nav">
     <nav id="app-tabs" class="app-tabs" role="tablist" aria-label="SolarFix" hidden>
-      <button type="button" id="report-tab" role="tab" aria-controls="report-panel" aria-selected="true" data-text="form_title">Report a problem</button>
+      <button type="button" id="report-tab" role="tab" aria-controls="report-panel" aria-selected="true" data-text="nav_report">Report</button>
       <button type="button" id="around-tab" role="tab" aria-controls="around-panel" aria-selected="false" tabindex="-1" data-text="area_tab">Around me</button>
     </nav>
+
+        <a id="plain-report" href="#report" data-text="nav_report">{{nav_report}}</a>
+        <a href="#energy" class="planner-link"><svg aria-hidden="true" class="icon"><use href="#icon-zap"/></svg><span data-text="nav_daily">{{nav_daily}}</span></a>
+        <button id="caretaker-settings" data-label="my_caretaker" aria-label="My caretaker" type="button"><svg aria-hidden="true" class="icon"><use href="#icon-phone"/></svg><span data-text="my_caretaker">{{my_caretaker}}</span></button>
+      </div>
     <div class="app-notices">
       <p class="status-message" id="offline-banner" role="status" data-text="offline" hidden>Offline</p>
     </div>
+    <!-- include:planner -->
+    <div id="case-view">
     <div id="report-panel">
-    <section class="hero" aria-labelledby="hero-title">
-      <img src="longhouse.webp" alt="A solar-powered Sarawak longhouse beside a river" data-alt="hero_alt" width="2172" height="724" fetchpriority="high">
-      <div class="hero-shade" aria-hidden="true"></div>
-      <div class="hero-copy">
-        <h1 id="hero-title" data-text="hero_title">Off-grid solar support</h1>
-        <p data-text="hero_description">{{hero_description}}</p>
+    <div class="case-header">
+      <div>
+        <p class="local-mode" data-text="report_demo" hidden>{{report_demo}}</p>
+        <h1 tabindex="-1" data-text="form_title">{{form_title}}</h1>
+        <p data-text="report_intro">{{report_intro}}</p>
       </div>
-    </section>
-
+    </div>
     <div class="workspace">
       <section class="card" aria-labelledby="form-title">
         <div class="card-heading">
-          <h2 id="form-title" data-text="form_title">Report a problem</h2>
+          <h2 id="form-title" data-text="report_form">{{report_form}}</h2>
           <button class="text-button" id="reset" type="button" data-text="reset">Reset</button>
         </div>
+        <progress id="report-progress" class="form-progress" max="4" value="0" aria-label="Report details entered" data-label="report_progress"></progress>
         <div class="demo-bar">
           <span data-text="demo_caption">Try an example</span>
           <button class="demo-button" data-demo="rain" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-rain"/></svg><span data-text="demo_rain">Rainy days</span></button>
@@ -140,6 +170,7 @@
               <p data-text="area_privacy">{{area_privacy}}</p>
             </details>
           </div>
+          <p class="report-tip" data-text="report_privacy">{{report_privacy}}</p>
           <button class="primary-button" id="submit-report" type="submit"><span id="submit-label" data-text="submit">Get assessment</span><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg></button>
         </form>
         <p class="status-message" id="queue-notice" role="status" hidden></p>
@@ -151,8 +182,9 @@
         <section class="card assessment-card" id="assessment" aria-labelledby="assessment-title">
           <div class="card-heading"><h2 id="assessment-title" tabindex="-1" data-text="assessment">Assessment</h2></div>
           <p id="assessment-status" class="sr-only" role="status" aria-live="polite"></p>
-          <p id="app-load-error" class="status-message" role="alert" data-text="load_error" hidden>{{load_error}}</p>
+
           <div id="results"></div>
+          <p class="report-tip result-limit" data-text="report_limits">{{report_limits}}</p>
           <div class="assessment-controls" id="assessment-controls" hidden>
             <button class="demo-button" id="retry-report" type="button" data-text="retry_report" hidden>{{retry_report}}</button>
             <button class="demo-button" id="retry-text-only" type="button" data-text="retry_text_only" hidden>Try again without the photo</button>
@@ -164,7 +196,7 @@
         <section class="card chat-card" aria-labelledby="chat-title">
           <div class="card-heading"><h2 id="chat-title" data-text="chat_title">Ask SolarFix</h2></div>
           <p class="chat-hint" id="chat-hint" data-text="chat_wait">Available after an assessment.</p>
-          <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+          <div class="chat-log" id="chat-log" tabindex="0" aria-labelledby="chat-title" role="log" aria-live="polite"></div>
           <div id="clarification" hidden></div>
           <form id="chat-form">
             <label class="chat-label" for="message" data-text="chat_placeholder">Ask a follow-up question</label>
@@ -177,14 +209,19 @@
     </div>
     <section id="around-panel" role="tabpanel" aria-labelledby="around-tab" class="around-panel" hidden>
       <div class="area-heading">
-        <h1 data-text="area_tab">Around me</h1>
+        <h1 tabindex="-1" data-text="area_tab">Around me</h1>
         <label class="area-checkbox demo-switch"><input type="checkbox" id="area-demo"><span data-text="area_demo">Show demo data</span></label>
       </div>
+      <p id="area-local-note" class="area-local-note" data-text="area_local_preview" hidden>{{area_local_preview}}</p>
       <div id="area-selected" class="area-selected" hidden></div>
       <section id="area-setup" class="card area-setup" aria-labelledby="area-setup-title" hidden>
-        <h2 id="area-setup-title" data-text="area_choose">Set your area</h2>
-        <p data-text="area_reason">Choose an area to see anonymous reports near you.</p>
-        <button type="button" class="demo-button" id="area-gps" data-text="area_use_gps">Use my location</button>
+        <div class="area-setup-head">
+          <div class="area-setup-copy">
+            <h2 id="area-setup-title" data-text="area_choose">Set your area</h2>
+            <p data-text="area_reason">Choose an area to see anonymous reports near you.</p>
+          </div>
+          <button type="button" class="demo-button" id="area-gps" data-text="area_use_gps">Use my location</button>
+        </div>
         <div id="area-setup-status" class="share-status" role="status"></div>
         <div class="area-choices">
           <form id="area-code-form">
@@ -209,16 +246,81 @@
       <div id="area-cards" class="area-cards"></div>
       <p id="area-weather" class="area-weather" hidden></p>
       <p class="table-caption" data-text="area_credit">{{area_credit}}</p>
+      <section id="area-map-card" class="card area-map-card is-loading" aria-labelledby="area-map-title">
+        <h2 id="area-map-title" data-text="area_map_title">{{area_map_title}}</h2>
+        <p class="area-map-intro" data-text="area_map_intro">{{area_map_intro}}</p>
+        <div class="area-map-tools">
+          <form id="area-map-form" class="area-map-search" role="search">
+            <label class="field"><span data-text="area_map_search">{{area_map_search}}</span><input id="area-map-search" type="search" list="area-map-names" autocomplete="off" spellcheck="false"></label>
+            <button type="submit" class="demo-button" data-text="area_map_find">{{area_map_find}}</button>
+            <datalist id="area-map-names"></datalist>
+          </form>
+          <div class="area-map-layers">
+            <label class="area-checkbox"><input type="checkbox" id="area-map-villages" checked><span class="area-map-key area-map-key-village" aria-hidden="true"></span><span data-text="area_map_villages">{{area_map_villages}}</span> <span id="area-map-village-count"></span></label>
+            <label class="area-checkbox"><input type="checkbox" id="area-map-longhouses" checked><span class="area-map-key area-map-key-longhouse" aria-hidden="true"></span><span data-text="area_map_longhouses">{{area_map_longhouses}}</span> <span id="area-map-longhouse-count"></span></label>
+            <label class="area-checkbox"><input type="checkbox" id="area-map-reports" checked><span class="area-map-key area-map-key-reports" aria-hidden="true"></span><span data-text="area_map_reports">{{area_map_reports}}</span></label>
+          </div>
+        </div>
+        <div class="area-map-options">
+          <fieldset class="area-period area-map-period">
+            <legend class="sr-only" data-text="area_period">Report period</legend>
+            <label><input type="radio" name="area-map-window" value="last_24h"><span data-text="area_day">Last 24 hours</span></label>
+            <label><input type="radio" name="area-map-window" value="last_7d" checked><span data-text="area_week">Last 7 days</span></label>
+          </fieldset>
+          <div class="area-map-bases" role="group" data-label="area_map_view" aria-label="{{area_map_view}}">
+            <button type="button" data-base="street" aria-pressed="true" data-text="area_map_street">{{area_map_street}}</button>
+            <button type="button" data-base="satellite" aria-pressed="false" data-text="area_map_satellite">{{area_map_satellite}}</button>
+            <button type="button" id="area-map-reset" data-text="area_map_reset">{{area_map_reset}}</button>
+          </div>
+        </div>
+        <div id="area-map" class="area-map-frame" role="application" data-label="area_map_title" aria-label="{{area_map_title}}"></div>
+        <ul class="area-map-legend">
+          <li><span class="area-map-swatch area-map-swatch-report" aria-hidden="true"></span><span data-text="area_map_legend_reports">{{area_map_legend_reports}}</span></li>
+          <li><span class="area-map-swatch area-map-swatch-danger" aria-hidden="true"></span><span data-text="area_map_legend_danger">{{area_map_legend_danger}}</span></li>
+          <li><span class="area-map-swatch area-map-swatch-approx" aria-hidden="true"></span><span data-text="area_map_legend_approx">{{area_map_legend_approx}}</span></li>
+        </ul>
+        <div id="area-map-summary" class="area-map-summary" role="status" aria-live="polite"></div>
+        <p id="area-map-placed" class="table-caption"></p>
+        <p class="table-caption" data-text="area_map_credit">{{area_map_credit}}</p>
+      </section>
+    </section>
+    </div>
+    </div>
+    <section id="safety" class="page-width safety-view" aria-labelledby="safe-heading">
+      <h1 id="safe-heading" tabindex="-1" data-text="safe_title">{{safe_title}}</h1>
+      <div class="warnings">
+        <section>
+          <svg aria-hidden="true" class="icon"><use href="#icon-shield-alert"/></svg>
+          <h2 data-text="safe_intro">{{safe_intro}}</h2>
+          <p data-text="safety_keep_away">{{safety_keep_away}}</p>
+          <p data-text="call_caretaker">{{call_caretaker}}</p>
+          <a class="pill" id="safety-phone" hidden><svg aria-hidden="true" class="icon"><use href="#icon-phone"/></svg><span data-text="caretaker_call">{{caretaker_call}}</span></a>
+          <button class="text-button" type="button" id="safety-settings" data-text="my_caretaker">{{my_caretaker}}</button>
+        </section>
+        <section>
+          <svg aria-hidden="true" class="icon"><use href="#icon-phone"/></svg>
+          <h2 data-text="safe_urgent">{{safe_urgent}}</h2>
+          <p data-text="fire_call_999">{{fire_call_999}}</p>
+          <a href="tel:999" class="pill"><svg aria-hidden="true" class="icon"><use href="#icon-phone"/></svg> 999 · Bomba</a>
+        </section>
+      </div>
+      <p data-text="footer">{{footer}}</p>
+      <div class="safe-links"><a href="#home" id="back-safe" data-text="safe_return">{{safe_return}}</a><a href="#report" class="pill"><span data-text="form_title">{{form_title}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a></div>
     </section>
   </main>
-
-  <footer class="page-width site-footer">
-    <p><strong data-text="footer_about_title">{{footer_about_title}}</strong> <span data-text="footer_about">{{footer_about}}</span></p>
-    <p><strong data-text="footer_privacy_title">{{footer_privacy_title}}</strong> <span data-text="footer_privacy">{{footer_privacy}}</span></p>
-    <p data-text="footer_photo_privacy">{{footer_photo_privacy}}</p>
-    <button class="text-button" type="button" id="caretaker-settings" data-text="my_caretaker">My caretaker</button>
-    <p><strong data-text="footer_data_title">{{footer_data_title}}</strong> <a href="https://developer.data.gov.my/realtime-api/weather" data-text="footer_met">{{footer_met}}</a></p>
-    <p><strong data-text="footer_team">{{footer_team}}</strong> · <span data-text="footer">Safety translations pending native-speaker review</span></p>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-brand"><a class="brand" href="#home"><svg class="rising" viewBox="0 0 48 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"><path d="M24 4v7" transform="rotate(-90 24 26)"/><path d="M24 4v7" transform="rotate(-72 24 26)"/><path d="M24 4v7" transform="rotate(-54 24 26)"/><path d="M24 4v7" transform="rotate(-36 24 26)"/><path d="M24 4v7" transform="rotate(-18 24 26)"/><path d="M24 4v7" transform="rotate(0 24 26)"/><path d="M24 4v7" transform="rotate(18 24 26)"/><path d="M24 4v7" transform="rotate(36 24 26)"/><path d="M24 4v7" transform="rotate(54 24 26)"/><path d="M24 4v7" transform="rotate(72 24 26)"/><path d="M24 4v7" transform="rotate(90 24 26)"/><path d="M4 32h40M11 38h26"/></g><path fill="currentColor" d="M12 27a12 12 0 0 1 24 0Z"/></svg>SolarFix</a><span data-text="about_team">{{about_team}}</span></div>
+      <details>
+        <summary data-text="report_details">{{report_details}}</summary>
+        <p data-text="footer_about">{{footer_about}}</p>
+        <p id="privacy-copy" data-text="footer_privacy">{{footer_privacy}}</p>
+        <p data-text="report_saved">{{report_saved}}</p>
+        <p data-text="footer_photo_privacy">{{footer_photo_privacy}}</p>
+        <p><span data-text="footer_data_title">{{footer_data_title}}</span> · <a href="https://developer.data.gov.my/realtime-api/weather" data-text="footer_met">{{footer_met}}</a></p>
+      </details>
+      <p data-text="footer">{{footer}}</p>
+    </div>
   </footer>
   <dialog id="caretaker-dialog" aria-labelledby="caretaker-title">
     <form id="caretaker-form">
@@ -238,7 +340,7 @@
   <dialog id="area-share-dialog" aria-labelledby="area-share-title">
     <h2 id="area-share-title" data-text="area_share">Share longhouse link</h2>
     <p id="area-print-name"></p>
-    <input id="area-share-url" type="url" readonly>
+    <input id="area-share-url" aria-labelledby="area-share-title" type="url" readonly>
     <div id="area-share-qr"></div>
     <div class="assessment-controls area-share-actions">
       <a class="demo-button" id="area-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>

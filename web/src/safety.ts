@@ -28,6 +28,8 @@ export function detectReportDanger(catalog: DangerCatalog, report: {
 function maskIdentifiers(text: string): string {
   return text
     .replace(/(?<!\d)\d{6}[-–\s]\d{2}[-–\s]\d{4}(?!\d)/g, '[redacted]')
+    .replace(/(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/g, '[redacted]')
+    .replace(/\b(?:expiry|expires|exp|valid thru|tamat|luput|cvv|cvc)\b[\s:.]*(?:date|tempoh)?[\s:.]*\d{1,4}(?:\s*[/-]\s*\d{2,4})?(?!\d)/gi, '[redacted]')
     .replace(/[\p{L}\p{N}._+%-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu, '[redacted]')
     .replace(/(?<!\w)(?:\(?0|(?:\+?60|0060)[ .-]*(?:\(0\)[ .-]*)?)(?:1\d\)?[ .-]*\d{3,4}[ .-]*\d{4}|3\)?[ .-]*\d{4}[ .-]*\d{4}|[4-9]\d\)?[ .-]*\d{3}[ .-]*\d{3}|[4-9]\)?[ .-]*\d{3}[ .-]*\d{4})(?!\w)/g, '[redacted]');
 }

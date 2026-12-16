@@ -272,7 +272,12 @@ export function renderEnergy(energy: Energy | null, text: Text, advice: Forecast
     total.append(label);
     const estimate = energy.rows.some(row => row.estimated) ? '≈ ' : '';
     total.insertCell().textContent = `${estimate}${NUMBER.format(energy.total_wh)} Wh`;
-    section.append(table, element('p', 'table-caption',
+    const gauge = element('progress', 'allowance-gauge');
+    gauge.max = energy.allowance_wh;
+    gauge.value = Math.min(energy.total_wh, energy.allowance_wh);
+    gauge.setAttribute('aria-label', text('energy_screen'));
+    gauge.setAttribute('aria-valuetext', `${energy.percentage.toFixed(1)}% ${text('energy_used')}`);
+    section.append(table, gauge, element('p', 'table-caption',
       `${energy.percentage.toFixed(1)}% ${text('energy_used')}`));
   } else if (energy.known_total_wh !== undefined) {
     const total = table.createTFoot().insertRow();
@@ -475,13 +480,25 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
   }
   if (result.no_visit && result.diagnosis?.outcome !== 'C') target.append(element('p', 'visit-note', text('no_visit')));
   if (result.photo_delivery === 'weak_signal') target.append(element('p', 'status-message', text('photo_weak_signal')));
+  const needsVisit = result.status === 'safety' || result.diagnosis?.outcome === 'C';
+  if (result.diagnosis && !needsVisit) {
+    const findings = photoObservations(result);
+    if (findings.length) {
+      const seen = element('section', 'assessment-section');
+      const items = element('ul', 'assessment-evidence');
+      for (const finding of findings) items.append(element('li', '', finding));
+      seen.append(element('h3', '', text('report_photo')), items);
+      target.append(seen);
+    }
+    if (result.diagnosis.outcome === 'A') return;
+  }
   if (result.diagnosis || result.technician_report) {
     const prepared = element('section', 'assessment-section prepared-report');
     const title = element('h3', 'assessment-icon-label');
     title.append(assessmentIcon('file-text'), document.createTextNode(text('prepared_report')));
     prepared.append(title, element('p', '', text('prepared_report_intro')));
     target.append(prepared);
-    if (!result.technician_report) return;
+    if (!result.technician_report || !needsVisit) return;
     const sun = result.status === 'safety' ? undefined : result.past_sun;
     let weather: string | undefined;
     if (sun?.days.length === 3) {

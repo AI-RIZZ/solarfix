@@ -1,6 +1,7 @@
 import base64
 import json
 from copy import deepcopy
+from decimal import Decimal
 from io import BytesIO
 from uuid import uuid4
 
@@ -198,6 +199,30 @@ def test_chat_replays_only_validated_case_tool_and_masked_question():
     assert json.loads(result_block["content"])["outcome"] == "C"
 
 
+def test_chat_reads_stored_appliance_quantities():
+    class DecimalTable(VersionedTable):
+        def get_item(self, **request):
+            # The real table returns every number as Decimal.
+            response = super().get_item(**request)
+            return {"Item": decode_decimals(response["Item"])} if "Item" in response else response
+
+    def decode_decimals(value):
+        if isinstance(value, dict):
+            return {key: decode_decimals(item) for key, item in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [decode_decimals(item) for item in value]
+        return Decimal(value) if type(value) is int else value
+
+    client = RecordedBedrock(completed(reply="Use less tonight.", escalate_to_c=False, topic="diagnosis", concerns=[]))
+    store = DynamoCaseStore(DecimalTable(), b"test-key", clock=lambda: 100)
+    token = store.create(Case("live", "B", "low_sun", [], [{"name": "tv", "qty": 2, "watts": 100, "hours": 5}], 200))
+    provider = BedrockProvider(client, PRIMARY, REFUSAL, lambda: 27)
+    status, result = PreviewApp(provider, store, live=True).handle("/chat", {
+        "request_id": str(uuid4()), "case_token": token, "language": "en", "message": "What happens next?",
+    })
+    assert status == 200 and result["chat_reply"] == "Use less tonight."
+
+
 def test_rainy_report_and_chat_merge_use_computed_totals(monkeypatch):
     client = RecordedBedrock(
         completed(outcome="B", reason="low_sun", explanation="Several rainy days.", photo_observations=None, concerns=[]),
@@ -255,6 +280,7 @@ def test_rainy_report_and_chat_merge_use_computed_totals(monkeypatch):
     tool_message = client.requests[3][1]["messages"][-1]["content"][0]
     tool_energy = json.loads(tool_message["content"])
     assert tool_energy.pop("changed_appliances") == {"total_wh": 640, "percentage": 21.3}
+    assert [row["name"] for row in tool_energy.pop("highest_use_first")] == ["rice cooker", "freezer", "tv"]
     assert tool_energy == energy
 
 

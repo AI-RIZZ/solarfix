@@ -58,14 +58,13 @@ def test_danger_still_short_circuits_weather_and_model(symptoms, fire):
     assert not provider.calls
 
 
-@pytest.mark.parametrize(('wet', 'lines'), [(True, 5), (False, 3)])
-def test_repeated_cutoffs_with_normal_sun_and_usage(wet, lines):
+def test_repeated_cutoffs_with_normal_sun_and_usage():
     provider = RecordedProvider([fact_reply([appliance('LED lights', 4), appliance('fridge')],
-                                              reported_weather='rain' if wet else 'sunny')])
+                                              reported_weather='sunny')])
     app = PreviewApp(provider, live=True, evidence_key=b'test')
     token = sign_weather(history('4.9', '6.3', '5.1'), app.store.now() + 60, b'test')
     _, result = app.handle('/diagnose', report(symptoms='Lights go off at 8 pm every night.',
-                                              weather_usage=('Heavy rain' if wet else 'Sunny all week') + '. 4 LED lights and a fridge.',
+                                              weather_usage='Sunny all week. 4 LED lights and a fridge.',
                                               weather_evidence=token))
     assert result['diagnosis']['reason'] == 'battery_not_holding_charge'
     assert result['technician_report']['priority'] == 'normal'
@@ -73,10 +72,27 @@ def test_repeated_cutoffs_with_normal_sun_and_usage(wet, lines):
         ('fridge', 1, 768), ('led light', 4, 200),
     ]
     copy = result['diagnosis']['explanation'].splitlines()
-    assert len(copy) == lines and '968 Wh' in '\n'.join(copy)
-    if wet:
-        assert '"Heavy rain. 4 LED lights and a fridge."' in copy[0]
+    assert len(copy) == 3 and '968 Wh' in '\n'.join(copy)
     assert 'tonight_limit_wh' not in result
+
+
+def test_reported_rain_is_believed_over_the_area_estimate():
+    provider = RecordedProvider([fact_reply([appliance('freezer'), appliance('tv'), appliance('rice cooker')])])
+    app = PreviewApp(provider, live=True, weather_lookup=lambda _: history('6.1', '5.1', '5.5'))
+    _, result = app.handle('/diagnose', report(
+        location='Rumah Bada, Batang Ai', symptoms='Lights go off around 9 pm every night. Power comes back by itself in the morning.',
+        weather_usage='Rain for 3 days. Freezer, TV and rice cooker used every evening.'))
+    assert result['diagnosis']['reason'] == 'low_sun' and result['no_visit']
+    assert 'call_caretaker' not in result['message_keys'] and 'after a sunny day' in result['diagnosis']['explanation']
+    assert result['weather_drier_than_reported'] and 'tonight_limit_wh' not in result
+
+
+@pytest.mark.parametrize('hours', [('6.1', '5.1', '5.5'), ('1.1', '0.9', '1.2')])
+def test_a_working_system_stays_normal_whatever_the_weather(hours):
+    provider = RecordedProvider([fact_reply(normal_operation_reported=True, repeated_night_cutoffs=False, power_pattern='other')])
+    app = PreviewApp(provider, live=True, weather_lookup=lambda _: history(*hours))
+    _, result = app.handle('/diagnose', report(symptoms='All good, no problem.', weather_usage='Rain for 3 days. Normal use.'))
+    assert result['diagnosis']['outcome'] == 'A'
 
 
 def test_fallback_asks_about_incomplete_usage_before_weather_verdict():
@@ -84,8 +100,8 @@ def test_fallback_asks_about_incomplete_usage_before_weather_verdict():
     def get_history(district):
         called.append(district)
         return history('4.9', '6.3', '5.1')
-    app = PreviewApp(RecordedProvider([fact_reply()]), live=True, weather_lookup=get_history)
-    _, result = app.handle('/diagnose', report(weather_usage='Heavy rain.', weather_evidence='invalid'))
+    app = PreviewApp(RecordedProvider([fact_reply(reported_weather='not_stated')]), live=True, weather_lookup=get_history)
+    _, result = app.handle('/diagnose', report(weather_usage='Normal use.', weather_evidence='invalid'))
     assert called and result['status'] == 'needs_info'
     assert result['questions'] == [{'id': 'appliances', 'text': 'Which appliances do you use in the evening, and for how long?'}]
 

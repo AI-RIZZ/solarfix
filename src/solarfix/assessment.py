@@ -14,7 +14,7 @@ from solarfix.app import REPORT_TEXT, ImageDeadline, InvalidModelReply, ModelTim
 from solarfix.contracts import ASSESSMENT_DECISION_FIELDS, MAX_PHOTO_BYTES, SCHEMA, read_json, validate
 from solarfix.energy import appliance_name, calculate_energy, DEFAULTS, explicit_appliances, reported_appliances
 from solarfix.fixtures import CATALOGS, Reply, demo_report_id, match_demo
-from solarfix.safety import concerns_in, contains_personal_marker, phrase_text, redact, redact_verbatim, safe_report_text, safety_messages, scrub_output, unsafe_output_text
+from solarfix.safety import concerns_in, contains_personal_marker, phrase_text, redact, redact_verbatim, resident_text, safety_messages, scrub_output, unsafe_output_text
 from solarfix.store import DAY, Case, CaseConflict
 from solarfix.weather_evidence import read_weather, weather_line
 
@@ -50,7 +50,7 @@ def priority_for(facts, concerns):
 
 
 def resident_facts(body):
-    facts = {key: safe_report_text(redact_verbatim(body[key])) or '' for key in REPORT_TEXT if isinstance(body.get(key), str)}
+    facts = {key: resident_text(redact_verbatim(body[key])) or '' for key in REPORT_TEXT if isinstance(body.get(key), str)}
     facts['scope'] = body.get('scope') if body.get('scope') in ('single_house', 'whole_longhouse', 'unknown', 'other') else None
     return facts
 
@@ -76,6 +76,108 @@ def friendly_copy(text, alternative, word_limit=59):
             or any(len(part.split()) >= 20 for part in re.split(r'(?<=[.!?])\s+', text))):
         return alternative
     return text
+
+
+# The chat can only answer. It cannot send, save or book anything, and it cannot know when power will recover.
+DONE_CLAIM = re.compile(
+    r"\b(?:(?:has|have|is|was|are|were|i['’]ve|we['’]ve)\s+(?:(?:now|already|just|been)\s+)*|(?:i|we)\s+)"
+    r"(?:sent|saved|booked|submitted|updated|recorded|scheduled|arranged|contacted|notified|informed)\b"
+    r"|\b(?:telah|sudah|dah)\s+(?:pun\s+|saya\s+)?(?:di|meng|men|me)?"
+    r"(?:hantar|simpan|tempah|kemas\s*kini|hubungi|rekod(?:kan)?|jadual(?:kan)?|maklum(?:kan)?)\b", re.IGNORECASE)
+NOT_DONE = re.compile(
+    r"n['’]t\b|\b(?:no|not|nothing|never|none|cannot|if|once|after|when|until|tidak|tak|belum|tiada|bukan|jika|kalau|selepas|apabila)\b",
+    re.IGNORECASE)
+RECOVERY_TIME = re.compile(
+    r"\b(?:within|takes?|in)\s+(?:about\s+|around\s+|only\s+|just\s+)?(?:the\s+next\s+)?(?:a\s+)?"
+    r"(?:few|couple(?:\s+of)?|several|one|two|three|day\s+or\s+two)\s+(?:(?:sunny|good|clear)\s+)?(?:hours?|days?|weeks?)\b"
+    r"|\bdalam\s+(?:masa\s+)?(?:beberapa|satu|dua|tiga)\s+(?:jam|hari|minggu)\b(?!\s+(?:ini|lepas|lalu|kebelakangan))", re.IGNORECASE)
+
+# Only sentences that tell the resident to do it. "A technician can check the batteries" is fine.
+EQUIPMENT_CHECK = re.compile(
+    r"(?:^|[.!?;:,—–]\s*)(?:please\s+|also\s+|and\s+|you\s+(?:can|could|should)\s+)*"
+    r"(?:(?:check|read|watch|monitor|inspect|clean|look\s+at|keep\s+an\s+eye\s+on)\b[^.!?]{0,30}"
+    r"\b(?:gauge|display|meter|screen|panels?|batter(?:y|ies)|inverter)\b|keep\s+(?:the\s+|your\s+)?(?:solar\s+)?panels?\b)",
+    re.IGNORECASE)
+
+
+def unsupported_claim(text):
+    return bool(RECOVERY_TIME.search(text) or EQUIPMENT_CHECK.search(text)) or any(
+        DONE_CLAIM.search(sentence) and not NOT_DONE.search(sentence) for sentence in re.split(r'(?<=[.!?])\s+', text))
+
+
+def chat_copy(text, word_limit=59, sentence_limit=30):
+    """Return the leading sentences that fit, or None if the reply is unsafe or uses internal wording."""
+    if not text or BANNED.search(text) or unsafe_output_text(text) or unsupported_claim(text):
+        return None
+    kept, words = [], 0
+    for sentence in re.split(r'(?<=[.!?])\s+', text.strip()):
+        count = len(sentence.split())
+        if count > sentence_limit or words + count > word_limit:
+            break
+        kept.append(sentence)
+        words += count
+    return ' '.join(kept) or None
+
+
+# A guessed cause, such as "cracks consistent with lightning", must not hide the damage that was seen.
+GUESSED_CAUSE = re.compile(r'[\s,;:–—-]*\b(?:consistent with|selaras dengan|konsisten dengan)\b.*', re.I | re.S)
+EQUIPMENT = re.compile(
+    r'\b(?:solar|panels?|batter(?:y|ies)|inverters?|controllers?|breakers?|fuses?|sockets?|outlets?|switch(?:es|board)?|plugs?'
+    r'|cables?|wir(?:e|es|ing)|terminals?|distribution board|meters?'
+    r'|bateri|penyongsang|pengawal|pemutus|fius|soket|suis|palam|kabel|wayar|pendawaian|papan agihan)\b', re.I)
+DANGER_SEEN = re.compile(
+    r'\b(?:burn(?:t|ed|ing)?|charr(?:ed|ing)|scorch(?:ed|ing)?|melt(?:ed|ing)?|smok(?:e|ing)|flames?|fire|swollen|swelling'
+    r'|bulg(?:e|es|ed|ing)|domed|displaced|dislodged|toppled|fallen|collapsed|submerged|flooded|leak(?:s|ed|ing|age)?|corro(?:ded|sion)|crack(?:s|ed|ing)?|shattered|(?:bare|exposed) (?:copper|wir(?:e|es|ing)|conductors?)|terbakar|hangus|cair|lebur|asap|api|bengkak|kembung|bocor|kebocoran|karat|berkarat|kakisan|retak|keretakan|tumbang|runtuh|tercabut|tenggelam|banjir|wayar terdedah)\b', re.I)
+FIRE_SEEN = {'smoke': re.compile(r'\b(?:smok(?:e|ing)|asap)\b', re.I),
+             'fire': re.compile(r'\b(?:flames?|on fire|burning|nyalaan|api)\b', re.I)}
+# The photo text says what is visible, not whether the photo fits the report.
+OFF_TOPIC = re.compile(r'\b(?:SARES|off-grid|(?:the )?reported (?:system|equipment|problem|fault|issue)|(?:the|this|your) report|dilaporkan|laporan)\b', re.I)
+BURN_SEEN = re.compile(r'\b(?:burn(?:t|ed|s)?|scorch(?:ed|es|ing)?|char(?:red|ring)|melt(?:ed|ing)?|terbakar|hangus|cair)\b', re.I)
+NOT_SEEN = re.compile(r"\b(?:no|not|without|none|tiada|tidak|tanpa|bukan)\b", re.I)
+WATER_SEEN = re.compile(r'\b(?:water|wet|flood(?:ed|ing)?|puddles?|air|basah|banjir)\b', re.I)
+
+
+# A photo cannot prove that equipment is sound, and a false "no damage" could leave someone near a hazard.
+REASSURANCE = re.compile(
+    r"[\s,;:–—-]*\b(?:(?:with|and|dan|shows?|has|have)\s+)?(?:no (?:\w+ )?(?:visible|obvious|apparent|evident|signs?|damage|cracks?|burn|corrosion)"
+    r"|without (?:any |visible )*(?:damage|signs?)|tanpa (?:sebarang )?(?:tanda|kesan|kerosakan)|(?:is|are|appears?|looks?|seems?) (?:to be )?(?:\w+ )?(?:intact|undamaged|functional|functioning|working|normal|fine|safe|flat)"
+    r"|tiada (?:\w+ )?(?:kesan|tanda|kerosakan|keretakan)|tidak (?:ada|kelihatan|nampak) (?:\w+ )?(?:kesan|tanda|kerosakan)"
+    r"|(?:kelihatan|nampak) (?:utuh|baik|normal|selamat|dalam keadaan (?:baik|biasa|normal)))\b[^.;]*", re.I)
+
+
+def photo_text(values):
+    texts = []
+    for value in values:
+        sentences = []
+        for sentence in re.split(r'(?<=[.;])\s+', GUESSED_CAUSE.sub('', value).strip()):
+            if OFF_TOPIC.search(sentence):
+                continue
+            kept = REASSURANCE.sub('', sentence).strip()
+            if kept == sentence or len(kept.split()) >= 3:
+                sentences.append(kept)
+        texts.append(' '.join(sentences).strip().rstrip(';,'))
+    return [text for text in texts if photo_copy(text)]
+
+
+def seen_in(pattern, values):
+    """Find a visible thing. "No burn marks, swelling or leaks" does not count, but "smoke, not steam" does."""
+    return any(match and not NOT_SEEN.search(sentence[:match.start()])
+               for value in values for sentence in re.split(r'[.;]|\s[-–—]\s', value) for match in [pattern.search(sentence)])
+
+
+def photo_is_unrelated(assessment):
+    """Trust the model's flag only when it names no solar or electrical part."""
+    return assessment['unrelated_photo'] and not seen_in(EQUIPMENT, [*assessment['components'], *assessment['observations']])
+
+
+def photo_concerns(concerns, case, values):
+    """Corrosion alone is not water in the battery box, and visible smoke or flames always count."""
+    if 'water_in_box' in concerns and not any(
+            WATER_SEEN.search(value) for value in (*values, *map(str, case.facts.values()))):
+        concerns = [concern if concern != 'water_in_box' else 'other_risk' for concern in concerns]
+    concerns = ['other_risk' if concern == 'burning_smell' else concern for concern in concerns]  # A photo has no smell.
+    fire = [concern for concern, pattern in FIRE_SEEN.items() if seen_in(pattern, values)]
+    return [*concerns, *(concern for concern in fire if concern not in concerns)]
 
 
 def photo_copy(text):
@@ -146,7 +248,7 @@ def report_evidence(raw, case):
             continue
         label, text = (redact(item[key]) for key in ('label', 'text'))
         if (not label or not text or len(label.split()) > 3 or len(text.split()) > 20
-                or BANNED.search(f'{label} {text}') or any(unsafe_output_text(value) for value in (label, text))
+                or BANNED.search(f'{label} {text}') or unsafe_output_text(label) or contains_personal_marker(text)
                 or '[redacted]' in f'{label} {text}' or phrase_text(text) == '  '
                 or not any(phrase_text(text) in excerpt for excerpt in excerpts)):
             continue
@@ -287,25 +389,31 @@ class AssessmentPipeline:
             self.assessment_reason = assessment_failure_reason(error)
             return envelope(language, 'unavailable', 'temporarily_unavailable')
 
-        unrelated = image is not None and assessment['unrelated_photo']
-        components = [] if unrelated else [
-            value for value in assessment['components'] if (photo_copy(value) if image is not None else friendly_copy(value, ''))
-        ]
+        unrelated = image is not None and photo_is_unrelated(assessment)
+        seen = [*assessment['observations'], *assessment['components']] if image is not None and not unrelated else []
+        if image is not None:
+            components = [] if unrelated else photo_text(assessment['components'])
+        else:
+            components = [value for value in assessment['components'] if friendly_copy(value, '')]
         if unrelated:
             case.photo_notice = 'photo_unrelated_notice'
             self.photo_handling = ('unrelated', 0, 0)
         elif image is not None:
-            case.observations = [value for value in assessment['observations'] if photo_copy(value)]
+            case.observations = photo_text(assessment['observations'])
             self.photo_handling = ('used', len(case.observations), len(components))
-        if not assessment['unrelated_photo']:
+        if not (unrelated if image is not None else assessment['unrelated_photo']):
             concerns = assessment['concerns']
+            if image is not None:
+                concerns = photo_concerns(concerns, case, seen)
             if extracted and image is None:
                 # Specific text hazards are handled by the report's deterministic safety check.
                 concerns = [concern for concern in concerns if concern == 'other_risk']
             case.concerns = list(dict.fromkeys(case.concerns + concerns))
-        photo_damage = image is not None and assessment['visible_damage'] and not assessment['unrelated_photo']
+        photo_damage = image is not None and not unrelated and (assessment['visible_damage'] or seen_in(DANGER_SEEN, seen))
         if photo_damage and not case.concerns:
             case.concerns.append('other_risk')
+        if image is not None and not photo_damage:
+            components = []  # A part that is only visible is not a faulty part.
         weather = assessment.get('reported_weather', 'not_stated')
         result['reported_weather'] = weather
         raw_appliances = reported_appliances(assessment['appliances'], case.facts['weather_usage'], case.facts['symptoms']) if self.app.live else assessment['appliances']
@@ -347,7 +455,9 @@ class AssessmentPipeline:
         default_explanation = strings.get(f'explain_{reason}', strings['explain_batteries'])
         explanation = default_explanation if extracted else friendly_copy(assessment['explanation'], default_explanation)
         if reason == 'battery_not_holding_charge':
-            explanation = self.weather_explanation(case, weather, energy, strings)
+            explanation = self.weather_explanation(case, energy, strings)
+        elif reason == 'low_sun' and extracted and case.weather and not case.weather['low_days']:
+            explanation = f"{explanation} {strings['explain_low_sun_local']}"
         elif likely_fault and not case.concerns and not extracted:
             explanation = strings['explain_batteries']
         result['diagnosis'] = {'outcome': outcome, 'reason': reason, 'explanation': explanation}
@@ -364,6 +474,8 @@ class AssessmentPipeline:
             if case.concerns:
                 result['status'] = 'safety'
                 result['message_keys'] = safety_messages(case.concerns)
+                if seen_in(BURN_SEEN, seen) and 'fire_call_999' not in result['message_keys']:
+                    result['message_keys'].insert(1, 'fire_call_999')
         else:
             result['energy_check'] = energy if energy is not None else calculate_energy(appliances)
             case.appliances = [row for row in appliances if appliance_name(row['name']) in DEFAULTS]
@@ -375,10 +487,10 @@ class AssessmentPipeline:
         if not unrelated:
             case.components = components
         if outcome == 'C' or case.observations:
-            result['technician_report'] = self.report(case, assessment['parts_or_tools'], language=language)
+            result['technician_report'] = self.report(case, assessment['parts_or_tools'] if outcome == 'C' else (), language=language)
         if result['status'] != 'safety' and case.weather:
             result['past_sun'] = case.weather
-            if reason == 'low_sun':
+            if reason == 'low_sun' and not (extracted and case.weather['low_days'] == 0):  # No low day, no lower limit to suggest.
                 from solarfix.forecast import charge_limit
 
                 limit = case.weather.get('forecast_limit_wh')
@@ -420,7 +532,11 @@ class AssessmentPipeline:
                 text = workers.submit(self.timed_call, False, self.assessment_reply, *args, None)
                 photo = workers.submit(self.timed_call, True, self.assessment_reply, *args, image)
                 try:
-                    return photo.result(), image
+                    seen = photo.result()
+                    try:
+                        return self.photo_with_resident_facts(seen, text.result()), image
+                    except ASSESSMENT_ERRORS:
+                        return seen, image
                 except ASSESSMENT_ERRORS as error:
                     self.photo_reason = assessment_failure_reason(error)
                     assessment = text.result()
@@ -429,36 +545,47 @@ class AssessmentPipeline:
         return assessment, None
 
     @staticmethod
+    def photo_with_resident_facts(photo, text):
+        """The photo call reports only what is in the photo. What the resident said comes from the text call,
+        so a photo of sound equipment cannot turn a report into a fault."""
+        (seen, photo_extracted, _), (said, text_extracted, evidence) = photo, text
+        if not (photo_extracted and text_extracted):
+            return photo
+        merged = {**said, **{key: seen[key] for key in ('observations', 'components', 'concerns', 'unrelated_photo', 'visible_damage')}}
+        if seen['visible_damage']:
+            merged.update({key: seen[key] for key in ('technician_check', 'parts_or_tools')})
+        return merged, True, evidence
+
+    @staticmethod
     def fact_verdict(case, facts, energy, likely_fault):
         total = energy['total_wh']
         if facts.get('allowance_cutoff_reported') or (total is not None and total >= energy['allowance_wh']):
             return 'B', 'allowance_used_up'
-        if case.weather and case.weather['low_days'] == 0 and facts.get('repeated_night_cutoffs') and total is not None:
+        wet = facts['reported_weather'] in ('rain', 'cloud', 'rain_and_cloud')
+        night_cutoff = facts.get('power_pattern') == 'night_cutoff'
+        # The area estimate covers many kilometres, so it never overrules a resident who says it rained.
+        if case.weather and case.weather['low_days'] == 0 and facts.get('repeated_night_cutoffs') and total is not None and not wet:
             return 'C', 'battery_not_holding_charge'
         if facts.get('fault_reported') or likely_fault and not case.weather:
             return 'C', 'fault_evidence'
-        wet = facts['reported_weather'] in ('rain', 'cloud', 'rain_and_cloud')
-        if (case.weather and case.weather['low_days'] >= 2 and (wet or facts.get('power_pattern') == 'night_cutoff')) or (not case.weather and wet):
+        if facts.get('normal_operation_reported') and facts.get('power_pattern') not in ('night_cutoff', 'no_power'):
+            return 'A', 'working_normally'
+        low_days = case.weather['low_days'] if case.weather else 0
+        if (low_days >= 2 and (wet or night_cutoff)) or (wet and (night_cutoff or not case.weather)):
             return 'B', 'low_sun'
         if facts.get('normal_operation_reported'):
             return 'A', 'working_normally'
         return 'C', 'uncertain'
 
     @staticmethod
-    def weather_explanation(case, weather, energy, strings):
+    def weather_explanation(case, energy, strings):
         sunlight = case.weather
         values = {'area': sunlight['area_label'], 'normal': f"{sunlight['normal_sun_hours']:.1f}",
                   **{f'd{i}': f"{day['sun_hours']:.1f}" for i, day in enumerate(sunlight['days'], 1)}}
-        wet = weather in ('rain', 'cloud', 'rain_and_cloud')
-        first = []
-        if wet:
-            usage = case.facts['weather_usage']
-            quote = usage if len(usage) <= 80 else usage[:79] + '…'
-            first.append(strings['assessment_weather_reported'].format(phrase=strings[f'reported_weather_{weather}'], quote=quote))
         sunlight_key = 'assessment_weather_normal' if all(day['sun_hours'] >= sunlight['normal_sun_hours'] for day in sunlight['days']) else 'assessment_weather_above_low'
-        return '\n'.join([*first, strings[sunlight_key].format(**values),
+        return '\n'.join([strings[sunlight_key].format(**values),
                           strings['assessment_weather_usage'].format(total=energy['total_wh'], allowance=energy['allowance_wh']),
-                          strings['explain_batteries_no_charge'], *([strings['assessment_weather_local']] if wet else [])])
+                          strings['explain_batteries_no_charge']])
 
     @staticmethod
     def question_text(keys, strings):
@@ -560,8 +687,8 @@ class AssessmentPipeline:
                 if 'unrelated_photo' in fields['observations']:
                     self.photo_handling = ('unrelated', 0, 0)
                     return {'observations': ['unrelated_photo'], 'components': []}
-                case.observations = [item for item in fields['observations'] if photo_copy(item)]
-                case.components = [item for item in fields['components'] if photo_copy(item)]
+                case.observations = photo_text(fields['observations'])
+                case.components = photo_text(fields['components'])
                 self.photo_handling = ('used', len(case.observations), len(case.components))
                 return {'observations': case.observations, 'components': case.components}
         except (Refused, ValidationError, Unavailable, CaseConflict, ValueError, KeyError, TypeError) as error:

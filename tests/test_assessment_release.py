@@ -111,7 +111,7 @@ def test_photo_report_without_real_model_calls(fields, outcome, first_observatio
     assert result['technician_report']['photo'] == {'status': 'provided', 'observations': [first_observation]}
     assert next(call['image'] for call in provider.calls if 'image' in call).startswith(b'\xff\xd8')
     if outcome == 'C':
-        assert result['message_keys'][:2] == ['safety_keep_away', 'call_caretaker']
+        assert result['message_keys'][:3] == ['safety_keep_away', 'fire_call_999', 'call_caretaker']
         assert result['technician_report']['safety_concerns'] == ['other_risk']
 
 
@@ -200,7 +200,7 @@ def test_bedrock_parse_failure_retries_with_text_only(caplog):
 
 def finding(length):
     text = ('There is white residue along the battery terminal and a faint green patch near the connector. '
-            'The casing looks intact and the cable is visible against the back of the equipment enclosure. ')
+            'The casing looks dusty and the cable is visible against the back of the equipment enclosure. ')
     return (text * 3)[:length - 1].rstrip().ljust(length - 1, 'x') + '.'
 
 
@@ -210,7 +210,8 @@ def test_assessment_accepts_photo_at_or_above_the_new_limits(over_limit, caplog)
     observations = [finding(250), *findings, 'Additional observation.'] if over_limit else findings
     components = observations.copy()
     concerns = ['corrosion'] if over_limit else []
-    provider = RecordedProvider([recorded('assessment_image', observations=observations, components=components, concerns=concerns)])
+    provider = RecordedProvider([recorded('assessment_image', observations=observations, components=components, concerns=concerns,
+                                          visible_damage=True)])
     app = PreviewApp(provider, live=True, photo_analysis=True)
     status, result = app.handle('/diagnose', report(photo=jpeg()))
     assert status == 200 and len(provider.calls) == 2

@@ -90,6 +90,23 @@ class AreaStore:
             query['ExclusiveStartKey'] = result['LastEvaluatedKey']
         raise Unavailable
 
+    def cells(self, earliest):
+        """Every recent report filed under a GPS cell, for the area map."""
+        scan = {
+            'FilterExpression': 'begins_with(pk, :cell) AND reported_at > :earliest',
+            'ExpressionAttributeValues': {':cell': 'cell#', ':earliest': earliest},
+            'ProjectionExpression': 'pk, reported_at, category, danger, device_hash, #ttl',
+            'ExpressionAttributeNames': {'#ttl': 'ttl'},
+        }
+        rows = []
+        for _ in range(8):
+            result = self.table.scan(**scan)
+            rows.extend(result['Items'])
+            if not result.get('LastEvaluatedKey'):
+                return rows
+            scan['ExclusiveStartKey'] = result['LastEvaluatedKey']
+        raise Unavailable
+
 
 class AreaService:
     def __init__(self, keys, store, registry=LONGHOUSES, clock=time.time):
@@ -117,6 +134,28 @@ class AreaService:
                 expires.extend(min(timestamp + window, int(row['ttl'])) for window in (DAY, RETENTION)
                                if now - window < timestamp <= now and int(row['ttl']) > now)
         return summary, max(0, min(expires) - int(self.clock()))
+
+    def area_map(self):
+        """Report counts for every GPS cell where at least three homes reported in the last 7 days.
+
+        A cell is 0.01 degrees, about 1.1 km across, so each area is drawn as a circle around the cell
+        centre that just covers the cell (the browser rounds GPS to the nearest 0.01 degrees, so the cell
+        value is its centre). Cells below the three-home threshold are left out entirely,
+        danger flag included, so the map never points at one household."""
+        now = int(self.clock())
+        partitions = {}
+        for row in self.store.cells(now - RETENTION):
+            partitions.setdefault(row['pk'], []).append(row)
+        areas = []
+        for partition, rows in sorted(partitions.items()):
+            week = aggregate(rows, now, RETENTION)
+            if week['status'] != 'complete':
+                continue
+            latitude, longitude = map(float, partition.removeprefix('cell#').split('_'))
+            day = aggregate(rows, now, DAY)
+            areas.append({'lat': latitude, 'lon': longitude, 'radius_m': 800,
+                          'last_7d': week, 'last_24h': day if day['status'] == 'complete' else None})
+        return {'areas': areas}
 
     def find_code(self, payload):
         code = normalize_code(payload.get('code'))
@@ -195,7 +234,7 @@ def _explain(context, sentence, language, scope):
 
 def handler(event, context):
     route = event.get('resource')
-    expected = {'/area': 'GET', '/area/report': 'POST', '/longhouse-code': 'POST'}.get(route)
+    expected = {'/area': 'GET', '/area/map': 'GET', '/area/report': 'POST', '/longhouse-code': 'POST'}.get(route)
     if not expected or event.get('httpMethod') != expected:
         return _reply(404, {'status': 'unavailable'})
     headers = {name.lower(): value for name, value in (event.get('headers') or {}).items()}
@@ -209,6 +248,8 @@ def handler(event, context):
             selectors = event.get('queryStringParameters') or {}
             summary, _ = _service().summary(selectors)
             return _reply(200, summary)
+        if route == '/area/map':
+            return _reply(200, _service().area_map())
         raw = event.get('body')
         if (not isinstance(raw, str) or len(raw) > 1800 or event.get('isBase64Encoded')
                 or headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):

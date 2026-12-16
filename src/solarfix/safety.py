@@ -6,6 +6,10 @@ from solarfix.contracts import read_json
 CATALOG = read_json("web/content/safety.json")
 PLACE_NAMES = read_json('config/place_names.json')
 MYKAD = re.compile(r"(?<!\d)\d{6}[-–\s]\d{2}[-–\s]\d{4}(?!\d)")
+CARD = re.compile(r"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")
+CARD_DETAIL = re.compile(
+    r"\b(?:expiry|expires|exp|valid thru|tamat|luput|cvv|cvc)\b[\s:.]*(?:date|tempoh)?[\s:.]*\d{1,4}(?:\s*[/-]\s*\d{2,4})?(?!\d)",
+    re.IGNORECASE)
 EMAIL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~+-]+@[\w-]+(?:\.[\w-]+)+", re.IGNORECASE)
 PHONE = re.compile(
     r"(?<!\w)(?:\(?0|(?:\+?60|0060)[ .-]*(?:\(0\)[ .-]*)?)"
@@ -14,6 +18,7 @@ PHONE = re.compile(
     r"[4-9]\d\)?[ .-]*\d{3}[ .-]*\d{3}|"
     r"[4-9]\)?[ .-]*\d{3}[ .-]*\d{4})(?!\w)"
 )
+IDENTIFIERS = (MYKAD, CARD, CARD_DETAIL, EMAIL, PHONE)
 PERSONAL_MARKERS = ("my name is", "my address is", "nama saya", "alamat rumah saya", "nama aku nya")
 
 
@@ -28,14 +33,14 @@ def phrase_text(text: str) -> str:
 
 
 def redact(text: str) -> str:
-    for pattern in (MYKAD, EMAIL, PHONE):
+    for pattern in IDENTIFIERS:
         text = pattern.sub("[redacted]", clean_text(text))
     return text.strip()
 
 
 def redact_verbatim(text: str) -> str:
     original = text.strip()
-    for pattern in (MYKAD, EMAIL, PHONE):
+    for pattern in IDENTIFIERS:
         original = pattern.sub('[redacted]', original)
     normalized = redact(text)
     if normalized.count('[redacted]') > original.count('[redacted]'):
@@ -82,12 +87,21 @@ def unsafe_output_text(text: str) -> bool:
     return contains_handling_advice(text) or contains_personal_marker(text)
 
 
-def safe_report_text(text: str | None) -> str | None:
-    if not text or not unsafe_output_text(text):
+def _without_sentences(text: str | None, blocked) -> str | None:
+    if not text or not blocked(text):
         return text
     sentences = re.split(r"(?<=[.!?])\s+|[\r\n]+", text)
-    preserved = " ".join(part.strip() for part in sentences if part.strip() and not unsafe_output_text(part))
-    return preserved if preserved and not unsafe_output_text(preserved) else None
+    preserved = " ".join(part.strip() for part in sentences if part.strip() and not blocked(part))
+    return preserved if preserved and not blocked(preserved) else None
+
+
+def safe_report_text(text: str | None) -> str | None:
+    return _without_sentences(text, unsafe_output_text)
+
+
+def resident_text(text: str | None) -> str | None:
+    """Keep the resident's own account, such as "the lights turn off". Only identifying sentences are dropped."""
+    return _without_sentences(text, contains_personal_marker)
 
 
 def dynamic_strings(value):

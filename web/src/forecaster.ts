@@ -1,0 +1,279 @@
+import { element, type Text } from './results.js';
+import { offlineEnergy } from './energy-offline.js';
+
+type Row = Parameters<typeof offlineEnergy>[0][number];
+type Defaults = Parameters<typeof offlineEnergy>[1];
+type Detail = Row & {action?: string; wh?: number};
+type Answer = {
+  code: string; name?: string; amount?: number; minutes?: number; theoretical?: number;
+  delta?: number; reserve?: number; left?: number; combined?: boolean; details?: Detail[]; proposal?: Row[];
+  options?: {qty: number; minutes: number; theoretical: number; code: string}[]; limited?: boolean;
+};
+type Turn = {
+  message: string; version: number; before: number; context?: unknown; pendingQuestion?: string;
+  answer?: Answer; status: string;
+};
+
+export function mountForecaster(items: Row[], defaults: Defaults, allowance: number, label: Text, text: Text,
+                                 commit: (rows: Row[]) => void) {
+  const node = <T extends HTMLElement = HTMLElement>(k: string) => document.querySelector<T>('#ef-' + k)!;
+  const t = (key: string) => text('ef_' + key);
+  const log = node('log'), input = node<HTMLInputElement>('input'), send = node<HTMLButtonElement>('send');
+  const clear = node<HTMLButtonElement>('clear');
+  const turns: Turn[] = [];
+  let version = 0, allocated = 0, context: unknown, pending: AbortController | undefined;
+  let mode = '';
+  let pendingQuestion: string | undefined;
+  const fmt = (n: number) => n.toLocaleString('en-MY', {maximumFractionDigits: 3});
+  const wh = (n: number) => fmt(n) + ' Wh';
+  const time = (minutes: number) => {
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    return [h && h + ' ' + t(h === 1 ? 'hour' : 'hours'), m && m + ' ' + t(m === 1 ? 'minute' : 'minutes')].filter(Boolean).join(' ');
+  };
+
+  function showMode() {
+    node('mode').textContent = !navigator.onLine ? t('offline') : mode ? t(mode) : '';
+  }
+  async function loadMode() {
+    if (location.hostname.endsWith('.cloudfront.net')) { mode = 'live'; showMode(); return; }
+    if (location.hash !== '#energy' || !navigator.onLine || !['localhost','127.0.0.1'].includes(location.hostname)) return;
+    try {
+      const res = await fetch('/planner-mode', {cache:'no-store', signal: AbortSignal.timeout(4000)});
+      const data = await res.json();
+      if (['live','fixture','offline'].includes(data.mode)) mode = data.mode;
+    } catch { mode = ''; }
+    showMode();
+  }
+  window.addEventListener('online', () => { showMode(); void loadMode(); });
+  window.addEventListener('offline', showMode);
+  window.addEventListener('hashchange', loadMode);
+  void loadMode();
+
+  function button(key: string, action: () => void) {
+    const b = element('button', key === 'apply' ? 'ef-primary' : 'plan-link', t(key));
+    b.type = 'button';
+    b.addEventListener('click', action);
+    return b;
+  }
+
+  function apply(turn: Turn) {
+    if (turn !== turns.at(-1) || turn.version !== version || turn.status !== 'ready' || pending) return;
+    const a = turn.answer!, rows = a.proposal;
+    if (!rows || rows.length > 32 || !rows.every(r => Object.hasOwn(defaults,r.name)
+        && Number.isInteger(r.qty) && r.qty! > 0 && r.qty! <= 1000
+        && Number.isFinite(r.hours) && r.hours! >= 0 && r.hours! <= 24
+        && Number.isFinite(r.watts) && r.watts! >= 0 && r.watts! <= 100000)) return;
+    const next = offlineEnergy(rows,defaults,allowance).total_wh ?? 0;
+    if (allocated + a.delta! !== next || next + a.reserve! > allowance ||
+        Math.abs(allowance - next - a.reserve! - a.left!) > 1e-6) {
+      turn.status = 'stale';
+      render();
+      return;
+    }
+    turn.status = 'applied';
+    context = pendingQuestion = undefined;
+    commit(rows.map(({name,qty,hours,watts}) => ({name,qty,hours,watts})));
+    input.focus({preventScroll:true});
+  }
+
+  function describe(parent: HTMLElement, turn: Turn) {
+    const a = turn.answer!;
+    const runtime = a.code === 'runtime';
+    const title = runtime ? time(a.minutes!) : a.code === 'full' ? text('plan_limit') : t(a.code);
+    if (a.code === 'options' && a.options && a.name) {
+      parent.append(element('strong','ef-message',t('options')));
+      for (const option of a.options) {
+        const line = element('div','ef-option');
+        line.append(element('span','',option.qty + ' × ' + label(a.name)),
+          element('strong','',option.minutes > 0 ? time(option.minutes) : t(option.code === 'short' ? 'short' : 'none')));
+        parent.append(line);
+      }
+      if (a.limited) parent.append(element('p','ef-note',t('limited')));
+      parent.append(element('p','ef-note',t('ordinary')),element('p','ef-note',t('combined')));
+      return;
+    }
+    if (a.code === 'duration' && a.name) {
+      const question = a.name === 'rice cooker' ? t('cook_duration') : t('duration_named').replace('{name}', label(a.name));
+      parent.append(element('strong','ef-message',question));
+      return;
+    }
+    const numerical = runtime || a.code === 'short';
+    if (runtime) parent.append(element('p','ef-note',t('runtime_estimate')));
+    parent.append(element('strong',numerical?'ef-result':'ef-message',title));
+    if (a.name) parent.append(element('p','',label(a.name) + (a.amount !== undefined ? ' · ' + wh(a.amount) : '')));
+    if (!a.details) return;
+    if (a.code === 'none' && a.theoretical) parent.append(element('p','',t('limited')));
+    const details = element('details');
+    details.append(element('summary','',t('details')));
+    let shownReserve = false;
+    let shownRuntime = false;
+    const ordered = runtime ? [...a.details].sort((x,y) => (x.action === 'reserve' ? 2 : x.hours === null ? 1 : 0) - (y.action === 'reserve' ? 2 : y.hours === null ? 1 : 0)) : a.details;
+    for (const r of ordered) {
+      const action = !r.action ? '' : r.action === 'use' && r.hours === null ? t('runtime') : t(r.action);
+      const span = r.hours ? (r.hours*60 < 1 ? t('short') : time(Math.round(r.hours*60))) : '';
+      const duration = span ? ' · ' + span : r.hours === 0 ? ' · ' + t('tiny') : '';
+      const desc = [action, (r.qty ?? 1) + ' × ' + label(r.name) + duration, r.wh === undefined ? '' : wh(r.wh)].filter(Boolean);
+      if (runtime && r.hours === null && r.action === 'use' && !shownRuntime) {
+        parent.append(element('p','ef-group',t('together')));
+        shownRuntime = true;
+      }
+      if (r.action === 'reserve' && a.code !== 'over' && !shownReserve) {
+        parent.append(element('p','ef-group',t('ready_for_later')));
+        shownReserve = true;
+      }
+      const line = r.action === 'reserve' && a.code !== 'over' && r.name === 'rice cooker' && r.qty === 1
+        ? t('rice') + ' ' + span : runtime && r.action === 'use' && r.hours === null
+          ? (r.qty ?? 1) + ' × ' + label(r.name) : desc.join('  ·  ');
+      parent.append(element('p','ef-line',line));
+      if (r.watts) {
+        const cycle = defaults[r.name].duty_cycle;
+        details.append(element('p','',label(r.name) + ' · ' + fmt(r.watts) + ' W' +
+          (cycle ? ' · ' + text('energy_duty').replace('{pct}',fmt(cycle*100)) : '')));
+      }
+    }
+    if (runtime && a.theoretical! > a.minutes!) {
+      parent.append(element('p','',t('limited')));
+      details.append(element('p','',t('max') + ' · ' + time(a.theoretical!)));
+    }
+    if (a.left !== undefined) {
+      const bar = element('div','ef-bar');
+      bar.setAttribute('aria-hidden','true');
+      const amounts: [string,number][] = [['current',turn.before + Math.min(a.delta!,0)],
+        ['extra',Math.max(0,a.delta!)],['reserve',a.reserve!],['left',Math.max(0,a.left)]];
+      for (const [key,n] of amounts) {
+        const part = element('span','ef-' + key);
+        part.style.flexGrow = String(n);
+        bar.append(part);
+        if (n > 0) {
+          const entry = element('p','ef-key',t(runtime && key === 'left' ? 'before_runtime' : key) + ' · ' + wh(n));
+          entry.prepend(element('span','ef-' + key));
+          details.append(entry);
+        }
+      }
+      if (a.delta! < 0) parent.append(element('p','',t('released') + ' · ' + wh(-a.delta!)));
+      if (a.details.some(d=>d.action==='reserve') && !a.reserve) parent.append(element('p','',t('hold')));
+      if (a.reserve && a.code !== 'over' && !a.details.some(d=>d.action==='reserve'))
+        parent.append(element('p','',t('saved') + ' · ' + fmt(a.reserve)));
+      if (a.proposal && a.reserve) parent.append(element('p','',t('only')));
+      if (!runtime && a.code !== 'short' && a.code !== 'none') {
+        if (a.left >= 0) {
+          const key = a.left === 0 ? 'depleted' : a.left > allowance/2 ? 'yes' : a.left < allowance/2 ? 'low' : 'half';
+          if (key === 'depleted') parent.append(element('p','',t(key)));
+          details.append(bar);
+        } else parent.append(element('p','',t('revise')));
+        const pct = Math.round(Math.abs(a.left) / allowance * 100);
+        parent.append(element('strong','ef-projection',t(a.left < 0 ? 'shortfall' : 'left') +
+          ' · ' + wh(Math.abs(a.left))));
+        details.append(element('p','',t(a.left < 0 ? 'shortfall' : 'left') + ' · ' + (pct === 0 && a.left ? '<1' : pct) + '%'));
+      }
+    }
+    if (a.combined) parent.append(element('p','ef-warning',t('combined')));
+    parent.append(element('p','ef-note',t('ordinary')),details);
+  }
+
+  function render() {
+    log.replaceChildren();
+    log.hidden = clear.hidden = !turns.length;
+    send.disabled = !!pending;
+    showMode();
+    for (const turn of turns) {
+      const latest = turn === turns.at(-1);
+      const panel = element('div','ef-answer');
+      log.append(element('p','ef-question',turn.message),panel);
+      if (turn.status === 'ready') {
+        if (turn.answer?.proposal) panel.append(element('span','ef-caption',t('preview')));
+        describe(panel,turn);
+      } else panel.append(element('p','ef-status',t(turn.status)));
+      if (!latest) continue;
+      const actions = element('div','ef-controls');
+      if (turn.status === 'ready' && turn.answer?.proposal) actions.append(button('apply',() => apply(turn)));
+      if (['stale','error','offline'].includes(turn.status)) actions.append(button('retry',() => {
+        turns.pop();
+        void ask(turn.message,turn.context,turn.pendingQuestion);
+      }));
+      if (['pending','ready'].includes(turn.status)) actions.append(button('cancel',() => {
+        pending?.abort();
+        pending = undefined;
+        turn.status = 'cancelled';
+        context = pendingQuestion = undefined;
+        render();
+        input.focus();
+      }));
+      if (actions.childElementCount) panel.append(actions);
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function ask(message: string, previous?: unknown, clarification?: string) {
+    if (pending || !message) return;
+    const id = crypto.randomUUID();
+    const turn: Turn = {message,version,before:allocated,context:previous,pendingQuestion:clarification,status:'pending'};
+    const controller = new AbortController();
+    pending = controller;
+    turns.push(turn);
+    if (turns.length > 6) turns.shift();
+    render();
+    const timer = setTimeout(() => controller.abort(),24000);
+    try {
+      if (!navigator.onLine) throw Error();
+      const response = await fetch('/energy-plan',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
+        signal:controller.signal,body:JSON.stringify({id,version,language:document.documentElement.lang,
+          rows:items,context:previous,pending_question:clarification,message})});
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (pending !== controller || turn.version !== version) return;
+      if (data.id !== id || data.version !== version || data.status !== 'complete' ||
+          !['fixture','live'].includes(data.mode) || !data.result?.code) throw Error();
+      mode = data.mode;
+      turn.answer = data.result;
+      turn.status = data.result.code === 'cancel' ? 'cancelled' : 'ready';
+      context = data.context ?? undefined;
+      pendingQuestion = typeof data.pending_question === "string" ? data.pending_question : undefined;
+    } catch {
+      if (pending === controller) turn.status = navigator.onLine ? 'error' : 'offline';
+    } finally {
+      clearTimeout(timer);
+      if (pending === controller) {
+        pending = undefined;
+        render();
+        if (log.lastElementChild) {
+          const last = log.lastElementChild as HTMLElement;
+          if (last.offsetHeight > log.clientHeight) log.scrollTop -= last.offsetHeight - log.clientHeight;
+          log.scrollIntoView({block:'nearest'});
+        }
+      }
+    }
+  }
+
+  node('form').addEventListener('submit',event => {
+    event.preventDefault();
+    if (pending || !input.value.trim()) return;
+    const question = input.value.trim();
+    input.value = '';
+    input.blur();
+    void ask(question,context,pendingQuestion);
+  });
+  clear.addEventListener('click',() => {
+    pending?.abort();
+    pending = context = pendingQuestion = undefined;
+    turns.length = 0;
+    render();
+    input.focus();
+  });
+  return (total: number, changed: boolean) => {
+    allocated = total;
+    if (changed) {
+      version++;
+      pending?.abort();
+      pending = context = pendingQuestion = undefined;
+      for (const turn of turns) {
+        if (!['cancelled','applied'].includes(turn.status)) turn.status = 'stale';
+      }
+    }
+    const display = node('balance');
+    display.classList.toggle('plan-over',total > allowance);
+    display.querySelector('strong')!.textContent = wh(Math.abs(allowance - total));
+    display.querySelector('span')!.textContent = t(total > allowance ? 'excess' : 'available');
+    render();
+  };
+}

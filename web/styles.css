@@ -1,18 +1,20 @@
 :root {
   color-scheme: light;
-  --page: #f6f5ed;
+  --page: #f8f6ec;
   --surface: #fffefa;
-  --ink: #162b24;
+  --ink: #10372e;
   --muted: #59675f;
   --line: #dedfd3;
-  --pine: #18392d;
-  --gold: #f2ca62;
+  --pine: #0b362e;
+  --gold: #ffcd62;
   --gold-hover: #eaba44;
   --sage: #e8eee3;
   --alert: #983d26;
   --alert-bg: #fbede6;
-  --body-font: "Segoe UI", system-ui, sans-serif;
-  --display-font: Georgia, "Times New Roman", serif;
+  --sans: "DM Sans", system-ui, sans-serif;
+  --display: "Instrument Serif", Georgia, serif;
+  --body-font: var(--sans);
+  --display-font: var(--display);
   background: var(--page);
   color: var(--ink);
   font-family: var(--body-font);
@@ -87,24 +89,9 @@ button { transition: background-color 130ms ease, border-color 130ms ease; }
 }
 
 .page-width { width: min(1152px, calc(100% - 64px)); margin-inline: auto; }
-.site-header { background: #fbfaf3; border-bottom: 1px solid var(--line); }
-.header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-height: 72px; gap: 8px 12px; padding-block: 6px; }
-.brand { align-items: center; display: inline-flex; gap: 10px; color: var(--ink); font-size: 24px; font-weight: 750; letter-spacing: -.055em; text-decoration: none; }
-.brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--pine); color: var(--gold); font-size: 24px; line-height: 1; }
 .icon-library { position: absolute; pointer-events: none; }
 .icon { width: 1.125rem; height: 1.125rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.brand-mark .icon, .empty-icon .icon { width: 1.5rem; height: 1.5rem; }
-.header-actions { min-width: 0; }
-.language-field { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; font-size: .8125rem; }
-.language-field select { max-width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); padding: 5px 8px; color: var(--ink); font-size: .875rem; }
 button, select, .brand, .file-button { min-height: 44px; min-width: 44px; }
-
-.hero { position: relative; display: flex; align-items: center; min-height: 256px; overflow: hidden; isolation: isolate; margin-top: 25px; border-radius: 20px; background: #16362b; }
-.hero img { position: absolute; inset: 0 0 0 auto; z-index: -2; width: 74%; height: 100%; object-fit: cover; object-position: 52% 57%; }
-.hero-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #16362b 0%, #16362b 24%, #16362bef 32%, #16362b6b 50%, #16362b00 73%); }
-.hero-copy { max-width: 490px; padding: 34px 42px; color: #fffaf0; }
-.hero h1 { margin: 0; font: 500 clamp(40px, 5.2vw, 62px)/.98 var(--display-font); letter-spacing: -.065em; }
-.hero p { max-width: 360px; margin: 17px 0 0; color: #f0eee1; font-size: 1rem; line-height: 1.55; }
 
 .workspace { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 22px; }
 .result-column { display: grid; min-width: 0; gap: 18px; }
@@ -217,9 +204,6 @@ button, select, .brand, .file-button { min-height: 44px; min-width: 44px; }
 #send-chat { padding: 6px 11px; border: 1px solid var(--pine); border-radius: 8px; background: var(--pine); color: white; font-size: 14px; font-weight: 700; }
 #send-chat:hover { background: #27573e; }
 #send-chat:disabled { border-color: #dde0d5; background: #eef0e7; color: #627068; }
-.site-footer { padding-block: 19px 24px; color: var(--muted); font-size: .8125rem; line-height: 1.55; }
-.site-footer p { margin: 5px 0; }
-.site-footer a { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; color: var(--pine); text-underline-offset: .15em; }
 .app-notices:not(:has(> :not([hidden]))) { display: none; }
 .app-notices { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 14px 0; }
 .past-sun { margin-top: 14px; padding: 10px 12px; color: #173e50; background: #e8f3fa; border-radius: 8px; }
@@ -271,20 +255,11 @@ button, select, .brand, .file-button { min-height: 44px; min-width: 44px; }
   .page-width { width: min(720px, calc(100% - 34px)); }
   .card { padding: 17px; }
   .field-pair { grid-template-columns: 1fr; }
-  .hero-copy { padding-inline: 26px; }
 }
 
 @media (max-width: 650px) {
   .page-width { width: calc(100% - 28px); }
-  .header-inner { min-height: 60px; }
-  .brand { font-size: 21px; gap: 7px; }
-  .brand-mark { width: 32px; height: 32px; border-radius: 9px; font-size: 21px; }
-  .hero { min-height: 232px; margin-top: 13px; align-items: flex-start; border-radius: 15px; }
-  .hero img { inset: auto 0 0; width: 100%; height: 68%; object-position: 52% 57%; }
   .hero-shade { background: linear-gradient(180deg, #16362b 0%, #16362b 24%, #16362bf2 36%, #16362b6b 66%, #16362b00 88%); }
-  .hero-copy { padding: 17px 16px 20px; }
-  .hero h1 { font-size: clamp(35px, 9.5vw, 47px); }
-  .hero p { max-width: 300px; margin-top: 7px; font-size: .875rem; }
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
   .result-column { gap: 14px; }
   .card { padding: 15px; border-radius: 13px; }

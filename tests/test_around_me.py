@@ -242,3 +242,51 @@ def test_uncached_area_requests_are_throttled_without_persisting_viewer_ip(monke
     event['headers']['CloudFront-Viewer-Address'] = '198.51.100.10:2222'
     assert area_lambda.handler(event, object())['statusCode'] == 200
     assert list(limiter.counts.values()) == [1]
+
+
+def test_area_map_lists_only_cells_with_three_homes_and_scans_cells_only(monkeypatch):
+    events, keys = Events(), AreaKeys(b'key')
+    events.cells = lambda earliest: [row for row in events.events.values()
+                                     if row['pk'].startswith('cell#') and row['reported_at'] > earliest]
+    service = AreaService(keys, events, REGISTRY, lambda: NOW)
+    for device in ('one', 'two', 'three'):
+        events.add(area_event('cell#2.01_112.93', make_claim(NOW - 3600, category='low_sun'), device, keys.sort))
+    events.add(area_event('cell#2.01_112.93', make_claim(NOW - 2 * DAY, category='danger'), 'four', keys.sort))
+    # Two homes, one of them reporting danger: below the threshold, so not even the danger flag is shown.
+    for device, category in (('five', 'danger'), ('six', 'no_power')):
+        events.add(area_event('cell#1.50_111.90', make_claim(NOW - 60, category=category), device, keys.sort))
+    for device in ('seven', 'eight', 'nine'):
+        events.add(area_event('lh#LA-UGAT', make_claim(NOW - 60), device, keys.sort))
+        events.add(area_event('cell#3.00_113.00', make_claim(NOW - RETENTION - 5), device, keys.sort))
+    data = service.area_map()
+    assert data == {'areas': [{
+        'lat': 2.01, 'lon': 112.93, 'radius_m': 800,
+        'last_7d': {'status': 'complete', 'danger_reported': True, 'homes': 4,
+                    'categories': {'night_cutoff': 0, 'allowance_used_up': 0, 'low_sun': 3, 'no_power': 0,
+                                   'technician_other': 0, 'danger': 1},
+                    'latest_danger_hour': '2026-12-06T15:00:00Z'},
+        'last_24h': {'status': 'complete', 'danger_reported': False, 'homes': 3,
+                     'categories': {'night_cutoff': 0, 'allowance_used_up': 0, 'low_sun': 3, 'no_power': 0,
+                                    'technician_other': 0, 'danger': 0}},
+    }]}
+    monkeypatch.setattr(area_lambda, '_service', lambda: service)
+    reply = area_lambda.handler({'resource': '/area/map', 'httpMethod': 'GET', 'headers': {}}, object())
+    assert reply['statusCode'] == 200 and '1.5' not in reply['body'] and '"lat":2.01' in reply['body'].replace(' ', '')
+    assert area_lambda.handler({'resource': '/area/map', 'httpMethod': 'POST', 'headers': {}}, object())['statusCode'] == 404
+
+
+def test_area_store_scan_reads_only_cells_and_pages():
+    class Table:
+        def __init__(self):
+            self.calls = []
+
+        def scan(self, **request):
+            self.calls.append(request)
+            assert request['ExpressionAttributeValues'] == {':cell': 'cell#', ':earliest': 5}
+            if len(self.calls) == 1:
+                return {'Items': [{'pk': 'cell#1.00_111.00'}], 'LastEvaluatedKey': {'pk': 'x'}}
+            return {'Items': [{'pk': 'cell#1.01_111.00'}]}
+
+    table = Table()
+    assert [row['pk'] for row in AreaStore(table).cells(5)] == ['cell#1.00_111.00', 'cell#1.01_111.00']
+    assert table.calls[1]['ExclusiveStartKey'] == {'pk': 'x'}
