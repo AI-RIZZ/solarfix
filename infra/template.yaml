@@ -474,7 +474,7 @@ Resources:
         - ApiId: !Ref Api
           Stage: !Ref ApipreviewStage
       Quota:
-        Limit: 300
+        Limit: 1000
         Period: DAY
       Throttle:
         BurstLimit: 2
