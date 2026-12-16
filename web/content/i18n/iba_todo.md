@@ -44,7 +44,7 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `area_district_only` | Turn on location once, or enter your longhouse code, to see reports from your own longhouse. | Hidupkan lokasi sekali atau masukkan kod rumah panjang untuk melihat laporan dari rumah panjang anda. |
 | `area_district_saved` | Your district: {district} ✓ | Daerah anda: {district} ✓ |
 | `area_few` | Fewer than 3 reports here, nothing to show yet. | Kurang daripada 3 laporan di sini. Belum ada ringkasan untuk dipaparkan. |
-| `area_forget` | Clear saved area | Padam kawasan yang disimpan |
+| `area_forget` | Clear my location | Padam lokasi saya |
 | `area_forget_code` | Remove longhouse code | Buang kod rumah panjang |
 | `area_forget_district` | Remove saved district | Buang daerah yang disimpan |
 | `area_forget_gps` | Remove saved location | Buang lokasi yang disimpan |
@@ -58,7 +58,13 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `area_loading` | Loading area information… | Sedang memuatkan maklumat kawasan… |
 | `area_local_preview` | Local preview: select Show demo data to explore the original Around Me reports. Live area reports and longhouse lookup require the AWS deployment. | Pratonton tempatan: pilih Papar data demo untuk melihat laporan Sekitar saya. Laporan kawasan sebenar dan carian rumah panjang memerlukan pelaksanaan AWS. |
 | `area_many_homes` | {count} homes | {count} rumah |
-| `area_map_about` | About this map | Tentang peta ini |
+| `area_save_place` | Save my location | Simpan lokasi saya |
+| `area_save_pick_first` | Find a place or tap the map first, then save it. | Cari tempat atau ketik peta dahulu, kemudian simpan. |
+| `area_place_saved` | Your location: {place} ✓ | Lokasi anda: {place} ✓ |
+| `area_none_saved` | No location saved yet. | Belum ada lokasi disimpan. |
+| `area_refresh` | Refresh | Muat semula |
+| `area_refreshed` | Updated just now. | Baru dikemas kini. |
+| `area_map_key` | Map key | Petunjuk peta |
 | `area_map_approx` | Location approximate: placed at {near}. | Lokasi anggaran: diletakkan di {near}. |
 | `area_map_category` | {count}: {category} | {count}: {category} |
 | `area_map_credit` | SARES list: Sarawak Energy (May 2023). Map © OpenStreetMap contributors; satellite imagery © Esri. Village locations come from OpenStreetMap and GeoNames, and some are approximate. | Senarai SARES: Sarawak Energy (Mei 2023). Peta © penyumbang OpenStreetMap; imej satelit © Esri. Lokasi kampung daripada OpenStreetMap dan GeoNames, dan sesetengahnya anggaran. |
