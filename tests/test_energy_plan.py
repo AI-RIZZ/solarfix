@@ -418,3 +418,17 @@ def test_hosted_route_uses_the_deployed_model(monkeypatch):
         assert bad["statusCode"] == 400
     finally:
         lambda_handler._planner.cache_clear()
+
+
+def test_planner_sends_no_temperature_to_newer_models():
+    from solarfix import plan_service
+    sent = {}
+
+    class Recorded:
+        def converse(self, **kwargs):
+            sent.update(kwargs)
+            raise RuntimeError
+
+    with pytest.raises(RuntimeError):
+        plan_service.infer("fan 3 hours", None, {}, bedrock=Recorded(), model="global.anthropic.claude-haiku-5-5")
+    assert "temperature" not in sent["inferenceConfig"]

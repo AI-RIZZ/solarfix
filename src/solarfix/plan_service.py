@@ -93,7 +93,7 @@ def infer(message, ctx, state, pending_question=None, *, bedrock=None, model=MOD
     response = (bedrock or client()).converse(
         modelId=model, system=[{"text": SYSTEM}],
         messages=[{"role": "user", "content": [{"text": payload}]}],
-        inferenceConfig={"maxTokens": 900, "temperature": 0},
+        inferenceConfig={"maxTokens": 900, **({} if "-5-5" in model else {"temperature": 0})},  # 5.5 models reject temperature
         toolConfig={"tools": [{"toolSpec": {"name": "interpret_plan", "description": "Describe a hypothetical household scenario",
                                               "inputSchema": {"json": INTENT}}}],
                     "toolChoice": {"tool": {"name": "interpret_plan"}}})
