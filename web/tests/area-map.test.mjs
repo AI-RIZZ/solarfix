@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { demoAreas, findPin, metres, searchKey, summarise } from '../src/area-map.ts';
+import { demoAreas, exactPin, findPin, metres, searchKey, summarise } from '../src/area-map.ts';
 
 const places = JSON.parse(await readFile(new URL('../content/area-places.json', import.meta.url), 'utf8'));
 const list = JSON.parse(await readFile(new URL('../../config/sares-villages.json', import.meta.url), 'utf8'));
@@ -53,4 +53,14 @@ test('demo reports sit on SARES villages and meet the three-home threshold', () 
   const demo = demoAreas(places.sares);
   assert.ok(demo.length >= 6);
   for (const area of demo) assert.ok(area.last_7d.homes >= 3 && area.radius_m === 800);
+});
+
+test('a report is placed only by the full name of a SARES place, so near misses stay off the map', () => {
+  const umbang = exactPin(places.sares, 'Rh Umbang (Rh Rumpang), Ng Sekeroh, Sg Oyan');
+  assert.deepEqual(umbang?.slice(1, 3), [2.0833, 113.2333]);
+  assert.equal(exactPin(places.sares, 'rumah umbang (rh rumpang) ng sekeroh sg oyan'), umbang);
+  assert.equal(exactPin(places.sares, 'Rh Umbang, Ng Sekeroh, Sg Oyan'), umbang);
+  assert.equal(exactPin(places.sares, 'Rh Umbang'), undefined);
+  assert.equal(exactPin(places.sares, 'Kampung Not On The List'), undefined);
+  assert.equal(exactPin(places.sares, '   '), undefined);
 });

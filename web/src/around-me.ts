@@ -1,7 +1,7 @@
 import { element, type AreaSignal, type Language, type Result, type Text } from './results.js';
 import type { DistrictNames } from './forecast-location.js';
 import { areaQuery, coarseCell, districtCode, GPS_OPTIONS, normalizeHouseCode, type AreaSelectors } from './around-me-location.js';
-import { mountAreaMap } from './area-map.js';
+import { exactPin, loadPlaces, mountAreaMap } from './area-map.js';
 
 const AREA_STORAGE = 'solarfix.area';
 const CHOICE_STORAGE = 'solarfix.area-opt-in';
@@ -423,6 +423,14 @@ export function mountAroundMe(text: Text, language: () => Language, getDistricts
     repaint: () => { map.repaint(); if (visible) void fillDistricts().then(paint); },
     restoreConsent,
     selection: () => hasArea() ? { ...allAreas(), share: optIn.checked } : undefined,
+    /** The saved area, or else the SARES village or longhouse typed in the report, so a report placed by name reaches the map. */
+    reportArea: async (typed: string) => {
+      if (hasArea()) return { ...allAreas(), share: optIn.checked };
+      try {
+        const pin = exactPin((await loadPlaces()).sares, typed);
+        return pin ? { cell: coarseCell(pin[1], pin[2]), share: optIn.checked } : undefined;
+      } catch { return undefined; }
+    },
     assessmentSignal: async (result: Result): Promise<AreaSignal | undefined> => {
       if (!result.diagnosis || result.status !== 'complete' || result.diagnosis.outcome === 'A') return undefined;
       if (demo.checked && result.demo_id && demoSummary.district) {

@@ -715,12 +715,18 @@ async function start(): Promise<void> {
     }
   }
 
-  reportForm.addEventListener('submit', event => {
+  let placing = false;
+  fields.location.addEventListener('focus', () => { void aroundMe?.reportArea(''); }, { once: true });
+  reportForm.addEventListener('submit', async event => {
     event.preventDefault();
+    if (placing) return;
     const values = Object.fromEntries(fieldNames.map(key => [key, fields[key].value.trim()]));
     if (!values.scope) delete values.scope;
+    placing = true;
+    let area;
+    try { area = selectedDemo ? undefined : await aroundMe?.reportArea(values.location ?? ''); } finally { placing = false; }
     void assess({ ...values, request_id: newId(), device_nonce: deviceNonce, language, assessment_version: 2,
-      ...(selectedDemo ? { demo_id: selectedDemo === 'rain' ? 'rainy_days' : selectedDemo } : { area: aroundMe?.selection() }),
+      ...(selectedDemo ? { demo_id: selectedDemo === 'rain' ? 'rainy_days' : selectedDemo } : { area }),
       ...(photoEnabled && photo ? { photo } : {}) });
   });
 
