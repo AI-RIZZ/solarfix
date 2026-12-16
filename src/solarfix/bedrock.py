@@ -199,6 +199,8 @@ class BedrockProvider:
 
         if not isinstance(data, dict):
             raise Unavailable
+        if data.get("amazon-bedrock-guardrailAction") == "INTERVENED":
+            return Reply("refusal", None)
         stop = data.get("stop_reason")
         if stop not in ("end_turn", "tool_use"):
             return Reply(stop, None)

@@ -36,7 +36,7 @@ Parameters:
 
   AlarmEmail:
     Type: String
-    Description: Address that gets an email when many requests are refused, usually because the shared daily limit is used up. Leave empty for no alarm.
+    Description: Address that gets the alarm emails (many refused requests, server errors) and the budget alerts. Leave empty for none.
     Default: ''
 
 Conditions:
@@ -56,6 +56,23 @@ Rules:
         AssertDescription: Use Haiku 4.5 with Sonnet 4.6 or Haiku 5.5 with Sonnet 5.5.
 
 Resources:
+  # Attached to every Bedrock call. Low strength for violence and misconduct, so real danger reports
+  # ("sparks", "burning smell", "can I open the battery box") still reach the assessment.
+  Guardrail:
+    Type: AWS::Bedrock::Guardrail
+    Properties:
+      Name: !Sub '${AWS::StackName}-guardrail'
+      Description: Blocks hateful, sexual, insulting and clearly violent or criminal content in SolarFix model calls.
+      BlockedInputMessaging: SolarFix can only help with your solar power system.
+      BlockedOutputsMessaging: SolarFix can only help with your solar power system.
+      ContentPolicyConfig:
+        FiltersConfig:
+          - {Type: HATE, InputStrength: MEDIUM, OutputStrength: MEDIUM}
+          - {Type: INSULTS, InputStrength: MEDIUM, OutputStrength: MEDIUM}
+          - {Type: SEXUAL, InputStrength: MEDIUM, OutputStrength: MEDIUM}
+          - {Type: VIOLENCE, InputStrength: LOW, OutputStrength: LOW}
+          - {Type: MISCONDUCT, InputStrength: LOW, OutputStrength: LOW}
+
   AroundMeEvents:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -117,6 +134,9 @@ Resources:
                 Condition:
                   ArnEquals:
                     'bedrock:InferenceProfileArn': !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PrimaryModel}'
+              - Effect: Allow
+                Action: bedrock:ApplyGuardrail
+                Resource: !GetAtt Guardrail.GuardrailArn
               - !If
                 - UseGateway
                 - Effect: Allow
@@ -144,6 +164,7 @@ Resources:
           SOLARFIX_PRIMARY_MODEL: !Ref PrimaryModel
           SOLARFIX_GATEWAY_MODEL: !Ref GatewayModel
           SOLARFIX_GATEWAY_URL: !If [UseGateway, 'https://1g88vhzioi.execute-api.ap-southeast-5.amazonaws.com/prod/v1/converse', '']
+          SOLARFIX_GUARDRAIL_ID: !GetAtt Guardrail.GuardrailId
 
   AreaApi:
     Type: AWS::Serverless::Api
@@ -368,6 +389,9 @@ Resources:
                 Condition:
                   ArnEquals:
                     'bedrock:InferenceProfileArn': !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PhotoModel}'
+              - Effect: Allow
+                Action: bedrock:ApplyGuardrail
+                Resource: !GetAtt Guardrail.GuardrailArn
               - !If
                 - UseGateway
                 - Effect: Allow
@@ -426,6 +450,7 @@ Resources:
           SOLARFIX_PHOTO_ANALYSIS: !Ref PhotoAnalysis
           SOLARFIX_GATEWAY_MODEL: !Ref GatewayModel
           SOLARFIX_GATEWAY_URL: !If [UseGateway, 'https://1g88vhzioi.execute-api.ap-southeast-5.amazonaws.com/prod/v1/converse', '']
+          SOLARFIX_GUARDRAIL_ID: !GetAtt Guardrail.GuardrailId
           SOLARFIX_AREA_KEY: !Sub '{{resolve:secretsmanager:${AroundMeKey}:SecretString:::}}'
       Events:
         Diagnose:
@@ -514,6 +539,44 @@ Resources:
       ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
       AlarmActions: [!Ref RefusedRequestsTopic]
+
+  # Server errors: the report API failed rather than refused.
+  ServerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: HasAlarmEmail
+    Properties:
+      AlarmDescription: SolarFix returned server errors (5XX) 3 or more times in 5 minutes. Check the SolarFixPreview-api logs.
+      Namespace: AWS/ApiGateway
+      MetricName: 5XXError
+      Dimensions:
+        - Name: ApiName
+          Value: !Sub '${AWS::StackName}'
+        - Name: Stage
+          Value: preview
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref RefusedRequestsTopic]
+
+  # USD 20 a month, the sandbox credit. Credits are left out, so usage paid by the credit still counts.
+  Budget:
+    Type: AWS::Budgets::Budget
+    Condition: HasAlarmEmail
+    Properties:
+      Budget:
+        BudgetName: !Sub '${AWS::StackName}-budget'
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: {Amount: 20, Unit: USD}
+        CostTypes: {IncludeCredit: false, IncludeRefund: false}
+      NotificationsWithSubscribers:
+        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlarmEmail}]
+        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 75, ThresholdType: PERCENTAGE}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlarmEmail}]
 
   PreviewUsageKey:
     Type: AWS::ApiGateway::UsagePlanKey
