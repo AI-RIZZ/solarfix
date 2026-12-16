@@ -61,8 +61,9 @@ class GatewayClient:
     # Shared by warm invocations so a spent quota does not delay every report.
     paused_until = 0.0
 
-    def __init__(self, bedrock, *, url, model, region, credentials, remaining_seconds):
+    def __init__(self, bedrock, *, url, model, region, credentials, remaining_seconds, guard=None):
         self.last_bytes = 0
+        self.guard = guard
         self.bedrock = bedrock
         self.url = url
         self.model = model
@@ -76,6 +77,10 @@ class GatewayClient:
     def converse(self, **request):
         has_image = any("image" in block for message in request["messages"] for block in message["content"])
         needed = MIN_REMAINING_PHOTO if has_image else MIN_REMAINING
+        if self.guard is not None and self.guard.blocks(request):
+            # Bedrock, which carries the guardrail, gives the blocked reply in the usual form.
+            log.info("event=guardrail_blocked kind=%s", "photo" if has_image else "text")
+            return self.bedrock.converse(**request)
         if self.remaining_seconds() >= needed and time.monotonic() >= GatewayClient.paused_until:
             try:
                 result = self._send(request)

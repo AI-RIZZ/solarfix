@@ -24,7 +24,13 @@ def _bedrock_client(*, image=False, read_timeout=None):
     from botocore.config import Config
 
     config = Config(connect_timeout=1, read_timeout=read_timeout or (13 if image else 8), retries={"total_max_attempts": 1})
-    return _aws_session().client("bedrock-runtime", config=config)
+    client = _aws_session().client("bedrock-runtime", config=config)
+    guardrail = os.environ.get("SOLARFIX_GUARDRAIL_ID")
+    if not guardrail:
+        return client
+    from solarfix.guardrail import GuardedBedrock
+
+    return GuardedBedrock(client, guardrail)
 
 
 @cache
@@ -60,8 +66,10 @@ def _assessment_client(bedrock, context):
 
     # The planner asks first thing in its request, so without a context it always has time.
     remaining = (lambda: context.get_remaining_time_in_millis() / 1000) if context else (lambda: MIN_REMAINING)
+    # The gateway can't use the guardrail, so the resident's words are checked with it first.
+    guard = _bedrock_client() if os.environ.get("SOLARFIX_GUARDRAIL_ID") else None
     return GatewayClient(bedrock, url=url, model=model, region=session.region_name,
-                         credentials=session.get_credentials(), remaining_seconds=remaining)
+                         credentials=session.get_credentials(), remaining_seconds=remaining, guard=guard)
 
 
 def _application(context):
