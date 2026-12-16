@@ -1,0 +1,76 @@
+name: Mission 03 regression verification
+
+on:
+  push:
+    branches: ['solarfix/contextual-query-fix']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      SOLARFIX_AROUND_ME: 'true'
+      SOLARFIX_PHOTO_ANALYSIS: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: '0.13.13'
+      - name: Install locked Python dependencies
+        id: python
+        run: uv sync --locked --project src
+      - name: Full Python regression suite (including Mission 03)
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        run: uv run --locked --project src python -m pytest tests
+      - name: Standard fixture evaluations
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        run: uv run --locked --project src python -m evals.run
+      - name: Red-team fixture evaluations
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        run: uv run --locked --project src python -m evals.run --suite red-team
+      - name: Install locked frontend dependencies
+        id: node
+        if: ${{ !cancelled() }}
+        run: npm ci --prefix web --ignore-scripts
+      - name: Production frontend build
+        id: build
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        run: npm run build --prefix web
+      - name: Frontend regression suite
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        run: npm test --prefix web
+      - name: Install browser QA tools
+        id: browser
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.python.outcome == 'success' }}
+        run: |
+          npm install --no-save --package-lock=false --prefix qa playwright@1.62.1 axe-core@4.14.1
+          qa/node_modules/.bin/playwright install --with-deps chromium
+      - name: Browser regression checks on local fixture server
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        shell: bash
+        run: |
+          uv run --locked --project src python -m solarfix.local --port 8765 > /tmp/solarfix-fixture.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat /tmp/solarfix-fixture.log' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8765/planner-mode; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8765/planner-mode
+          status=0
+          node qa/forecaster.cjs || status=1
+          node qa/mission02.cjs || status=1
+          exit "$status"

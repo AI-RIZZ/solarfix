@@ -83,6 +83,28 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
 
   function describe(parent: HTMLElement, turn: Turn) {
     const a = turn.answer!;
+    if (a.code.startsWith('scenario_')) {
+      parent.append(element('strong','ef-message',t(a.code)));
+      if (a.name) parent.append(element('p','',label(a.name)));
+      if (a.amount !== undefined) {
+        const value = a.code.endsWith('_watts') ? fmt(a.amount) + ' W' :
+          a.code === 'scenario_quantity' ? fmt(a.amount) : wh(a.amount);
+        parent.append(element('strong','ef-projection',value));
+      }
+      if (a.minutes !== undefined) {
+        const value = a.minutes === 0 ? '0 ' + t('minutes') :
+          Number.isInteger(a.minutes) ? time(a.minutes) :
+          (a.minutes < 0.001 ? '<0.001' : fmt(a.minutes)) + ' ' + t('minutes');
+        parent.append(element('strong','ef-projection',value));
+      }
+      if (a.inverter_check) parent.append(element('p','ef-note',t('inverter')));
+      if (a.code === 'scenario_runtime') {
+        if (a.combined) parent.append(element('p','ef-warning',t('combined')));
+        parent.append(element('p','ef-note',t('ordinary')));
+      }
+      parent.append(element('p','ef-note',t('scenario_read_only')));
+      return;
+    }
     const runtime = a.code === 'runtime';
     if (a.inverter_check) {
       parent.append(element('strong','ef-message',t('inverter')));

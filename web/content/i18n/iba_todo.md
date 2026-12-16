@@ -4,6 +4,24 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 
 | Key | English | Malay now shown |
 | --- | --- | --- |
+| `ef_scenario_reserved` | Energy set aside in this estimate | Tenaga disimpan dalam anggaran ini |
+| `ef_scenario_available` | Energy available before the estimated runtime | Tenaga tersedia sebelum tempoh penggunaan yang dianggarkan |
+| `ef_scenario_remaining` | Energy left after the estimated use | Baki tenaga selepas penggunaan yang dianggarkan |
+| `ef_scenario_shortfall` | Energy shortfall in this estimate | Kekurangan tenaga dalam anggaran ini |
+| `ef_scenario_consumption` | Total fixed daily use in this estimate | Jumlah penggunaan harian tetap dalam anggaran ini |
+| `ef_scenario_counted` | Energy counted before the estimated runtime | Tenaga yang dikira sebelum tempoh penggunaan yang dianggarkan |
+| `ef_scenario_quantity` | Number of appliances in this estimate | Bilangan peralatan dalam anggaran ini |
+| `ef_scenario_watts` | Power per appliance in this estimate | Kuasa setiap peralatan dalam anggaran ini |
+| `ef_scenario_average_watts` | Average power per appliance in this estimate | Purata kuasa setiap peralatan dalam anggaran ini |
+| `ef_scenario_combined_watts` | Combined power for these appliances in this estimate | Jumlah kuasa peralatan ini dalam anggaran ini |
+| `ef_scenario_combined_average_watts` | Combined average power in this estimate | Jumlah purata kuasa dalam anggaran ini |
+| `ef_scenario_duration` | Duration in this estimate | Tempoh dalam anggaran ini |
+| `ef_scenario_runtime` | Maximum runtime estimated from your daily allowance | Tempoh penggunaan maksimum berdasarkan peruntukan harian anda |
+| `ef_scenario_missing` | There is no current estimate yet. Tell me what you would like to use. | Belum ada anggaran semasa. Beritahu saya apa yang anda ingin gunakan. |
+| `ef_scenario_unavailable` | I cannot tell that from this estimate yet. | Saya belum dapat menentukan perkara itu daripada anggaran ini. |
+| `ef_scenario_not_found` | That appliance or reservation is not in this estimate. | Peralatan atau simpanan itu tiada dalam anggaran ini. |
+| `ef_scenario_ambiguous` | Which appliance in this estimate do you mean? | Peralatan yang mana dalam anggaran ini? |
+| `ef_scenario_read_only` | Your saved household plan has not changed. | Pelan isi rumah yang disimpan tidak berubah. |
 | `a_few_questions` | A few questions first | Beberapa soalan dahulu |
 | `action_a` | No action needed. | Tiada tindakan diperlukan. |
 | `action_allowance_screen` | Try using your rice cooker or kettle around midday. | Cuba guna periuk nasi atau cerek sekitar tengah hari. |

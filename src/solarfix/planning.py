@@ -29,9 +29,13 @@ STEP = obj({**FIELDS, "power_basis": POWER_BASIS, "minutes": {**NUM, "maximum": 
             "action": {"enum": ["new", "rate", "use", "add", "more", "set", "remove", "count", "reserve", "less"]}},
            "name", "action")
 INTENT = obj({
-    "kind": {"enum": ["daily_scope", "balance", "allocated", "quantity_question", "rating_question", "recall", "plan", "compare", "largest", "save", "all", "battery", "clarify", "later",
+    "kind": {"enum": ["query", "daily_scope", "balance", "allocated", "quantity_question", "rating_question", "recall", "plan", "compare", "largest", "save", "all", "battery", "clarify", "later",
                       "unsupported", "unrelated", "cancel", "units", "conflict", "cold", "options"]},
     "steps": {"type": "array", "maxItems": 10, "items": STEP},
+    "scope": {"enum": ["scenario"]},
+    "metric": {"enum": ["reserved_energy", "available_energy", "consumption", "quantity", "watts",
+                        "combined_watts", "duration", "runtime"]},
+    "query_appliance": {"enum": NAMES},
     "reserve": NUM,
     "additive": {"type": "boolean"},
     "savings_wh": NUM,
@@ -388,3 +392,77 @@ def forecast(original, intent):
         check(REQUEST["properties"]["rows"], rows)
         data["proposal"] = rows
     return reply("saving" if kind == "save" else "budget" if reserve or not steps else "fits", **data)
+
+def scenario_query(original, context, query):
+    """Read a validated estimate without changing it or issuing an Apply proposal.
+
+    All amounts are recomputed from the confirmed rows and the prior structured
+    scenario. In a runtime estimate, 'left' is the budget BEFORE the runtime
+    targets consume it; it is not the household balance or a post-runtime value.
+    """
+    if (query.get("scope") != "scenario" or query.get("steps") != [] or
+            set(query) - {"kind", "scope", "metric", "steps", "query_appliance"}):
+        return dict(code="scenario_unavailable")
+    metric = query.get("metric")
+    if not context or context.get("kind") not in ("plan", "all"):
+        return dict(code="scenario_missing")
+    estimate = forecast(original, context)
+    code = estimate["code"]
+    if code not in ("runtime", "short", "none", "fits", "budget", "over"):
+        return dict(code="scenario_unavailable")
+    details = estimate.get("details", [])
+    # An early budget rejection can precede evaluation of remaining loads or
+    # named reservations. Do not present its partial figures as a full estimate.
+    if code == "over" and (context["kind"] == "all" or len(details) < len(context["steps"])):
+        return dict(code="scenario_unavailable")
+    name = query.get("query_appliance")
+    matches = [row for row in details if row.get("name") == name] if name else details
+    if name and not matches:
+        return dict(code="scenario_not_found", name=name)
+    if metric == "reserved_energy":
+        if name:
+            held = [row for row in matches if row.get("action") == "reserve" and "wh" in row]
+            if len(held) != 1:
+                return dict(code="scenario_ambiguous" if len(held) > 1 else "scenario_not_found", name=name)
+            return dict(code="scenario_reserved", amount=held[0]["wh"], name=name)
+        return dict(code="scenario_reserved", amount=estimate["reserve"])
+    if metric == "available_energy":
+        amount = estimate["left"]
+        if amount < 0:
+            return dict(code="scenario_shortfall", amount=-amount)
+        return dict(code="scenario_available" if code in ("runtime", "short", "none") else
+                    "scenario_remaining", amount=amount)
+    if metric == "consumption":
+        if name or code == "over":
+            # Early over-budget results may not have evaluated all requested rows.
+            return dict(code="scenario_unavailable")
+        amount = snapshot(original, 0)["allocated"] + estimate["delta"]
+        return dict(code="scenario_counted" if code in ("runtime", "short", "none") else
+                    "scenario_consumption", amount=amount)
+    if metric == "runtime":
+        if code not in ("runtime", "short", "none") or (name and not any(
+                row.get("hours") is None and row.get("action") == "use" for row in matches)):
+            return dict(code="scenario_unavailable")
+        return dict(code="scenario_runtime", minutes=estimate["minutes"], combined=estimate.get("combined", False))
+    if len(matches) != 1:
+        return dict(code="scenario_ambiguous" if matches else "scenario_unavailable")
+    row = matches[0]
+    if row.get("action") == "remove":
+        return dict(code="scenario_unavailable")
+    fields = {"name": row["name"]}
+    if metric == "quantity" and row.get("qty") is not None:
+        return dict(code="scenario_quantity", amount=row["qty"], **fields)
+    if metric in ("watts", "combined_watts") and row.get("watts") is not None:
+        average = row.get("power_basis") == "average"
+        if metric == "combined_watts":
+            return dict(code="scenario_combined_average_watts" if average else "scenario_combined_watts",
+                        amount=D(str(row["watts"])) * row["qty"], **fields)
+        return dict(code="scenario_average_watts" if average else "scenario_watts",
+                    amount=row["watts"], **fields)
+    if metric == "duration":
+        if row.get("hours") is not None:
+            return dict(code="scenario_duration", minutes=round(D(str(row["hours"])) * 60, 6), **fields)
+        if row.get("action") == "use" and code in ("runtime", "short", "none"):
+            return dict(code="scenario_runtime", minutes=estimate["minutes"],
+                        combined=estimate.get("combined", False), **fields)
+    return dict(code="scenario_unavailable")

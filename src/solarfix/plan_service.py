@@ -12,7 +12,7 @@ from time import monotonic
 from solarfix.contracts import decode_json, encode_json
 from solarfix.conversation import direct, ratings, schedule
 from solarfix.energy import ALIAS_GROUPS, ALIASES
-from solarfix.planning import INTENT, REQUEST, check, forecast, snapshot
+from solarfix.planning import INTENT, REQUEST, check, forecast, snapshot, scenario_query
 from solarfix.safety import clean_text, concerns_in, redact, contains_personal_marker
 
 MODEL = "global.anthropic.claude-haiku-5-5"
@@ -38,8 +38,24 @@ Return a complete NEW scenario. Previous is only for follow-ups. For 'actually t
 the quantity, keep all other constraints. For 'need to cook rice also' append a reserve step
 for rice cooker. 'Half hour' then supplies hours=0.5 for that step. Do not carry over
 unrelated hypotheticals. Use confirmed rows for references and avoid double counting.
-Use balance for remaining energy, allocated for saved consumption (empty steps for total,
-one use step for one device). Use new for a separate maximum-runtime target and rate for
+Use balance for the SAVED household's remaining energy (including ordinary "how much is left
+today"), allocated for saved consumption (empty steps for total, one use step for one device).
+For read-only questions about the CURRENT hypothetical estimate, use kind=query, scope=scenario,
+steps=[], and metric=reserved_energy, available_energy, consumption, quantity, watts,
+combined_watts, duration, or runtime. Use query_appliance only to identify a particular device
+in that estimate; never supply numeric answers or scenario changes in a query.
+Examples: "how much did we keep for cooking?", "how much did I reserve for later?"
+are reserved_energy; "how much is available for the fans after the reservation?"
+is available_energy, not balance. Return the total held if no named appliance is given.
+"How much energy is left in this estimate?" is available_energy; "what is the saved plan
+balance?" is balance. Available energy is before maximum-runtime targets operate, not
+actual battery charge. Consumption is total fixed daily usage in the estimate, not
+unallocated runtime energy. For current-estimate appliance details use the matching
+metric and query_appliance; do not invent a device or duration. If a scenario is missing
+or ambiguous, the application will ask for clarification. A query never replaces the
+current estimate. For edits such as "increase the reserve to 900 Wh", return a plan,
+not query. Do not use query for a new hypothetical or for a request to restore another scenario.
+Use new for a separate maximum-runtime target and rate for
 a saved wattage change. Use sessions for daily repetition with per-session durations.
 For sequential loads mark continuous refrigeration background=true when concurrent.
 Edit previous hypothetical steps in place unless the resident specifies the saved plan.
@@ -467,13 +483,20 @@ class PlannerService:
                 intent = deepcopy(planning_intent)
                 if FEASIBILITY.search(message.casefold()) and planning_intent["kind"] == "plan":
                     planning_intent["inverter_check"] = True
-                answer = forecast(data["rows"], planning_intent)
+                is_query = planning_intent["kind"] == "query"
+                answer = (scenario_query(data["rows"], ctx, planning_intent) if is_query
+                          else forecast(data["rows"], planning_intent))
                 if FEASIBILITY.search(message.casefold()):
                     answer["inverter_check"] = True
                 if answer["code"] == "conflict":
                     # Kind and step count only, never the message, so rejected questions can be traced.
                     log.warning("event=planner_conflict kind=%s steps=%d", intent["kind"], len(intent["steps"]))
-                if answer["code"] in ("balance", "allocated", "largest", "recall", "rating_question"):
+                if is_query:
+                    # A read-only query never becomes the new scenario, consumes
+                    # a pending clarification, or carries an Apply proposal.
+                    intent = ctx
+                    next_question = prior_question
+                elif answer["code"] in ("balance", "allocated", "largest", "recall", "rating_question"):
                     intent = ctx
                 elif answer["code"] in ("clarify", "cold", "quantity_question"):
                     # Retain the actual unresolved question, not an empty clarify intent.
