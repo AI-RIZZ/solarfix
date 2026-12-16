@@ -81,5 +81,10 @@ def test_the_template_attaches_the_guardrail_to_both_functions():
     assert "Type: AWS::Bedrock::Guardrail" in template
     assert template.count("SOLARFIX_GUARDRAIL_ID: !GetAtt Guardrail.GuardrailId") == 2
     assert template.count("Action: bedrock:ApplyGuardrail") == 2
-    for alarm in ("RefusedRequestsAlarm", "ServerErrorsAlarm", "Budget"):
+    for alarm in ("RefusedRequestsAlarm", "ServerErrorsAlarm"):
         assert f"  {alarm}:\n" in template
+
+
+def test_the_template_has_no_budget_because_ap_southeast_5_cannot_create_one():
+    template = (Path(__file__).parents[1] / "infra" / "template.yaml").read_text(encoding="utf-8")
+    assert "AWS::Budgets::Budget" not in template
