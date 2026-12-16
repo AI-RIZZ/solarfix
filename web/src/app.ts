@@ -5,7 +5,7 @@ import { detectDanger, detectReportDanger, redactDisplay, type DangerCatalog } f
 import type { PreviewPhoto } from './photo.js';
 import { mountForecast } from './forecast.js';
 import type { DistrictNames } from './forecast-location.js';
-import { applyPhotoCheck, assessmentDetails, assessmentIcon, dangerResult, diagnosisLabel, element, emptyResult, formatCaretakerReport, messageCopy, renderPending, renderResult, retainReportContext, type AreaSignal, type ForecastAdvice, type Language, type PhotoFindings, type ReportFacts, type Result } from './results.js';
+import { applyPhotoCheck, assessmentDetails, assessmentIcon, dangerResult, diagnosisLabel, element, emptyResult, formatCaretakerReport, messageCopy, noticeCopy, renderPending, renderResult, retainReportContext, type AreaSignal, type CopyIn, type ForecastAdvice, type Language, type PhotoFindings, type ReportFacts, type Result } from './results.js';
 import { mountCaretaker } from './caretaker.js';
 import { queueReport, queuedReports, registerOffline, removeQueuedReport } from './offline.js';
 import { mountOfflineEstimate } from './energy-offline.js';
@@ -17,6 +17,11 @@ type PhotoCredit = { author: string; license: string; license_url: string; sourc
 type Demo = Record<Language, [string, string]> & { location: string; scope: string; photos?: string[]; photo_credits?: PhotoCredit[] };
 type AttachedPhoto = { id: number; photo: PreviewPhoto | null; example: boolean; credit?: PhotoCredit };
 const MAX_PHOTOS = 5;
+const MAX_TEXT = 2000;
+const tooLong = (value: string) => Array.from(value).length > MAX_TEXT;
+// Read by the content check before any case is looked up, so someone in trouble gets help without a report.
+const NO_CASE = 'A'.repeat(43);
+const CONTENT_KEYS = ['content_refused', 'support_abuse', 'support_self_harm', 'injury_call_999'];
 type CaseSession = { token: string; expiry: number };
 type Contacts = { seb_hotline: string; seb_hotline_tel: string; seb_cares_url: string };
 
@@ -168,10 +173,15 @@ async function start(): Promise<void> {
   // The report is not kept after a reload, so the chat must not answer about a case the page no longer shows.
   try { sessionStorage.removeItem('solarfix.case'); } catch { /* Storage is disabled. */ }
 
-  const text = (key: string) => {
-    const value = catalogs[language][key] ?? (language === 'iba' ? ms[key] : undefined) ?? en[key];
+  // Iban keys under _review still hold the Malay words, so they count as borrowed too.
+  const borrowedKeys = iba._review as Record<string, boolean>;
+  const copyIn: CopyIn = (chosen, borrowed) => key => {
+    const target = chosen ?? language;
+    const value = catalogs[target][key] ?? (target === 'iba' ? ms[key] : undefined) ?? en[key];
+    if (target === 'iba' && typeof value === 'string' && (iba[key] === undefined || borrowedKeys[key])) borrowed?.();
     return typeof value === 'string' ? value : key;
   };
+  const text = copyIn();
   byId('photo-field').hidden = !photoEnabled;
   if (photoEnabled) document.querySelector<HTMLElement>('[data-text="footer_photo_privacy"]')!.dataset.text = 'footer_photo_privacy_enabled';
   const caretaker = mountCaretaker(text, () => { updateControls(); });
@@ -180,7 +190,7 @@ async function start(): Promise<void> {
       nearby = undefined;
       if (result) { renderAssessment(); refreshNearby(result); }
     }) : undefined;
-  const renderPlanner = mountPlanner(defaults, system.daily_allowance_wh, text);
+  const renderPlanner = mountPlanner(defaults, system.daily_allowance_wh, text, copyIn);
   const renderSystem = mountSystem(text);
   const renderShell = mountShell(text, areaEnabled, caretaker);
   const renderOfflineEstimate = mountOfflineEstimate(offlineEstimate, defaults, system.daily_allowance_wh, text, aliases);
@@ -279,7 +289,6 @@ async function start(): Promise<void> {
     for (const node of document.querySelectorAll<HTMLElement>('[data-placeholder]')) node.setAttribute('placeholder', text(node.dataset.placeholder!));
     for (const node of document.querySelectorAll<HTMLElement>('[data-alt]')) node.setAttribute('alt', text(node.dataset.alt!));
     for (const node of document.querySelectorAll<HTMLElement>('[data-label]')) node.setAttribute('aria-label', text(node.dataset.label!));
-    for (const node of reportForm.querySelectorAll<HTMLElement>('.field-error')) node.textContent = text('required_field');
     renderPhotos();
     updateControls();
     renderAssessment();
@@ -297,11 +306,12 @@ async function start(): Promise<void> {
     document.getElementById(`${key}-error`)?.remove();
   }
 
-  function showFieldErrors(missing: string[]): void {
+  function showFieldErrors(missing: string[], message = 'required_field'): void {
     const keys = fieldNames.filter(key => missing.includes(key));
     for (const key of keys) {
       const field = fields[key];
-      const note = element('span', 'field-error', text('required_field'));
+      const note = element('span', 'field-error', text(message));
+      note.dataset.text = message;
       note.id = `${key}-error`;
       field.setAttribute('aria-invalid', 'true');
       field.setAttribute('aria-describedby', note.id);
@@ -511,8 +521,10 @@ async function start(): Promise<void> {
     assessment.scrollIntoView({ block: 'start', behavior: instant ? 'instant' : 'smooth' });
   }
 
-  function appendChat(content: string, author: 'assistant' | 'user'): void {
-    chatLog.append(element('p', `chat-bubble ${author}`, content));
+  function appendChat(content: string, author: 'assistant' | 'user' | 'notice', spoken?: Language): void {
+    const bubble = element('p', `chat-bubble ${author}`, content);
+    if (spoken) bubble.lang = spoken;
+    chatLog.append(bubble);
     chatLog.scrollTop = chatLog.scrollHeight;
   }
 
@@ -867,6 +879,12 @@ async function start(): Promise<void> {
       fields[missing[0]].focus();
       return;
     }
+    const long = (['symptoms', 'weather_usage'] as const).filter(key => tooLong(fields[key].value));
+    if (long.length) {
+      for (const key of fieldNames) clearFieldError(key);
+      showFieldErrors(long, 'text_too_long');
+      return;
+    }
     placing = true;
     let area;
     try { area = selectedDemo ? undefined : await aroundMe?.reportArea(values.location ?? ''); } finally { placing = false; }
@@ -900,10 +918,22 @@ async function start(): Promise<void> {
     }
   });
 
+  // The words stay in the box until they fit. A cut question could get a wrong answer.
+  function checkMessage(): boolean {
+    const problem = tooLong(message.value) ? 'text_too_long' : message.value && !message.value.trim() ? 'ef_blank' : '';
+    const note = byId<HTMLElement>('message-error');
+    note.hidden = !problem;
+    note.dataset.text = problem;
+    note.textContent = problem ? text(problem) : '';
+    message.setAttribute('aria-invalid', String(Boolean(problem)));
+    return !problem;
+  }
+  message.addEventListener('input', checkMessage);
+
   chatForm.addEventListener('submit', async event => {
     event.preventDefault();
     const question = message.value.trim();
-    if (!question || message.disabled) return;
+    if (!checkMessage() || !question || message.disabled) return;
     const ticket = generation;
     const previousReport = result?.technician_report ?? null;
     const hazards = detectDanger(safety.danger, [question]);
@@ -911,13 +941,12 @@ async function start(): Promise<void> {
     if (urgent) { show(retainReportContext(urgent, previousReport)); revealAssessment(); }
     appendChat(redactDisplay(question), 'user');
     message.value = '';
-    if (!session) {
-      appendChat(urgent ? urgent.message_keys.map(key => messageCopy(key, text)).join(' ') : text('chat_submit_first')
-        .replace('{form}', text('form_title')).replace('{button}', text('submit')), 'assistant');
+    if (!session && urgent) {
+      appendChat(urgent.message_keys.map(key => messageCopy(key, text)).join(' '), 'assistant');
       updateControls();
       return;
     }
-    const token = session.token;
+    const token = session?.token ?? NO_CASE;
     chatPending = true;
     updateControls();
     try {
@@ -925,7 +954,16 @@ async function start(): Promise<void> {
       const reply = await request('/chat', chatRequest);
       if (ticket !== generation) return;
       networkFailed = reply.message_keys.includes('connection_error');
+      if (token === NO_CASE) {
+        const help = reply.message_keys.filter(key => CONTENT_KEYS.includes(key));
+        appendChat(help.length ? help.map(key => messageCopy(key, text)).join(' ') : text('chat_submit_first')
+          .replace('{form}', text('form_title')).replace('{button}', text('submit')), 'assistant');
+        return;
+      }
       if (reply.status === 'expired') setSession(null);
+      const spoken = reply.reply_language ?? language;
+      let borrowed = false;
+      const copy = copyIn(spoken, () => { borrowed = true; });
       if (urgent && (reply.diagnosis?.outcome !== 'C' || reply.technician_report?.priority !== 'high')) {
         setSession(null);
         appendChat(urgent.message_keys.map(key => messageCopy(key, text)).join(' '), 'assistant');
@@ -940,8 +978,13 @@ async function start(): Promise<void> {
           message_keys: reply.energy_check.rows.length
             ? previous.message_keys.filter(key => key !== 'energy_incomplete') : previous.message_keys });
       }
-      if (reply.message_keys.length) appendChat(reply.message_keys.map(key => messageCopy(key, text)).join(' '), 'assistant');
-      if (reply.chat_reply) appendChat(reply.chat_reply, 'assistant');
+      for (const notice of reply.notices ?? []) {
+        if (notice.code === 'iban_partial') borrowed = true;
+        else appendChat(noticeCopy(notice, spoken, copy), 'notice', spoken);
+      }
+      if (reply.message_keys.length) appendChat(reply.message_keys.map(key => messageCopy(key, copy)).join(' '), 'assistant', spoken);
+      if (reply.chat_reply) appendChat(reply.chat_reply, 'assistant', spoken);
+      if (borrowed) appendChat(noticeCopy({ code: 'iban_partial' }, spoken, copy), 'notice', spoken);
     } finally {
       if (ticket === generation) { chatPending = false; updateControls(); }
     }

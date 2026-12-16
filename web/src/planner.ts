@@ -1,7 +1,7 @@
 import { mountForecaster } from './forecaster.js';
 import { allocationBar, applianceArt, mountHousehold } from './household.js';
 import { offlineEnergy } from './energy-offline.js';
-import { element, type Text } from './results.js';
+import { element, type CopyIn, type Text } from './results.js';
 
 type Device = Parameters<typeof offlineEnergy>[0][number];
 
@@ -23,7 +23,7 @@ function glyph(name: string) {
 }
 
 /** A separate, in-memory view over the original offline calculation. */
-export function mountPlanner(defaults: Parameters<typeof offlineEnergy>[1], allowance: number, text: Text) {
+export function mountPlanner(defaults: Parameters<typeof offlineEnergy>[1], allowance: number, text: Text, copyIn: CopyIn) {
   const get = <T extends Element = HTMLElement>(id: string) => document.querySelector<T>(`#plan-${id}`)!;
   const editor = get<HTMLDialogElement>('editor');
   const form = editor.querySelector('form')!;
@@ -54,7 +54,7 @@ export function mountPlanner(defaults: Parameters<typeof offlineEnergy>[1], allo
     : text(total > allowance ? 'plan_over' : 'plan_left').replace('{amount}', fmt(Math.abs(allowance - total)));
 
   const catalogue = get<HTMLDialogElement>('catalogue');
-  const forecast = mountForecaster(items,defaults,allowance,label,text, rows => {
+  const forecast = mountForecaster(items,defaults,allowance,copyIn, rows => {
     items.splice(0,items.length,...rows);
     renderPlan(true);
   });

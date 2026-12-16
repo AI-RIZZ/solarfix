@@ -1,4 +1,4 @@
-import { element, type Text } from './results.js';
+import { element, noticeCopy, type CopyIn, type Language, type Notice, type Text } from './results.js';
 import { offlineEnergy } from './energy-offline.js';
 
 type Row = Parameters<typeof offlineEnergy>[0][number];
@@ -13,13 +13,16 @@ type Answer = {
 };
 type Turn = {
   message: string; version: number; before: number; context?: unknown; pendingQuestion?: string;
-  answer?: Answer; status: string;
+  answer?: Answer; status: string; language?: Language; notices?: Notice[];
 };
+// Answers that are not about a plan. They are shown as plain words, never as a result.
+const CONTENT: Record<string, string> = {refused: 'content_refused', self_harm: 'support_self_harm', abuse: 'support_abuse'};
+const URGENT = ['injury', 'self_harm', 'abuse'];
 
-export function mountForecaster(items: Row[], defaults: Defaults, allowance: number, label: Text, text: Text,
+export function mountForecaster(items: Row[], defaults: Defaults, allowance: number, copyIn: CopyIn,
                                  commit: (rows: Row[]) => void) {
   const node = <T extends HTMLElement = HTMLElement>(k: string) => document.querySelector<T>('#ef-' + k)!;
-  const t = (key: string) => text('ef_' + key);
+  const text = copyIn(), t = (key: string) => text('ef_' + key);
   const log = node('log'), input = node<HTMLInputElement>('input'), send = node<HTMLButtonElement>('send');
   const clear = node<HTMLButtonElement>('clear');
   const turns: Turn[] = [];
@@ -29,7 +32,7 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
   let pendingQuestion: string | undefined;
   const fmt = (n: number) => n.toLocaleString('en-MY', {maximumFractionDigits: 3});
   const wh = (n: number) => (n > 0 && n < 0.001 ? '<0.001' : fmt(n)) + ' Wh';
-  const time = (minutes: number) => {
+  const timeIn = (t: Text) => (minutes: number) => {
     const h = Math.floor(minutes / 60), m = minutes % 60;
     return [h && h + ' ' + t(h === 1 ? 'hour' : 'hours'), m && m + ' ' + t(m === 1 ? 'minute' : 'minutes')].filter(Boolean).join(' ');
   };
@@ -81,8 +84,18 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
     input.focus({preventScroll:true});
   }
 
-  function describe(parent: HTMLElement, turn: Turn) {
+  // Every word and unit comes from this turn's own language, which may differ from the page's.
+  function describe(parent: HTMLElement, turn: Turn, text: Text) {
     const a = turn.answer!;
+    const t = (key: string) => text('ef_' + key), time = timeIn(t);
+    const label = (id: string) => {
+      const key = 'appliance_' + id.replaceAll(' ', '_');
+      return text(key) === key ? id : text(key);
+    };
+    if (CONTENT[a.code]) {
+      parent.append(element('p','ef-support',text(CONTENT[a.code])));
+      return;
+    }
     if (a.code.startsWith('scenario_')) {
       parent.append(element('strong','ef-message',t(a.code)));
       if (a.name) parent.append(element('p','',label(a.name)));
@@ -226,8 +239,19 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
       const panel = element('div','ef-answer');
       log.append(element('p','ef-question',turn.message),panel);
       if (turn.status === 'ready') {
-        if (turn.answer?.proposal) panel.append(element('span','ef-caption',t('preview')));
-        describe(panel,turn);
+        const language = turn.language ?? document.documentElement.lang as Language;
+        let borrowed = false;
+        const copy = copyIn(language,() => { borrowed = true; });
+        const notice = (item: Notice) => {
+          const words = noticeCopy(item,language,copy);
+          if (words) panel.append(element('p',URGENT.includes(item.code) ? 'ef-notice ef-urgent' : 'ef-notice',words));
+        };
+        panel.lang = language;
+        turn.notices?.filter(item => !URGENT.includes(item.code)).forEach(notice);
+        if (turn.answer?.proposal) panel.append(element('span','ef-caption',copy('ef_preview')));
+        describe(panel,turn,copy);
+        turn.notices?.filter(item => URGENT.includes(item.code)).forEach(notice);
+        if (borrowed) notice({code:'iban_partial'});
       } else panel.append(element('p','ef-status',t(turn.status)));
       if (!latest) continue;
       const actions = element('div','ef-controls');
@@ -265,6 +289,16 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
       const response = await fetch('/energy-plan',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
         signal:controller.signal,body:JSON.stringify({id,version,language:document.documentElement.lang,
           rows:items,history,context:previous,pending_question:clarification,message})});
+      if (response.status === 400) {
+        // Give the words back for editing instead of losing them.
+        const problem = await response.json().catch(() => null);
+        if (pending === controller && problem?.notices?.some((item: Notice) => item.code === 'input_too_long')) {
+          turns.pop();
+          if (!input.value) input.value = message;
+          node('length').textContent = t('overlength');
+          return;
+        }
+      }
       if (!response.ok) throw Error();
       const data = await response.json();
       if (pending !== controller || turn.version !== version) return;
@@ -272,6 +306,8 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
           !['fixture','live'].includes(data.mode) || !data.result?.code) throw Error();
       mode = data.mode;
       turn.answer = data.result;
+      turn.notices = Array.isArray(data.notices) ? data.notices : [];
+      if (['en','ms','iba'].includes(data.response_language)) turn.language = data.response_language;
       turn.status = data.result.code === 'cancel' ? 'cancelled' : 'ready';
       context = data.context ?? undefined;
       if (data.result.code === 'cancel') history.length = 0;

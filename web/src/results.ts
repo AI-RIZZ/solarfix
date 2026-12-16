@@ -1,6 +1,9 @@
 export type Language = 'en' | 'ms' | 'iba';
 export type Outcome = 'A' | 'B' | 'C';
 export type Text = (key: string) => string;
+/** Wording for one answer. Without a language it follows the page; `borrowed` runs when Iban falls back to Malay. */
+export type CopyIn = (language?: Language, borrowed?: () => void) => Text;
+export type Notice = { code: string; language?: string; limit?: number };
 export type ForecastAdvice = { tonightLimitWh: number | null; lowSunDays: number };
 export type AreaSignal = { count: number | null; demo: boolean; name: string; saved: boolean; category: string };
 
@@ -62,6 +65,8 @@ export interface Result {
   area_pending?: string;
   area_grant?: string;
   area_explanation?: string;
+  reply_language?: Language;
+  notices?: Notice[];
   questions?: { id: string; text: string; quick_replies?: string[] }[];
   past_sun?: { source: string; area_label: string; normal_sun_hours: number; low_days: number;
     days: { date: string; weekday: string; sun_hours: number }[] } | null;
@@ -212,6 +217,23 @@ export function messageCopy(key: string, text: Text): string {
   if (key === 'photo_omitted') return text('photo_review');
   const label = text(key);
   return label === key ? text('invalid_request') : label;
+}
+
+const NOTICE_KEYS: Record<string, string> = {
+  requested_length: 'notice_requested_length', iban_partial: 'notice_iban_partial',
+  injury: 'injury_call_999', self_harm: 'support_self_harm', abuse: 'support_abuse',
+};
+const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', ms: 'Bahasa Melayu', iba: 'bahasa Iban' };
+
+/** The words for a notice code. An unknown code says nothing, so an older page never shows a raw code. */
+export function noticeCopy(notice: Notice, language: Language, text: Text): string {
+  if (notice.code !== 'unsupported_language') return NOTICE_KEYS[notice.code] ? text(NOTICE_KEYS[notice.code]) : '';
+  let name: string | undefined;
+  try {
+    if (notice.language) name = new Intl.DisplayNames([language === 'en' ? 'en' : 'ms'], { type: 'language', fallback: 'none' }).of(notice.language);
+  } catch { /* An old browser shows the general wording. */ }
+  return text(name ? 'notice_unsupported_named' : 'notice_unsupported_language')
+    .replace('{language}', name ?? '').replace('{current}', LANGUAGE_NAMES[language]);
 }
 
 export function renderPending(target: HTMLElement, slow: boolean, text: Text): void {
@@ -467,7 +489,7 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
   for (const key of result.message_keys) {
     if (result.diagnosis && actionLines.includes(key)) continue;
     if (key === 'cause_uncertain' && result.diagnosis?.explanation) continue;
-    const alert = key === 'safety_keep_away' || key === 'call_caretaker';
+    const alert = ['safety_keep_away', 'call_caretaker', 'injury_call_999', 'support_abuse', 'support_self_harm'].includes(key);
     target.append(element('p', alert ? 'status-message safety-message' : 'status-message', messageCopy(key, text)));
   }
   const advice = result.diagnosis?.outcome === 'B'

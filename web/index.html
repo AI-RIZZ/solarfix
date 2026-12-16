@@ -137,8 +137,8 @@
             </label>
           </div>
           <label class="field" id="scope-detail-field" hidden><span data-text="scope_detail">Describe who is affected</span><input id="scope_detail" name="scope_detail" maxlength="160" autocomplete="off"></label>
-          <label class="field"><span data-text="symptoms">What happened?</span><textarea id="symptoms" name="symptoms" rows="3" maxlength="2000" placeholder="e.g. The lights go off around 9 pm" data-placeholder="symptoms_placeholder"></textarea></label>
-          <label class="field"><span data-text="weather_usage">Recent weather and usage</span><textarea id="weather_usage" name="weather_usage" rows="3" maxlength="2000" placeholder="e.g. Rain for 3 days, freezer and rice cooker used every evening" data-placeholder="weather_placeholder"></textarea></label>
+          <label class="field"><span data-text="symptoms">What happened?</span><textarea id="symptoms" name="symptoms" rows="3" placeholder="e.g. The lights go off around 9 pm" data-placeholder="symptoms_placeholder"></textarea></label>
+          <label class="field"><span data-text="weather_usage">Recent weather and usage</span><textarea id="weather_usage" name="weather_usage" rows="3" placeholder="e.g. Rain for 3 days, freezer and rice cooker used every evening" data-placeholder="weather_placeholder"></textarea></label>
           <section class="forecast-card" id="forecast" aria-labelledby="forecast-title" hidden>
             <h3 id="forecast-title" data-text="forecast_title">Local weather</h3>
             <div id="forecast-result" aria-live="polite"></div>
@@ -209,8 +209,9 @@
           <div id="clarification" hidden></div>
           <form id="chat-form">
             <label class="chat-label" for="message" data-text="chat_placeholder">Ask a follow-up question</label>
-            <input id="message" name="message" maxlength="2000" placeholder="Ask a follow-up question" data-placeholder="chat_placeholder" autocomplete="off" disabled required>
+            <input id="message" name="message" aria-describedby="message-error" placeholder="Ask a follow-up question" data-placeholder="chat_placeholder" autocomplete="off" disabled required>
             <button id="send-chat" type="submit" data-text="chat_send" disabled>Send</button>
+            <p class="field-error" id="message-error" role="status" hidden></p>
           </form>
           <p class="chat-hint ai-notice" data-text="chat_ai_notice">Answers are written by AI and may be wrong. Check with your caretaker before acting.</p>
         </section>

@@ -7,12 +7,14 @@ from io import BytesIO
 from jsonschema.exceptions import ValidationError
 from PIL import Image
 
+from solarfix import content_safety
 from solarfix.contracts import MAX_PHOTO_BYTES, payload_photos, validate
 from solarfix.energy import (
     DEFAULTS, appliance_name, calculate_energy, energy_figures, figures_supported, highest_use_first, merge_appliances,
     ranking_supported, reported_appliances,
 )
 from solarfix.fixtures import CATALOGS, GUIDANCE, LANGUAGES, FixtureProvider, chat_topic, demo_report_id, match_demo
+from solarfix.request_format import Wishes, mostly_malay, read_wishes
 from solarfix.safety import (
     concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact, report_concerns, safety_messages,
     redact_verbatim, resident_text, safe_report_text, scrub_output, unsafe_output_text,
@@ -25,6 +27,10 @@ STATUSES = {"invalid_request": 400, "privacy_review": 400, "expired": 404,
             "conflict": 409, "rate_limited": 429, "unavailable": 503}
 REASONS = {"A": {"allowance_used_up"}, "B": {"low_sun"}, "C": {"fault_evidence", "uncertain"}}
 TOOL_SCHEMAS = {"get_case": "GetCaseArgs", "energy_calc": "EnergyCalcArgs", "search_guidance": "SearchGuidanceArgs"}
+
+CONTENT_MESSAGES = {"refused": "content_refused", "self_harm": "support_self_harm", "abuse": "support_abuse"}
+# What "explain this in Malay" asks for when nothing else is in the message.
+ABOUT_THIS_CASE = "Why did I get this assessment?"
 
 CHAT_CORRECTION = (
     "Your last reply could not be shown. Answer again in at most three short sentences, each under 20 words. "
@@ -176,6 +182,16 @@ class PreviewApp:
             if any(contains_personal_marker(text) for text in masked.values()):
                 return 400, envelope(language, "privacy_review", "remove_identifying_details")
             masked = {key: text[:TEXT_LIMITS[key]] for key, text in masked.items()}
+            if path == '/chat' and 'message' in payload and not masked['message']:
+                return 400, envelope(language, "invalid_request", "ef_blank")
+            content = content_safety.review(' . '.join(masked.values())) if 'answers' not in payload else None
+            if content == 'refused' and path == '/diagnose':
+                return 400, envelope(language, "invalid_request", "content_refused")
+            if content and path == '/chat':
+                # Nothing reaches a model, the case or the report.
+                return 200, self._with_support(envelope(language), masked) if content != 'refused' else envelope(
+                    language, "complete", "content_refused")
+            wishes = read_wishes(masked['message']) if path == '/chat' and 'message' in payload else Wishes('')
             if advanced:
                 from solarfix.assessment import AssessmentPipeline
 
@@ -189,13 +205,24 @@ class PreviewApp:
                 elif 'answers' in payload:
                     result = pipeline.tracked(path, payload, language, lambda _token: pipeline.answer(payload, language))
                 else:
-                    result = pipeline.tracked(path, payload, language, lambda _token: self._chat(payload, masked['message'], language))
+                    result = pipeline.tracked(path, payload, language, lambda _token: self._chat(payload, wishes, language))
             elif path == "/diagnose":
                 result = self._diagnose(payload, masked, language)
             else:
-                result = self._chat(payload, masked["message"], language)
-        result = self._finalize(result, preserve_report=advanced)
+                result = self._chat(payload, wishes, language)
+        result = self._with_support(self._finalize(result, preserve_report=advanced), masked)
         return STATUSES.get(result["status"], 200), result
+
+    @staticmethod
+    def _with_support(result: dict, words: dict) -> dict:
+        """Add where to get help for a person who is hurt or in danger, whatever else the answer says."""
+        text = ' . '.join(words.values())
+        content = content_safety.review(text)
+        keys = [CONTENT_MESSAGES[content]] if content in ('self_harm', 'abuse') else []
+        if content_safety.injured(text):
+            keys.append('injury_call_999')
+        result['message_keys'] = list(dict.fromkeys(result['message_keys'] + keys))
+        return validate('Response', result)
 
     def _danger(self, path: str, payload: dict, masked: dict, language: str, concerns: list[str],
                 token=None, store_case=True) -> dict:
@@ -332,16 +359,22 @@ class PreviewApp:
             result["expires_at"] = case.expires_at
         return result
 
-    def _chat(self, payload: dict, message: str, language: str) -> dict:
+    def _chat(self, payload: dict, wishes: Wishes, language: str) -> dict:
+        message = wishes.message or ABOUT_THIS_CASE
         token = payload["case_token"]
         request_id = payload["request_id"]
         topic = chat_topic(message)
         try:
-            return self._update_chat(token, request_id, language, topic, message)
+            result = self._update_chat(token, request_id, language, topic, message, wishes.language or language)
         except CaseConflict:
             return envelope(language, "conflict", "retry_question")
+        if wishes.language:
+            result["reply_language"] = wishes.language
+        if wishes.notices and result["status"] == "complete" and "content_refused" not in result["message_keys"]:
+            result["notices"] = wishes.notices + result.get("notices", [])
+        return result
 
-    def _update_chat(self, token: str, request_id: str, language: str, topic: str, message: str) -> dict:
+    def _update_chat(self, token: str, request_id: str, language: str, topic: str, message: str, reply_language: str) -> dict:
         with self.store.edit(token) as case:
             if case is None:
                 return envelope(language, "expired", "case_expired")
@@ -354,8 +387,9 @@ class PreviewApp:
             if case.outcome == "C" and topic == "energy":
                 result["message_keys"].append("energy_unavailable")
             else:
+                app_text = False
                 try:
-                    answer, energy_appliances = self._chat_reply(case, language, topic, message)
+                    answer, energy_appliances = self._chat_reply(case, reply_language, topic, message)
                     # The model sees the case's known concerns and often repeats them. Only news replaces the answer.
                     new_concerns = [code for code in answer["concerns"] if code not in case.concerns]
                     if new_concerns or (answer["escalate_to_c"] and case.outcome != "C"):
@@ -369,20 +403,26 @@ class PreviewApp:
                         if answer["concerns"]:
                             result["message_keys"].append("safety_keep_away")
                         result["chat_reply"] = answer["reply"]
+                        app_text = answer.get("app_text")
                         if energy_appliances is not None and not unsafe_output_text(answer["reply"]):
                             result["energy_check"] = calculate_energy(energy_appliances)
                             case.appliances = [
                                 row for row in energy_appliances if appliance_name(row["name"]) in DEFAULTS
                             ]
-                except Refused:
-                    if case.facts and not case.concerns:
-                        result["chat_reply"] = CATALOGS[language]["chat_friendly_fallback"]
+                except Refused as refused:
+                    if "guardrail" in refused.args and not content_safety.electrical_hazard(message) and not content_safety.injured(message):
+                        result["message_keys"].append("content_refused")
+                    elif case.facts and not case.concerns:
+                        result["chat_reply"], app_text = CATALOGS[reply_language]["chat_friendly_fallback"], True
                     else:
                         result["status"] = "caretaker"
                         result["message_keys"].append("call_caretaker")
                 except (ValidationError, Unavailable, KeyError, TypeError, ValueError, DecimalException):
                     result["status"] = "unavailable"
                     result["message_keys"].append("temporarily_unavailable")
+                if reply_language == "iba" and (app_text or mostly_malay(result["chat_reply"] or "")):
+                    # Some app sentences have no Iban wording yet, and the model often slips into Malay. Say so.
+                    result["notices"] = [{"code": "iban_partial"}]
 
             case.request_ids.append(request_id)
             case.turns.append({"topic": topic, "outcome": case.outcome})
@@ -434,8 +474,8 @@ class PreviewApp:
                 # The first answer was usable apart from its wording, so keep the app's own text.
                 return corrected, energy_appliances
             if response.stop_reason == "refusal":
-                if retry == 1:
-                    raise Refused
+                if retry == 1 or response.content == "guardrail":
+                    raise Refused(response.content)
                 retry = 1
                 continue
             if response.stop_reason == "end_turn":
@@ -450,7 +490,7 @@ class PreviewApp:
                     reply = None
                 if reply:
                     return {**answer, "reply": reply}, energy_appliances
-                answer = {**answer, "reply": _chat_fallback(case, language, answer["topic"], energies)}
+                answer = {**answer, "reply": _chat_fallback(case, language, answer["topic"], energies), "app_text": True}
                 if not self.live or corrected is not None:
                     return answer, energy_appliances
                 corrected = answer

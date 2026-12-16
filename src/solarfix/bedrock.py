@@ -139,6 +139,10 @@ def sampling(model: str) -> dict:
     return {} if newer_model(model) else {'temperature': 0}
 
 
+# One more chat call through Bedrock, whose client waits at most 8 seconds, and time to save the case.
+CHAT_RETRY_SECONDS = 11
+
+
 class BedrockProvider:
     def __init__(self, client, primary: str, fallback: str, remaining_seconds, *, image_client=None, photo_model: str | None = None):
         self.client = client
@@ -207,7 +211,7 @@ class BedrockProvider:
         if not isinstance(data, dict):
             raise Unavailable
         if data.get("amazon-bedrock-guardrailAction") == "INTERVENED":
-            return Reply("refusal", None)
+            return Reply("refusal", "guardrail")
         stop = data.get("stop_reason")
         if stop not in ("end_turn", "tool_use"):
             return Reply(stop, None)
@@ -229,7 +233,7 @@ class BedrockProvider:
             raise Unavailable
         return Reply(stop, [{"id": tool_id, "name": call.get("name"), "arguments": call.get("input")}])
 
-    def _json_chat(self, model, instructions, language, context, tool_results):
+    def _json_chat(self, model, instructions, language, context, tool_results, *, again=True):
         """Chat for a client that ignores tools: the model asks for a tool by writing it as JSON."""
         if len(tool_results) >= 4:
             protocol = 'Do not call any more tools. Return the final answer.'
@@ -254,7 +258,7 @@ class BedrockProvider:
             log.warning('event=chat_unavailable error=%s', type(exc).__name__)
             raise Unavailable from None
         if result.get('stopReason') in ('content_filtered', 'guardrail_intervened', 'refusal'):
-            return Reply('refusal', None)
+            return Reply('refusal', 'guardrail' if result['stopReason'] == 'guardrail_intervened' else None)
         try:
             if result.get('stopReason') != 'end_turn':
                 raise ValueError('stop')
@@ -265,7 +269,13 @@ class BedrockProvider:
                 raise ValueError('not an object')
         except Exception as exc:
             log.warning('event=chat_unparseable error=%s', type(exc).__name__)
+            # Now and then the model answers in plain words. Those carry no safety flags, so ask once more instead of showing them.
+            if again and self.remaining_seconds() >= CHAT_RETRY_SECONDS:
+                return self._json_chat(model, instructions, language, context, tool_results, again=False)
             raise Unavailable from None
+        if answer.get('tool', '') is None:
+            # A final answer that also says "no tool".
+            answer = {key: value for key, value in answer.items() if key != 'tool' and (key, value) not in (('arguments', None), ('arguments', {}))}
         if set(answer) == {'tool', 'arguments'}:
             if len(tool_results) >= 4:
                 raise Unavailable
