@@ -1,5 +1,5 @@
 """Household scenarios. Interpreter inputs are untrusted, previews are pure values."""
-from decimal import Decimal as D, ROUND_FLOOR
+from decimal import Decimal as D, ROUND_FLOOR, ROUND_CEILING
 from copy import deepcopy
 
 from jsonschema import Draft202012Validator
@@ -21,7 +21,8 @@ def obj(properties, *required):
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
-STEP = obj({**FIELDS, "minutes": {**NUM, "maximum": 1440},
+POWER_BASIS = {"enum": ["rated", "average"]}
+STEP = obj({**FIELDS, "power_basis": POWER_BASIS, "minutes": {**NUM, "maximum": 1440},
             "kilowatts": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
             "action": {"enum": ["use", "add", "more", "set", "remove", "count", "reserve", "less"]}},
            "name", "action")
@@ -30,6 +31,10 @@ INTENT = obj({
                       "unsupported", "unrelated", "cancel", "units", "conflict", "cold", "options"]},
     "steps": {"type": "array", "maxItems": 10, "items": STEP},
     "reserve": NUM,
+    "additive": {"type": "boolean"},
+    "savings_wh": NUM,
+    "cut": {"enum": NAMES},
+    "inverter_check": {"type": "boolean"},
     "reserve_kwh": {**NUM, "maximum": 100},
     "percent": {**NUM, "maximum": 100},
     "protect": {"type": "array", "items": {"enum": NAMES}, "uniqueItems": True, "maxItems": 10},
@@ -38,7 +43,7 @@ INTENT = obj({
     "sequential": {"type": "boolean"},
     "horizon": {**NUM, "maximum": 24},
 }, "kind", "steps")
-ROW = obj({**FIELDS, "watts": NUM}, *FIELDS)
+ROW = obj({**FIELDS, "watts": NUM, "power_basis": POWER_BASIS}, *FIELDS)
 REQUEST = obj({
     "rows": {"type": "array", "maxItems": 32, "items": ROW},
     "version": {"type": "integer", "minimum": 0, "maximum": 2**31},
@@ -64,18 +69,36 @@ def check(schema, data):
 
 def snapshot(rows, version):
     check(REQUEST["properties"]["rows"], rows)
-    cost = calculate_energy(rows)
+    cost = calculate_energy(rows, precise=True)
     total = cost["total_wh"] or 0
     return dict(rows=cost["rows"], version=version, allocated=total, remaining=ALLOWANCE_WH-total,
                 allowance=ALLOWANCE_WH)
 
 
 def total(rows):
-    return calculate_energy(rows)["total_wh"] or 0
+    return calculate_energy(rows, precise=True)["total_wh"] or 0
 
 
 def power(row):
-    return D(str(row["watts"])) * row["qty"] * DEFAULTS[row["name"]].get("duty_cycle", 1)
+    duty = DEFAULTS[row["name"]].get("duty_cycle", 1) if row.get("power_basis") != "average" else 1
+    return D(str(row["watts"])) * row["qty"] * duty
+
+
+def reductions(rows, eligible, target):
+    """Use the largest eligible allocation first and round reductions up to a minute."""
+    cuts = []
+    for i in sorted(eligible, key=lambda i: -total([rows[i]])):
+        row = rows[i]
+        if target <= 0:
+            break
+        load = power(row)
+        hours = D(str(row["hours"]))
+        minutes = (target * 60 / load).to_integral_value(rounding=ROUND_CEILING)
+        cut = min(hours, (minutes / 60).quantize(D("0.000000000001"), rounding=ROUND_CEILING))
+        left = hours - cut
+        cuts.append(dict(name=row["name"], action="set", hours=left))
+        target -= total([row]) - total([{**row, "hours": left}])
+    return cuts, target
 
 
 def forecast(original, intent):
@@ -89,7 +112,11 @@ def forecast(original, intent):
     def reply(code, **fields):
         return dict(code=code, **fields)
 
-    if sum(k in intent for k in ("fraction", "percent", "reserve", "reserve_kwh")) > 1:
+    percentage = {"fraction", "percent"} & intent.keys()
+    absolute = {"reserve", "reserve_kwh"} & intent.keys()
+    if len(percentage) > 1 or len(absolute) > 1 or (percentage and absolute and not intent.get("additive")):
+        return reply("conflict")
+    if kind != "save" and ("savings_wh" in intent or "cut" in intent):
         return reply("conflict")
     if "daily" in intent and not ("fraction" in intent or "percent" in intent):
         return reply("conflict")
@@ -119,7 +146,7 @@ def forecast(original, intent):
             if "watts" in step:
                 return reply("conflict")
             step["watts"] = D(str(step.pop("kilowatts"))) * 1000
-    if kind in ("save", "largest", "all") and steps:
+    if kind in ("largest", "all") and steps:
         return reply("conflict")
     if kind in ("largest", "save"):
         if not rows:
@@ -130,19 +157,36 @@ def forecast(original, intent):
         if kind == "largest":
             name = max(groups, key=groups.get)
             return reply("largest", name=name, amount=groups[name])
+        if percentage or absolute or any(s["action"] != "add" or "hours" not in s for s in steps):
+            return reply("conflict")
+        if steps and "savings_wh" in intent:
+            return reply("conflict")
         options = [i for i, r in enumerate(rows) if r["name"] in ("tv", "speaker", "fan")
-                   and r["name"] not in intent.get("protect", []) and snap["rows"][i]["wh"] > 0]
-        if not options:
+                   and r["name"] not in intent.get("protect", [])
+                   and ("cut" not in intent or r["name"] == intent["cut"])
+                   and snap["rows"][i]["wh"] > 0]
+        if any(sum(r["name"] == rows[i]["name"] for r in rows) > 1 for i in options):
+            return reply("clarify")
+        if "savings_wh" in intent or steps:
+            additions = [dict(name=s["name"], qty=s.get("qty", 1),
+                              watts=s.get("watts", DEFAULTS[s["name"]]["watts"]), hours=s["hours"],
+                              power_basis=s.get("power_basis", "rated")) for s in steps]
+            target = D(str(intent["savings_wh"])) if "savings_wh" in intent else max(0, total(additions) - balance)
+            cuts, deficit = reductions(rows, options, target)
+            if deficit > 0:
+                return reply("saving_shortfall", amount=deficit)
+            steps = cuts + steps
+        elif options:
+            i = max(options, key=lambda j: snap["rows"][j]["wh"])
+            r = rows[i]
+            steps = [dict(name=r["name"], action="less", hours=min(1, r["hours"]))]
+        else:
             return reply("protect")
-        i = max(options, key=lambda j: snap["rows"][j]["wh"])
-        r = rows[i]
-        if sum(x["name"] == r["name"] for x in rows) > 1:
-            return reply("which", name=r["name"])
-        steps = [dict(name=r["name"], action="less", hours=min(1, r["hours"]))]
     elif kind == "all":
         if not original:
             return reply("empty")
-        steps = [dict(name=r["name"], action="use", qty=r["qty"], watts=r["watts"]) for r in rows]
+        steps = [dict(name=r["name"], action="use", qty=r["qty"], watts=r["watts"],
+                      power_basis=r.get("power_basis", "rated")) for r in rows]
     elif kind not in ("plan", "compare"):
         return reply(kind)
     if kind == "compare" and any(s["action"] != "use" for s in steps):
@@ -152,6 +196,10 @@ def forecast(original, intent):
     amount = D(str(intent.get("reserve", 0))) + D(str(intent.get("reserve_kwh", 0))) * 1000
     fraction = D(str(intent.get("fraction", 0))) + D(str(intent.get("percent", 0))) / 100
     reserve = amount + fraction * (ALLOWANCE_WH if intent.get("daily") else max(0, balance))
+    if reserve > max(0, balance) and not any(s["action"] in ("less", "remove", "set", "count") for s in steps):
+        return reply("over", details=[], delta=0, reserve=reserve, left=balance-reserve)
+    # Validate and resolve future activities before processing read-only runtime targets.
+    steps.sort(key=lambda s: s["action"] != "reserve")
     if not steps and not any(k in intent for k in ("reserve", "fraction", "percent", "reserve_kwh")):
         return reply("clarify")
     if kind == "compare" and len(steps) < 2:
@@ -165,6 +213,7 @@ def forecast(original, intent):
         if horizon < 0:
             return reply("horizon")
     targets, details, comparisons = [], [], []
+    freed = D(0)
     reserved_names = set()
     simultaneous = False
     for pos, step in enumerate(steps):
@@ -183,6 +232,13 @@ def forecast(original, intent):
         if not watts:
             return reply("zero", name=name)
         row = dict(name=name, qty=qty, watts=watts, hours=hours)
+        basis = step.get("power_basis", old.get("power_basis") if old and "watts" not in step else None)
+        if basis == "average":
+            if "watts" not in step and not (old and old.get("power_basis") == "average"):
+                return reply("conflict")
+            row["power_basis"] = basis
+        elif old and old.get("power_basis") == "average" and action not in ("use", "add"):
+            return reply("which", name=name)
         if kind == "compare":
             row["hours"] = 1 if hours is None else hours
             comparisons.append(dict(**row, wh=total([row])))
@@ -214,6 +270,7 @@ def forecast(original, intent):
                 return reply("horizon", name=name)
             if name in COOL and (row["hours"] < old["hours"] or qty < old["qty"]):
                 return reply("protect")
+            freed += max(0, total([old]) - total([row]))
             if not row["hours"]:
                 rows.remove(old)
             else:
@@ -225,7 +282,11 @@ def forecast(original, intent):
             if hours is None and not old:
                 return reply("duration", name=name)
             row["hours"] = old["hours"] if hours is None else hours
-            reserve += max(0, total([row]) - (total([old]) if old else 0))
+            row["wh"] = max(0, total([row]) - (total([old]) if old else 0))
+            reserve += row["wh"]
+            if reserve > max(0, balance) and not any(s["action"] in ("less", "remove", "set", "count") for s in steps):
+                return reply("over", details=[*details, dict(**row, action=action)],
+                             delta=0, reserve=reserve, left=balance-reserve)
         elif hours is None:
             if action == "add":
                 return reply("duration", name=name)
@@ -234,7 +295,7 @@ def forecast(original, intent):
             targets.append(row)
         elif hours:
             if action == "use" and old:
-                if qty != old["qty"] or watts != old["watts"]:
+                if qty != old["qty"] or watts != old["watts"] or row.get("power_basis") != old.get("power_basis"):
                     return reply("which", name=name)
                 updated = D(str(old["hours"])) + D(str(hours))
                 if updated > 24:
@@ -255,6 +316,13 @@ def forecast(original, intent):
     available = balance - delta - reserve
     data = dict(details=details, delta=delta, left=available, reserve=reserve,
                 combined=simultaneous or len(targets) > 1 or len(steps) > 1)
+    if kind == "save" and freed:
+        data["freed"] = freed
+    if intent.get("inverter_check"):
+        use = [r for r in details if r["action"] in ("use", "add")]
+        data["inverter_check"] = True
+        if use and not intent.get("sequential") and all(r.get("power_basis") != "average" for r in use):
+            data["nominal_watts"] = sum(D(str(r["watts"])) * r["qty"] for r in use)
     if available < 0:
         return reply("over", **data)
     if targets:
@@ -272,7 +340,7 @@ def forecast(original, intent):
         feasible = min(minutes, (horizon * 60).to_integral_value(rounding=ROUND_FLOOR))
         return reply("runtime" if feasible else "short" if available and horizon else "none",
                      minutes=int(feasible), theoretical=int(minutes), **data)
-    if rows != original and delta != 0:
+    if rows != original and (delta != 0 or kind == "save"):
         check(REQUEST["properties"]["rows"], rows)
         data["proposal"] = rows
     return reply("saving" if kind == "save" else "budget" if reserve or not steps else "fits", **data)

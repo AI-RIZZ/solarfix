@@ -12,6 +12,7 @@ interface EnergyRow {
   estimated: boolean;
   qty?: number;
   duty_cycle?: number;
+  power_basis?: 'rated' | 'average';
 }
 
 export interface Energy {
