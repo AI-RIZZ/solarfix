@@ -27,6 +27,23 @@ type Base = keyof typeof BASES;
 export const searchKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
   .replace(/^rumah\b/, 'rh').replace(/^nanga\b/, 'ng').replace(/^(kampung|kampong|kpg)\b/, 'kg');
 
+/** The SARES place whose full name was typed, ignoring case, punctuation and a bracketed headman's name. */
+export function exactPin(pins: Pin[], typed: string): Pin | undefined {
+  const plain = (name: string) => searchKey(name.replace(/\([^)]*\)/g, ' '));
+  const wanted = searchKey(typed);
+  if (!wanted) return undefined;
+  return pins.find(pin => searchKey(pin[0]) === wanted) ?? pins.find(pin => plain(pin[0]) === plain(typed));
+}
+
+let places: Promise<AreaPlaces> | undefined;
+export function loadPlaces(): Promise<AreaPlaces> {
+  places ??= fetch(new URL('content/area-places.json', import.meta.url)).then(response => {
+    if (!response.ok) throw new Error('Map unavailable');
+    return response.json() as Promise<AreaPlaces>;
+  }).catch(error => { places = undefined; throw error; });
+  return places;
+}
+
 export function findPin(pins: Pin[], query: string): Pin | undefined {
   const wanted = searchKey(query);
   if (!wanted) return undefined;
@@ -244,15 +261,9 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
 
   async function load(): Promise<void> {
     const module = './leaflet.js';
-    const [leaflet, places] = await Promise.all([
-      import(module) as Promise<typeof Leaflet>,
-      fetch(new URL('content/area-places.json', import.meta.url)).then(response => {
-        if (!response.ok) throw new Error('Map unavailable');
-        return response.json() as Promise<AreaPlaces>;
-      }),
-    ]);
+    const [leaflet, loaded] = await Promise.all([import(module) as Promise<typeof Leaflet>, loadPlaces()]);
     L = leaflet;
-    data = places;
+    data = loaded;
     map = L.map(frame, { zoomSnap: 0.5, minZoom: 6, maxBounds: [[-1, 107.5], [7, 117.5]], zoomControl: false });
     L.control.zoom({ zoomInTitle: text('area_map_zoom_in'), zoomOutTitle: text('area_map_zoom_out') }).addTo(map);
     map.attributionControl.setPrefix(false);
@@ -263,8 +274,8 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
       if (dotted !== map!.getZoom() < DOT_ZOOM) { dotted = !dotted; paintReports(); }
     });
     paintBase();
-    paintPins(places.sares);
-    names.replaceChildren(...places.sares.map(([name]) => new Option(name)));
+    paintPins(loaded.sares);
+    names.replaceChildren(...loaded.sares.map(([name]) => new Option(name)));
     paintCounts();
     card.classList.remove('is-loading');
     describe();
