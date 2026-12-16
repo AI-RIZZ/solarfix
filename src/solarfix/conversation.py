@@ -35,6 +35,51 @@ def ratings(text):
     return result
 
 
+def contextual_query(text, names):
+    """Recognise narrow, read-only references before the saved-balance router."""
+    q = re.sub(r"^(?:(?:now|so|please)[, ]+)+", "", text)
+    q = re.sub(r"[, ]+please$", "", q)
+    scope = r"(?:this|that|the current|my current|our current) (?:estimate|scenario|proposal)"
+    reserve = r"(?:reservation|reserve|reserved energy|energy kept for later)"
+    def query(metric, name=None):
+        result = dict(kind="query", scope="scenario", metric=metric, steps=[])
+        if name:
+            result["query_appliance"] = name
+        return result
+
+    if re.fullmatch(
+        r"how much(?: (?:energy|electricity|power|wh))? (?:did|have) (?:i|we) "
+        r"(?:keep|kept|reserve|reserved|save|saved|set aside)"
+        r"(?: for (?:later|cooking(?: later)?|tonight))?", q
+    ) or re.fullmatch(
+        r"how much(?: (?:energy|electricity|power|wh))? (?:is |was )?"
+        r"(?:reserved|kept|set aside)(?: for (?:later|cooking(?: later)?|tonight))?"
+        rf"(?: in {scope})?", q
+    ) or re.fullmatch(r"berapa(?: banyak)? (?:tenaga|elektrik) (?:yang )?(?:kita |saya )?(?:simpan|disimpan)(?: untuk (?:memasak|nanti))?", q):
+        return query("reserved_energy")
+    if re.fullmatch(
+        r"how much (?:energy|electricity|power|wh) (?:is )?(?:available|left|remaining)"
+        rf"(?: for (?:the |my |our )?{DEVICE.pattern})? after (?:the |my |our )?{reserve}", q
+    ) or re.fullmatch(
+        rf"how much (?:energy|electricity|power|wh) (?:is )?(?:available|left|remaining) (?:in|under) {scope}", q
+    ) or re.fullmatch(r"berapa(?: banyak)? (?:baki )?(?:tenaga|elektrik)(?: yang tinggal)? selepas (?:simpanan|menyimpan)", q):
+        return query("available_energy", names[0] if len(set(names)) == 1 else None)
+    if re.fullmatch(rf"how much (?:energy|electricity) (?:is )?(?:used|consumed) in {scope}", q):
+        return query("consumption")
+    # Only intercept explicit current-estimate references. Ordinary questions
+    # about the saved household retain their established semantics.
+    if len(set(names)) == 1:
+        device = DEVICE.pattern
+        for metric, pattern in (
+            ("quantity", rf"how many {device}(?: are there)? in {scope}"),
+            ("watts", rf"how many watts (?:is|are) (?:the |each |my )?{device} in {scope}"),
+            ("duration", rf"how long (?:is|are) (?:the |my )?{device}(?: running| on)? in {scope}"),
+        ):
+            if re.fullmatch(pattern, q):
+                return query(metric, names[0])
+    return None
+
+
 def direct(message, ctx, history, rows):
     text = normalized(message)
     names = [NAMES[m[0]] for m in DEVICE.finditer(text)]
@@ -47,8 +92,16 @@ def direct(message, ctx, history, rows):
         if re.search(r"\b(?:previous|last|earlier)\b", text) and len(history) >= 2:
             return history[-2]
         return intent("recall")
+    query = contextual_query(text, names)
+    if query is not None:
+        return query
+    # Let the model interpret other explicit scenario questions rather than
+    # silently falling through to the saved household's balance/usage routes.
+    if text.startswith(("how much", "how many", "what", "show", "berapa")) and re.search(
+            r"\b(?:this|that|current|previous|last) (?:estimate|scenario|proposal)\b|\bafter (?:the |my |our )?(?:reservation|reserve)\b", text):
+        return None
     if not names:
-        if text.startswith(("how much", "what", "show")) and re.search(r"\b(?:electricity|energy|allowance|wh) (?:is )?(?:left|remaining)\b", text):
+        if text.startswith(("how much", "what", "show")) and re.search(r"\b(?:electricity|energy|allowance|wh) (?:(?:is|do i have|do we have) )?(?:left|remaining)\b", text):
             return intent("balance")
         if re.search(r"\b(?:planned altogether|total (?:household )?(?:consumption|usage)|already allocated)\b", text):
             return intent("allocated")

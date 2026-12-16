@@ -95,3 +95,98 @@ def test_explicit_frequency_and_zero_duration():
     assert ask("A 0.06 kW fan for 15 minutes 4 times each day.")["result"]["delta"] == 60
     assert ask("Fan for zero hours.")["result"]["delta"] == 0
     assert ask("Change my existing two fans to three, same hours.",HOUSE+[HOUSE[1]])["result"]["code"] == "which"
+
+# Mission 03: query the current estimate, without changing the saved household.
+SCENARIO = dict(kind="plan", steps=[dict(name="fan", action="use", qty=2, watts=60)], reserve=600)
+
+
+@pytest.mark.parametrize("question,code,amount", [
+    ("Now how much did we keep for cooking?", "scenario_reserved", 600),
+    ("How much electricity did I reserve for later?", "scenario_reserved", 600),
+    ("How much energy is available for the fans after the reservation?", "scenario_available", 2400),
+    ("How much energy is left in this estimate?", "scenario_available", 2400),
+    ("Berapa banyak tenaga yang kita simpan untuk memasak?", "scenario_reserved", 600),
+    ("How much electricity do I have left today?", "balance", 3000),
+    ("How many fans are there in this estimate?", "scenario_quantity", 2),
+    ("How many watts are the fans in this estimate?", "scenario_watts", 60),
+])
+def test_contextual_query_exact_live_failures(question, code, amount):
+    before = deepcopy(SCENARIO)
+    response = ask(question, context=SCENARIO, history=[SCENARIO])
+    assert response["result"]["code"] == code
+    assert response["result"]["amount"] == amount
+    assert response["context"] == SCENARIO == before
+    assert "proposal" not in response["result"]
+
+
+def test_query_does_not_destroy_scenario_or_pending_question():
+    state = deepcopy(SCENARIO)
+    for question in ("Now how much did we keep for cooking?",
+                     "How much electricity did I reserve for later?",
+                     "How much energy is available for the fans after the reservation?"):
+        response = ask(question, context=state, pending_question="Which appliance?")
+        assert response["pending_question"] == "Which appliance?"
+        state = response["context"]
+        assert state == SCENARIO
+    edited = deepcopy(state)
+    edited["reserve"] = 900
+    assert forecast([], edited)["minutes"] == 1050
+    assert ask("How much electricity did I reserve for later?", context=edited)["result"]["amount"] == 900
+
+
+def test_contextual_scope_and_reservation_bases():
+    from solarfix.planning import scenario_query
+    def get(rows, context, metric, **fields):
+        return scenario_query(rows, context, dict(kind="query", scope="scenario", steps=[], metric=metric, **fields))
+    assert get(HOUSE, SCENARIO, "available_energy")["amount"] == 520
+    assert ask("How much electricity do I have left today?", HOUSE, context=SCENARIO)["result"]["amount"] == 1120
+    assert get(HOUSE, dict(kind="plan", steps=[], percent=10), "reserved_energy")["amount"] == 112
+    assert get(HOUSE, dict(kind="plan", steps=[], percent=10, daily=True, reserve=200, additive=True),
+               "reserved_energy")["amount"] == 500
+    named = dict(kind="plan", steps=[dict(name="rice cooker", action="reserve", watts=700, hours=0.5)])
+    assert get([], named, "reserved_energy")["amount"] == 350
+    assert get([], named, "reserved_energy", query_appliance="rice cooker")["amount"] == 350
+    fixed = dict(kind="plan", steps=[dict(name="fan", action="use", qty=2, hours=6)])
+    assert get([], fixed, "available_energy") == {"code":"scenario_remaining", "amount":2400}
+    assert get([], fixed, "consumption")["amount"] == 600
+    assert get([], fixed, "duration", query_appliance="fan")["minutes"] == 360
+    assert get([], SCENARIO, "runtime")["minutes"] == 1200
+    assert get([], SCENARIO, "combined_watts", query_appliance="fan")["amount"] == 120
+    assert get([], dict(kind="plan", steps=[], reserve=3500), "available_energy") == {
+        "code":"scenario_shortfall", "amount":500}
+    assert get([], dict(kind="plan", steps=[], reserve=3000), "available_energy")["amount"] == 0
+    incomplete_over = dict(kind="plan", steps=[dict(name="fan", action="use", hours=2)], reserve=3500)
+    assert get([], incomplete_over, "available_energy")["code"] == "scenario_unavailable"
+
+
+def test_contextual_query_missing_ambiguous_and_average():
+    from solarfix.planning import scenario_query
+    def get(context, metric, **fields):
+        return scenario_query([], context, dict(kind="query", scope="scenario", steps=[], metric=metric, **fields))
+    assert ask("How much electricity did I reserve for later?")["result"]["code"] == "scenario_missing"
+    assert get(SCENARIO, "quantity", query_appliance="tv")["code"] == "scenario_not_found"
+    two = dict(kind="plan", steps=[dict(name="fan", action="use", hours=2), dict(name="tv", action="use", hours=2)])
+    assert get(two, "watts")["code"] == "scenario_ambiguous"
+    pending = dict(kind="plan", steps=[dict(name="rice cooker", action="reserve")])
+    assert get(pending, "reserved_energy")["code"] == "scenario_unavailable"
+    avg = dict(kind="plan", steps=[dict(name="fridge", action="use", hours=24, watts=32, power_basis="average")])
+    assert get(avg, "watts", query_appliance="fridge")["code"] == "scenario_average_watts"
+    assert get(avg, "consumption")["amount"] == 768
+    assert get(SCENARIO, "reserved_energy", reserve=999)["code"] == "scenario_unavailable"
+
+
+@pytest.mark.parametrize("gateway_fallback", [False, True])
+def test_contextual_query_live_inference_contract(gateway_fallback):
+    query = dict(kind="query", scope="scenario", metric="reserved_energy", steps=[])
+    gateway, native = Mock(), Mock()
+    gateway.converse.return_value = {"output":{"message":{"content":[{"text":json.dumps(query)}]}}}
+    if gateway_fallback:
+        gateway.converse.side_effect = TimeoutError()
+    native.converse.return_value = {"stopReason":"tool_use","output":{"message":{"content":[
+        {"toolUse":{"name":"interpret_plan","input":query}}]}}}
+    status, data = PlannerService(mode="live", bedrock=native, gateway=gateway).handle(dict(
+        rows=[], version=0, language="en", id=str(uuid.uuid4()), message="What was our held amount?",
+        context=deepcopy(SCENARIO)))
+    assert status == 200 and data["result"] == {"code":"scenario_reserved","amount":600}
+    assert data["context"] == SCENARIO and "proposal" not in data["result"]
+    assert native.converse.call_count == int(gateway_fallback)
