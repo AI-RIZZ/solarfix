@@ -94,13 +94,33 @@ def test_spent_quota_pauses_the_gateway(monkeypatch):
     assert len(sent) == 1 and len(bedrock.calls) == 2
 
 
-def test_photos_chat_and_short_deadlines_stay_on_bedrock(monkeypatch):
+PHOTO = {**REQUEST, "messages": [{"role": "user", "content": [
+    {"text": "x"}, {"image": {"format": "jpeg", "source": {"bytes": b"\xff\xd8jpeg"}}}]}]}
+
+
+def test_photo_goes_to_the_gateway_as_base64(monkeypatch):
+    subject, bedrock, sent = client(monkeypatch, reply(REPLY), remaining=gateway.MIN_REMAINING_PHOTO)
+    assert subject.converse(**PHOTO) == REPLY
+    (request, _), = sent
+    image = json.loads(request.data)["messages"][0]["content"][1]["image"]
+    assert image == {"format": "jpeg", "source": {"bytes": "/9hqcGVn"}} and not bedrock.calls
+
+
+def test_failed_photo_falls_back_to_bedrock_only_when_time_is_left(monkeypatch):
+    subject, bedrock, _ = client(monkeypatch, failure(500), remaining=gateway.BEDROCK_PHOTO_SECONDS)
+    assert subject.converse(**PHOTO) == "bedrock" and bedrock.calls == [("converse", PHOTO)]
+    late, late_bedrock, _ = client(monkeypatch, failure(500), remaining=gateway.MIN_REMAINING_PHOTO)
+    with pytest.raises(TimeoutError):
+        late.converse(**PHOTO)
+    assert not late_bedrock.calls
+
+
+def test_chat_and_short_deadlines_stay_on_bedrock(monkeypatch):
     subject, bedrock, sent = client(monkeypatch, reply(REPLY))
-    subject.converse(**{**REQUEST, "messages": [{"role": "user", "content": [{"text": "x"}, {"image": {}}]}]})
     subject.invoke_model(modelId="chat")
     late, late_bedrock, late_sent = client(monkeypatch, reply(REPLY), remaining=gateway.MIN_REMAINING - 1)
     late.converse(**REQUEST)
-    assert not sent and not late_sent and len(bedrock.calls) == 2 and len(late_bedrock.calls) == 1
+    assert not sent and not late_sent and len(bedrock.calls) == 1 and len(late_bedrock.calls) == 1
 
 
 def test_gateway_is_off_unless_configured(monkeypatch):

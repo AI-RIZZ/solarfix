@@ -1,5 +1,6 @@
 """Signed access to frontier models on the CendekiAwan AI gateway, with Bedrock as the fallback."""
 
+import base64
 import http.client
 import logging
 import time
@@ -17,6 +18,10 @@ log.setLevel(logging.INFO)
 READ_TIMEOUT = 10
 # 10s here, then Bedrock's 1s connect and 8s read, plus 2s spare.
 MIN_REMAINING = READ_TIMEOUT + 11
+# A photo needs only the gateway's 10s plus 2s spare: when no time is left for Bedrock, the report goes on without it.
+MIN_REMAINING_PHOTO = READ_TIMEOUT + 2
+# Bedrock's photo call: 1s connect, 13s read, 1s spare.
+BEDROCK_PHOTO_SECONDS = 15
 QUOTA_PAUSE = 600
 # Frontier models spend part of the limit on reasoning before they answer.
 MIN_TOKENS = 3000
@@ -31,8 +36,19 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _open = urllib.request.build_opener(_NoRedirect).open
 
 
+def _json_messages(messages):
+    """Converse over HTTP carries image bytes as base64 text."""
+    def block(item):
+        image = item.get("image")
+        if not image or not isinstance(image.get("source", {}).get("bytes"), bytes):
+            return item
+        data = base64.b64encode(image["source"]["bytes"]).decode("ascii")
+        return {"image": {**image, "source": {"bytes": data}}}
+    return [{**message, "content": [block(item) for item in message["content"]]} for message in messages]
+
+
 class GatewayClient:
-    """Serves text `converse` calls from the gateway. Everything else goes to Bedrock.
+    """Serves `converse` calls, photos included, from the gateway. Everything else goes to Bedrock.
 
     The gateway ignores tools and output schemas, so `invoke_model` stays on Bedrock.
     """
@@ -53,7 +69,8 @@ class GatewayClient:
 
     def converse(self, **request):
         has_image = any("image" in block for message in request["messages"] for block in message["content"])
-        if not has_image and self.remaining_seconds() >= MIN_REMAINING and time.monotonic() >= GatewayClient.paused_until:
+        needed = MIN_REMAINING_PHOTO if has_image else MIN_REMAINING
+        if self.remaining_seconds() >= needed and time.monotonic() >= GatewayClient.paused_until:
             try:
                 result = self._send(request)
                 log.info("event=gateway_reply model=%s", self.model)
@@ -65,11 +82,13 @@ class GatewayClient:
                 log.warning("event=gateway_fallback status=%d", error.code)
             except Exception as error:
                 log.warning("event=gateway_fallback error=%s", type(error).__name__)
+        if has_image and self.remaining_seconds() < BEDROCK_PHOTO_SECONDS:
+            raise TimeoutError("No time left to check the photo on Bedrock")
         return self.bedrock.converse(**request)
 
     def _send(self, request):
         body = encode_json({
-            "modelId": self.model, "stream": False, "messages": request["messages"], "system": request["system"],
+            "modelId": self.model, "stream": False, "messages": _json_messages(request["messages"]), "system": request["system"],
             "inferenceConfig": {"maxTokens": max(MIN_TOKENS, request["inferenceConfig"]["maxTokens"])},
         })
         signed = AWSRequest("POST", self.url, data=body, headers={"Content-Type": "application/json"})
