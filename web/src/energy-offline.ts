@@ -72,6 +72,7 @@ export function mountOfflineEstimate(target: HTMLElement, defaults: Defaults, al
   const wattsInput = element('input');
   const hoursInput = element('input');
   const qtyInput = element('input');
+  chooser.name = 'offline_appliance'; wattsInput.name = 'offline_watts'; hoursInput.name = 'offline_hours'; qtyInput.name = 'offline_quantity';
   qtyInput.type = 'number'; qtyInput.min = '1'; qtyInput.max = '1000'; qtyInput.step = '1'; qtyInput.inputMode = 'numeric';
   qtyInput.defaultValue = '1';
   for (const [input, max] of [[wattsInput, '100000'], [hoursInput, '24']] as const) {

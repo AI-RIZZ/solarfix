@@ -34,8 +34,14 @@ Parameters:
       - global.anthropic.claude-sonnet-5-5
     Default: global.anthropic.claude-sonnet-4-6
 
+  AlarmEmail:
+    Type: String
+    Description: Address that gets an email when many requests are refused, usually because the shared daily limit is used up. Leave empty for no alarm.
+    Default: ''
+
 Conditions:
   UseGateway: !Not [!Equals [!Ref GatewayModel, '']]
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, '']]
 
 Rules:
   SupportedModelPairs:
@@ -479,6 +485,35 @@ Resources:
       Throttle:
         BurstLimit: 2
         RateLimit: 2
+
+  RefusedRequestsTopic:
+    Type: AWS::SNS::Topic
+    Condition: HasAlarmEmail
+    Properties:
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlarmEmail
+
+  # Once the daily limit in PreviewUsage is used up, API Gateway refuses every request with 429, which counts as a 4XX error.
+  RefusedRequestsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: HasAlarmEmail
+    Properties:
+      AlarmDescription: Many SolarFix requests were refused in 5 minutes. The shared daily limit may be used up (it resets at 08:00 MYT).
+      Namespace: AWS/ApiGateway
+      MetricName: 4XXError
+      Dimensions:
+        - Name: ApiName
+          Value: !Sub '${AWS::StackName}'
+        - Name: Stage
+          Value: preview
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 10
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref RefusedRequestsTopic]
 
   PreviewUsageKey:
     Type: AWS::ApiGateway::UsagePlanKey

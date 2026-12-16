@@ -170,7 +170,9 @@ class PreviewApp:
             try:
                 validate(contract, data)
             except ValidationError:
-                return 400, envelope(language, "invalid_request", "invalid_request")
+                too_long = any(isinstance(payload.get(key), str) and len(payload[key]) > limit
+                               for key, limit in TEXT_LIMITS.items() if key in fields)
+                return 400, envelope(language, "invalid_request", "text_too_long" if too_long else "invalid_request")
             if any(contains_personal_marker(text) for text in masked.values()):
                 return 400, envelope(language, "privacy_review", "remove_identifying_details")
             masked = {key: text[:TEXT_LIMITS[key]] for key, text in masked.items()}

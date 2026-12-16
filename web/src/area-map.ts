@@ -317,7 +317,14 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
       describe();
     });
   }
-  get('area-map-reset').addEventListener('click', () => map?.fitBounds(SARAWAK));
+  get('area-map-reset').addEventListener('click', () => {
+    // Reset means a fresh map: whole state in view, no search text and no picked spot.
+    map?.fitBounds(SARAWAK);
+    search.value = '';
+    last = undefined;
+    marker?.remove();
+    describe();
+  });
   get('area-map-form').addEventListener('submit', event => {
     event.preventDefault();
     if (!data) return;

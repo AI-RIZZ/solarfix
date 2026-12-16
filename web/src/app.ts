@@ -79,7 +79,8 @@ async function request(path: string, body: { language: Language }): Promise<Resu
     return { ...result, message_keys: [...result.message_keys.filter(key => key !== 'temporarily_unavailable'), 'server_error'] };
   } catch {
     console.error(path, 'Invalid response', response.status);
-    const failure = response.status < 500 && !response.ok ? 'invalid_request' : 'server_error';
+    // API Gateway answers 429 itself when the shared daily limit or the rate limit is reached; that is not the resident's mistake.
+    const failure = response.status === 429 ? 'service_busy' : response.status < 500 && !response.ok ? 'invalid_request' : 'server_error';
     return emptyResult(body.language, 'unavailable', [failure]);
   }
 }
@@ -405,6 +406,7 @@ async function start(): Promise<void> {
     const inputs = questions.map(question => {
       const label = element('label', 'field', question.text);
       const input = element('input');
+      input.name = `answer_${question.id}`;
       input.maxLength = 400;
       input.required = true;
       label.append(input);
@@ -665,6 +667,8 @@ async function start(): Promise<void> {
           show(urgent);
         }
         if (!payload.demo_id) await saveOffline(payload);
+        // Don't leave "Checking your report…" behind: say it was saved for later.
+        if (!urgent) assessmentStatus.textContent = queueNotice.textContent ?? '';
         return;
       }
       const requestBody = { ...payload, slow_network: payload.slow_network || slowNetwork };
@@ -675,11 +679,11 @@ async function start(): Promise<void> {
       if (ticket !== generation) return;
       if (performance.now() - started > 15000) slowNetwork = true;
       networkFailed = response.message_keys.includes('connection_error');
-      const failure = response.message_keys.find(key => key === 'connection_error' || key === 'server_error');
+      const failure = response.message_keys.find(key => key === 'connection_error' || key === 'server_error' || key === 'service_busy');
       if (failure || response.status === 'conflict') {
         retryPayload = payload;
-        retryWithoutPhoto = Boolean(payload.photo && failure);
-        slowNetwork = true;
+        retryWithoutPhoto = Boolean(payload.photo && failure && failure !== 'service_busy');
+        if (failure !== 'service_busy') slowNetwork = true;
       }
       if (networkFailed && !payload.demo_id) await saveOffline(payload);
       const outcome = response.diagnosis?.outcome;
@@ -722,6 +726,14 @@ async function start(): Promise<void> {
     if (placing) return;
     const values = Object.fromEntries(fieldNames.map(key => [key, fields[key].value.trim()]));
     if (!values.scope) delete values.scope;
+    if (!values.symptoms) {
+      // Nothing to assess yet: point at the empty fields without spending a request.
+      const missing = (['scope', 'symptoms', 'weather_usage'] as const).filter(key => !values[key]);
+      for (const key of fieldNames) clearFieldError(key);
+      showFieldErrors([...missing]);
+      fields[missing[0]].focus();
+      return;
+    }
     placing = true;
     let area;
     try { area = selectedDemo ? undefined : await aroundMe?.reportArea(values.location ?? ''); } finally { placing = false; }

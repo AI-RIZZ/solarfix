@@ -432,7 +432,7 @@
   "report_form": "Butiran masalah",
   "report_progress": "Butiran laporan diisi",
   "report_privacy": "Jangan sertakan nama, nombor telefon atau maklumat peribadi lain.",
-  "report_limits": "Berdasarkan laporan anda. SolarFix tidak dapat membaca bateri anda.",
+  "report_limits": "Ditulis oleh AI berdasarkan laporan anda, jadi mungkin ada kesilapan. SolarFix tidak dapat membaca bateri anda.",
   "report_details": "Cara maklumat anda digunakan",
   "report_saved": "Pelayar ini mengingati bahasa dan ID peranti. Nombor penjaga disimpan pada peranti ini. Memadam data pelayar juga memadam laporan yang belum dihantar.",
   "report_local": "Penilaian tempatan menggunakan contoh jawapan. Pelayan pratonton menyimpan kes dalam memori sehingga 24 jam.",
@@ -578,5 +578,9 @@
   "ef_duration_named": "Lebih kurang berapa lama anda mahu guna {name}?",
   "ef_cook_duration": "Biasanya berapa lama anda masak nasi?",
   "ef_together": "Anda boleh guna:",
-  "ef_ready_for_later": "Masih cukup untuk:"
+  "ef_ready_for_later": "Masih cukup untuk:",
+  "service_busy": "SolarFix sedang sibuk atau had hari ini sudah habis. Sila cuba lagi nanti.",
+  "text_too_long": "Mesej anda terlalu panjang. Pastikan kurang daripada 2,000 aksara.",
+  "chat_ai_notice": "Jawapan ditulis oleh AI dan mungkin salah. Semak dengan penjaga kampung sebelum bertindak.",
+  "explain_low_sun_reported": "Anda melaporkan kurang cahaya matahari, tetapi anggaran kawasan menunjukkan cahaya matahari biasa, jadi cuaca di rumah anda mungkin berbeza. Bateri anda mungkin kurang dicas."
 }

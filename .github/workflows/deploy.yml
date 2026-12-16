@@ -88,13 +88,17 @@ jobs:
           role-session-name: SolarFix-${{ github.run_id }}
       - name: Deploy SAM stack
         if: inputs.deploy
+        env:
+          SOLARFIX_ALARM_EMAIL: ${{ vars.SOLARFIX_ALARM_EMAIL }}
         run: |
+          alarm=()
+          if [ -n "$SOLARFIX_ALARM_EMAIL" ]; then alarm=("AlarmEmail=$SOLARFIX_ALARM_EMAIL"); fi
           sam deploy --template-file infra/template.yaml \
             --stack-name "$STACK_NAME" --region "$AWS_REGION" \
             --s3-bucket "$SAM_DEPLOY_BUCKET" --s3-prefix solarfix-preview \
             --capabilities CAPABILITY_NAMED_IAM \
             --parameter-overrides "PrimaryModel=$SOLARFIX_PRIMARY_MODEL" "RefusalModel=$SOLARFIX_REFUSAL_MODEL" "PhotoAnalysis=$SOLARFIX_PHOTO_ANALYSIS" \
-              "GatewayModel=$SOLARFIX_GATEWAY_MODEL" \
+              "GatewayModel=$SOLARFIX_GATEWAY_MODEL" "${alarm[@]}" \
             --no-confirm-changeset --no-fail-on-empty-changeset
       - name: Publish the website
         if: inputs.deploy
