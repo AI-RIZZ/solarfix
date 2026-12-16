@@ -5,6 +5,7 @@ type Row = Parameters<typeof offlineEnergy>[0][number];
 type Defaults = Parameters<typeof offlineEnergy>[1];
 type Detail = Row & {action?: string; wh?: number};
 type Answer = {
+  requested?: number; excess?: number; alternative?: number; device?: string;
   fire_warning?: boolean; freed?: number; inverter_check?: boolean; nominal_watts?: number;
   code: string; name?: string; amount?: number; minutes?: number; theoretical?: number;
   delta?: number; reserve?: number; left?: number; combined?: boolean; details?: Detail[]; proposal?: Row[];
@@ -22,6 +23,7 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
   const log = node('log'), input = node<HTMLInputElement>('input'), send = node<HTMLButtonElement>('send');
   const clear = node<HTMLButtonElement>('clear');
   const turns: Turn[] = [];
+  const history: unknown[] = [];
   let version = 0, allocated = 0, context: unknown, pending: AbortController | undefined;
   let mode = '';
   let pendingQuestion: string | undefined;
@@ -110,6 +112,13 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
     const numerical = runtime || a.code === 'short';
     if (runtime) parent.append(element('p','ef-note',t('runtime_estimate')));
     parent.append(element('strong',numerical?'ef-result':'ef-message',title));
+    if (a.code === 'horizon' && a.requested !== undefined) {
+      parent.append(element('p','',t('time_over').replace('{energy}',wh(a.requested)).replace('{time}',time(Math.round(a.excess!*60)))));
+      if (a.alternative !== undefined && a.device)
+        parent.append(element('p','',t('alternative') + ' · ' + label(a.device) + ' · ' + (a.alternative ? time(Math.floor(a.alternative*60)) : '0 h')));
+    }
+    if (a.amount !== undefined && !a.name && ['balance','allocated'].includes(a.code))
+      parent.append(element('strong','ef-projection',wh(a.amount)));
     if (a.fire_warning) parent.append(element('p','',text('fire_call_999')));
     if (a.code === 'saving_shortfall' && a.amount !== undefined)
       parent.append(element('p','',t('shortfall') + ' · ' + wh(a.amount)));
@@ -209,6 +218,7 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
         pending?.abort();
         pending = undefined;
         turn.status = 'cancelled';
+        history.length = 0;
         context = pendingQuestion = undefined;
         render();
         input.focus();
@@ -232,7 +242,7 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
       if (!navigator.onLine) throw Error();
       const response = await fetch('/energy-plan',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
         signal:controller.signal,body:JSON.stringify({id,version,language:document.documentElement.lang,
-          rows:items,context:previous,pending_question:clarification,message})});
+          rows:items,history,context:previous,pending_question:clarification,message})});
       if (!response.ok) throw Error();
       const data = await response.json();
       if (pending !== controller || turn.version !== version) return;
@@ -242,6 +252,11 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
       turn.answer = data.result;
       turn.status = data.result.code === 'cancel' ? 'cancelled' : 'ready';
       context = data.context ?? undefined;
+      if (data.result.code === 'cancel') history.length = 0;
+      if (context && ['fits','budget','runtime','none','short','over'].includes(data.result.code)) {
+        if (JSON.stringify(history.at(-1)) !== JSON.stringify(context)) history.push(context);
+        if (history.length > 4) history.splice(1, 1);
+      }
       pendingQuestion = typeof data.pending_question === "string" ? data.pending_question : undefined;
     } catch {
       if (pending === controller) turn.status = navigator.onLine ? 'error' : 'offline';
@@ -259,9 +274,17 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
     }
   }
 
+  function validInput() {
+    const tooLong = Array.from(input.value).length > 500;
+    const blank = input.value.length > 0 && !input.value.trim();
+    node('length').textContent = t(tooLong ? 'overlength' : blank ? 'blank' : 'limit');
+    input.setCustomValidity(tooLong ? t('overlength') : blank ? t('blank') : '');
+    return !tooLong && !blank;
+  }
+  input.addEventListener('input', validInput);
   node('form').addEventListener('submit',event => {
     event.preventDefault();
-    if (pending || !input.value.trim()) return;
+    if (pending || !validInput() || !input.value.trim()) return;
     const question = input.value.trim();
     input.value = '';
     input.blur();
@@ -270,6 +293,7 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
   clear.addEventListener('click',() => {
     pending?.abort();
     pending = context = pendingQuestion = undefined;
+    history.length = 0;
     turns.length = 0;
     render();
     input.focus();
@@ -278,9 +302,11 @@ export function mountForecaster(items: Row[], defaults: Defaults, allowance: num
     allocated = total;
     if (changed) {
       version++;
+      history.length = 0;
       pending?.abort();
       pending = context = pendingQuestion = undefined;
       for (const turn of turns) {
+        turn.context = turn.pendingQuestion = undefined;
         if (!['cancelled','applied'].includes(turn.status)) turn.status = 'stale';
       }
     }

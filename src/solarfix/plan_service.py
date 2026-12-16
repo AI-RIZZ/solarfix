@@ -10,6 +10,7 @@ from threading import Lock, BoundedSemaphore
 from time import monotonic
 
 from solarfix.contracts import decode_json, encode_json
+from solarfix.conversation import direct, ratings, schedule
 from solarfix.energy import ALIAS_GROUPS, ALIASES
 from solarfix.planning import INTENT, REQUEST, check, forecast, snapshot
 from solarfix.safety import clean_text, concerns_in, redact, contains_personal_marker
@@ -37,6 +38,11 @@ Return a complete NEW scenario. Previous is only for follow-ups. For 'actually t
 the quantity, keep all other constraints. For 'need to cook rice also' append a reserve step
 for rice cooker. 'Half hour' then supplies hours=0.5 for that step. Do not carry over
 unrelated hypotheticals. Use confirmed rows for references and avoid double counting.
+Use balance for remaining energy, allocated for saved consumption (empty steps for total,
+one use step for one device). Use new for a separate maximum-runtime target and rate for
+a saved wattage change. Use sessions for daily repetition with per-session durations.
+For sequential loads mark continuous refrigeration background=true when concurrent.
+Edit previous hypothetical steps in place unless the resident specifies the saved plan.
 kind plan: steps in order. use = additional use of existing or ordinary appliance, omit
 hours for maximum common runtime, fixed hours for consumption. For sequential questions
 set sequential=true, include each duration once and omit hours for the final runtime target. Set horizon in
@@ -149,11 +155,32 @@ def _accept(intent, message, ctx):
         return step.get("watts", step.get("kilowatts", 0) * 1000)
 
     powers = {(s["name"], rating(s)) for s in (ctx or {}).get("steps", [])}
-    stated = {float(value) * (1000 if unit.startswith("k") else 1)
-              for value, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(kw|w|watts?)\b", message.lower())}
+    evidence = ratings(message.casefold())
+    if evidence is None:
+        return dict(kind="rating_question", steps=[])
+    if evidence and intent["kind"] == "plan" and set(evidence) - {s["name"] for s in intent["steps"]}:
+        return dict(kind="rating_question", steps=[])
     for step in intent["steps"]:
-        if rating(step) and rating(step) not in stated and (step["name"], rating(step)) not in powers:
+        name = step["name"]
+        value = Decimal(str(rating(step)))
+        if name in evidence:
+            supplied, average = evidence[name]
+            if value and value != supplied:
+                return dict(kind="rating_question", steps=[])
+            if not value:
+                step["watts"] = supplied
+            if average:
+                step["power_basis"] = "average"
+            elif step.get("power_basis") == "average":
+                return dict(kind="rating_question", steps=[])
+        elif value and (name, value) not in powers:
             raise ValueError
+        elif step.get("power_basis") == "average" and not any(
+            old["name"] == name and rating(old) == value and old.get("power_basis") == "average"
+            for old in (ctx or {}).get("steps", [])
+        ):
+            return dict(kind="rating_question", steps=[])
+    check(INTENT, intent)
     return intent
 
 
@@ -390,6 +417,8 @@ class PlannerService:
             # so recognise their bounds here without exposing them to Bedrock.
             numeric = numeric_runtime(raw_message, ctx) if code in (None, "conflict") else None
             duration_limit = code in (None, "conflict") and explicit_duration_limit(raw_message, ctx)
+            if code in (None, "conflict") and re.search(r"\b\d{5,}\s+(?:fans?|lights?|tvs?|irons?|kipas)\b", raw_message.casefold()):
+                code = "quantity_limit"
             if duration_limit:
                 answer, intent = {"code": "horizon"}, ctx
             elif numeric and numeric[0]:
@@ -401,8 +430,13 @@ class PlannerService:
                     answer["fire_warning"] = bool(set(hazards) & {"smoke", "fire", "burning_smell"})
             else:
                 vague_cooking = bool(VAGUE_COOKING_RESERVE.search(message.casefold()))
-                intent = (dict(kind="clarify", steps=[]) if vague_cooking
-                          else numeric[1] if numeric else fill_pending_duration(message, ctx, data["rows"]))
+                intent = direct(message, ctx, data.get("history", []), data["rows"])
+                if intent is None:
+                    intent = schedule(message)
+                if intent is None and vague_cooking:
+                    intent = dict(kind="clarify", steps=[])
+                if intent is None:
+                    intent = numeric[1] if numeric else fill_pending_duration(message, ctx, data["rows"])
                 if intent is None:
                     intent = explicit_intent(message, ctx, prior_question)
                 if intent is None and self.mode == "live":
@@ -419,13 +453,17 @@ class PlannerService:
                         check(INTENT, intent)
                     except (ArithmeticError, ValueError):
                         intent = dict(kind="conflict", steps=[])
+                try:
+                    check(INTENT, intent)
+                except ValueError:
+                    intent = dict(kind="conflict", steps=[])
                 planning_intent = deepcopy(intent)
                 # A clear maximum-runtime question must not trigger the fixed-duration
                 # requirement for a new row. Explicit durations stay intact.
                 if planning_intent["kind"] == "plan" and re.search(r"\b(?:how long|berapa lama)\b", message.casefold()):
                     for step in planning_intent["steps"]:
-                        if step["action"] == "add" and "hours" not in step and "minutes" not in step:
-                            step["action"] = "use"
+                        if step["action"] == "add" and "hours" not in step and "minutes" not in step and not planning_intent.get("sequential"):
+                            step["action"] = "new"
                 intent = deepcopy(planning_intent)
                 if FEASIBILITY.search(message.casefold()) and planning_intent["kind"] == "plan":
                     planning_intent["inverter_check"] = True
@@ -435,7 +473,9 @@ class PlannerService:
                 if answer["code"] == "conflict":
                     # Kind and step count only, never the message, so rejected questions can be traced.
                     log.warning("event=planner_conflict kind=%s steps=%d", intent["kind"], len(intent["steps"]))
-                if answer["code"] in ("clarify", "cold"):
+                if answer["code"] in ("balance", "allocated", "largest", "recall", "rating_question"):
+                    intent = ctx
+                elif answer["code"] in ("clarify", "cold", "quantity_question"):
                     # Retain the actual unresolved question, not an empty clarify intent.
                     next_question = (prior_question or message)[:500]
                     intent = ctx

@@ -140,7 +140,8 @@ for(const width of [1440,390,768,320]){
      await tap('#ef-clear');
      await p.unroute('**/energy-plan');
    }
-   await ask('20 lights for 20 hours','won’t fit');
+   await ask('20 lights for 20 hours','Not quite enough for that');
+   assert.match(await p.locator('.ef-answer').last().innerText(), /Short by · 1,000 Wh/);
    assert.equal(await p.locator(apply).count(),0);
    await balance('3,000');
    await tap('#ef-clear');

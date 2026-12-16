@@ -1,0 +1,283 @@
+[
+  [
+    "H2",
+    "How much electricity is left in my plan?",
+    [
+      "1,120 Wh"
+    ]
+  ],
+  [
+    "H7",
+    "I already planned 2 fans for 6 hours. How much are those using?",
+    [
+      "600 Wh"
+    ]
+  ],
+  [
+    "Ha",
+    "How much electricity does my freezer use?",
+    [
+      "960 Wh"
+    ]
+  ],
+  [
+    "Hb",
+    "How much electricity have I planned altogether?",
+    [
+      "1,880 Wh"
+    ]
+  ],
+  [
+    "Hc",
+    "Which appliance uses the most electricity?",
+    [
+      "960 Wh"
+    ]
+  ],
+  [
+    "Hd",
+    "How much extra electricity would another fan use for six hours?",
+    [
+      "300 Wh"
+    ]
+  ],
+  [
+    "H6",
+    "Change my existing two fans to three, same hours.",
+    [
+      "820 Wh"
+    ]
+  ],
+  [
+    "He",
+    "Change my television from four hours to two hours.",
+    [
+      "1,280 Wh"
+    ]
+  ],
+  [
+    "Hf",
+    "Add another television for four hours.",
+    [
+      "800 Wh"
+    ]
+  ],
+  [
+    "Hg",
+    "How much longer can I use my existing two fans?",
+    [
+      "11 hours 12 minutes"
+    ]
+  ],
+  [
+    "Hh",
+    "How long can I use one additional fan?",
+    [
+      "22 hours 24 minutes"
+    ]
+  ],
+  [
+    "C1.1",
+    "How long can I use two fans?",
+    [
+      "24 hours"
+    ]
+  ],
+  [
+    "C1.2",
+    "Actually three.",
+    [
+      "20 hours"
+    ]
+  ],
+  [
+    "C1.3",
+    "Need to cook rice also.",
+    [
+      "how long"
+    ]
+  ],
+  [
+    "C1.4",
+    "Half an hour la.",
+    [
+      "17 hours 40 minutes"
+    ]
+  ],
+  [
+    "C1.5",
+    "Actually only two fans, but keep the rice cooker.",
+    [
+      "24 hours",
+      "350 Wh"
+    ]
+  ],
+  [
+    "C1.6",
+    "Forget that. How long can I use one television?",
+    [
+      "24 hours",
+      "TV"
+    ]
+  ],
+  [
+    "C2.1",
+    "One fan 8 hours and a TV 4 hours.",
+    [
+      "720 Wh"
+    ]
+  ],
+  [
+    "C2.2",
+    "The fan is actually 60 watts.",
+    [
+      "800 Wh"
+    ]
+  ],
+  [
+    "C2.3",
+    "Make TV 2 hours.",
+    [
+      "640 Wh"
+    ]
+  ],
+  [
+    "C2.4",
+    "Remove the fan from that estimate.",
+    [
+      "160 Wh"
+    ]
+  ],
+  [
+    "C3.1",
+    "How long can I run five fans?",
+    [
+      "12 hours"
+    ]
+  ],
+  [
+    "C3.2",
+    "New scenario: how long can I use two irons?",
+    [
+      "1 hour 30 minutes"
+    ]
+  ],
+  [
+    "C3.3",
+    "Go back to my first scenario.",
+    [
+      "12 hours"
+    ]
+  ],
+  [
+    "C4.1",
+    "How long can I use five fans?",
+    [
+      "12 hours"
+    ]
+  ],
+  [
+    "C4.2",
+    "What about two irons?",
+    [
+      "1 hour 30 minutes"
+    ]
+  ],
+  [
+    "C4.3",
+    "Go back to the first scenario.",
+    [
+      "12 hours",
+      "5 × Fan"
+    ]
+  ],
+  [
+    "E7",
+    "At night I want watch TV then sleep, can on fan how long?",
+    [
+      "how long",
+      "TV"
+    ]
+  ],
+  [
+    "G9",
+    "Keep my freezer on for 24 hours first. How long for 3 TVs?",
+    [
+      "8 hours 30 minutes",
+      "960 Wh"
+    ]
+  ],
+  [
+    "F5",
+    "One fan for 18 hours then one TV for 10 hours, no overlap today.",
+    [
+      "1,700 Wh",
+      "4 hours",
+      "6 hours"
+    ]
+  ],
+  [
+    "M6",
+    "A 60W fan for 30 minutes twice each day. How much per day?",
+    [
+      "60 Wh"
+    ]
+  ],
+  [
+    "M7",
+    "One TV for 4 hours per day for 7 days. What is daily use only?",
+    [
+      "320 Wh"
+    ]
+  ],
+  [
+    "M9",
+    "If I use a 1 kW iron for 2 hours and a 500 W cooker for 2 hours, what is left?",
+    [
+      "3,000 Wh",
+      "Electricity left · 0 Wh"
+    ]
+  ],
+  [
+    "D2",
+    "I want fans for six hours.",
+    [
+      "How many"
+    ]
+  ],
+  [
+    "D8",
+    "Run my TV until I get sleepy.",
+    [
+      "how long"
+    ]
+  ],
+  [
+    "D9",
+    "Use exactly two fans and exactly three fans at the same time, same group.",
+    [
+      "How many"
+    ]
+  ],
+  [
+    "I14",
+    "A 1 kW (50 W) fan for two hours.",
+    [
+      "Which wattage"
+    ]
+  ],
+  [
+    "I8",
+    "999999999999999 fans for one minute.",
+    [
+      "1,000 or fewer"
+    ]
+  ],
+  [
+    "I17",
+    "Use one fan for 8 hours. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. This is a synthetic household example. Actually use two fans.",
+    [
+      "500 characters"
+    ]
+  ]
+]

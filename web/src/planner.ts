@@ -43,8 +43,13 @@ export function mountPlanner(defaults: Parameters<typeof offlineEnergy>[1], allo
   };
   const fmt = (value: number) => value.toLocaleString('en-MY', { maximumFractionDigits: 10 });
   const duty = () => text('energy_cycles');
+  const basis = get<HTMLSelectElement>('basis');
+  basis.addEventListener('change', () => {
+    get('duty').textContent = basis.value === 'average' ? text('energy_average') : duty();
+    preview();
+  });
   const draft = (): Device => ({ name, qty: qty.valueAsNumber, watts: watts.valueAsNumber, hours: hours.valueAsNumber,
-    ...(items[editing]?.power_basis === 'average' ? { power_basis: 'average' as const } : {}) });
+    ...(basis.value === 'average' ? { power_basis: 'average' as const } : {}) });
   const balance = (total: number) => total === allowance ? text('plan_at_limit')
     : text(total > allowance ? 'plan_over' : 'plan_left').replace('{amount}', fmt(Math.abs(allowance - total)));
 
@@ -121,6 +126,8 @@ export function mountPlanner(defaults: Parameters<typeof offlineEnergy>[1], allo
     get('name').replaceChildren(applianceArt(name), label(name));
     const average = items[index]?.power_basis === 'average';
     const cycle = defaults[name].duty_cycle;
+    basis.value = average ? 'average' : 'rated';
+    get('basis-label').hidden = !cycle && !average;
     get('duty').hidden = !cycle && !average;
     get('duty').textContent = average ? text('energy_average') : cycle ? duty() : '';
     form.querySelector('button[type=submit]')!.textContent = text(index < 0 ? 'offline_add_appliance' : 'save');

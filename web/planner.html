@@ -268,11 +268,12 @@
     </div>
     <div id="ef-log" role="log" aria-labelledby="ef-heading" hidden></div>
     <form id="ef-form">
-      <input type="text" required id="ef-input" aria-label="{{ef_ask}}" data-label="ef_ask" placeholder="{{ef_ask}}" data-placeholder="ef_ask" maxlength="500" autocomplete="off" enterkeyhint="send">
+      <input type="text" required id="ef-input" aria-label="{{ef_ask}}" data-label="ef_ask" placeholder="{{ef_ask}}" data-placeholder="ef_ask" aria-describedby="ef-length" autocomplete="off" enterkeyhint="send">
       <button type="submit" id="ef-send" aria-label="{{ef_send}}" data-label="ef_send">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8"/></svg>
       </button>
     </form>
+    <small id="ef-length" aria-live="polite" data-text="ef_limit">{{ef_limit}}</small>
     <div class="ef-foot"><span id="ef-mode"></span><button type="button" class="plan-link" id="ef-clear" hidden data-text="ef_clear">{{ef_clear}}</button></div>
   </section>
   <div class="ef-ledger">
@@ -317,6 +318,12 @@
           <span id="plan-hours-error" class="plan-error" hidden></span>
         </label>
       </div>
+      <label id="plan-basis-label" hidden><span data-text="plan_basis">{{plan_basis}}</span>
+        <select id="plan-basis">
+          <option value="rated" data-text="plan_rated">{{plan_rated}}</option>
+          <option value="average" data-text="plan_average">{{plan_average}}</option>
+        </select>
+      </label>
       <input type="range" id="plan-slider" min="0" max="24" step=".25" data-label="plan_hours_slider" aria-label="{{plan_hours_slider}}">
       <div class="plan-scale" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
       <p class="plan-note" id="plan-duty" hidden></p>

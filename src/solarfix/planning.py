@@ -24,10 +24,12 @@ def obj(properties, *required):
 POWER_BASIS = {"enum": ["rated", "average"]}
 STEP = obj({**FIELDS, "power_basis": POWER_BASIS, "minutes": {**NUM, "maximum": 1440},
             "kilowatts": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
-            "action": {"enum": ["use", "add", "more", "set", "remove", "count", "reserve", "less"]}},
+            "sessions": {"type": "integer", "minimum": 1, "maximum": 1440},
+            "background": {"type": "boolean"},
+            "action": {"enum": ["new", "rate", "use", "add", "more", "set", "remove", "count", "reserve", "less"]}},
            "name", "action")
 INTENT = obj({
-    "kind": {"enum": ["plan", "compare", "largest", "save", "all", "battery", "clarify", "later",
+    "kind": {"enum": ["daily_scope", "balance", "allocated", "quantity_question", "rating_question", "recall", "plan", "compare", "largest", "save", "all", "battery", "clarify", "later",
                       "unsupported", "unrelated", "cancel", "units", "conflict", "cold", "options"]},
     "steps": {"type": "array", "maxItems": 10, "items": STEP},
     "reserve": NUM,
@@ -49,6 +51,7 @@ REQUEST = obj({
     "version": {"type": "integer", "minimum": 0, "maximum": 2**31},
     "id": {"type": "string", "pattern": "^[a-f0-9-]{36}$"},
     "message": {"type": "string", "minLength": 1, "maxLength": 500},
+    "history": {"type": "array", "maxItems": 4, "items": INTENT},
     "context": INTENT, "pending_question": {"type": "string", "minLength": 1, "maxLength": 500}, "language": {"enum": ["en", "ms", "iba"]},
 }, "rows", "version", "id", "message", "language")
 
@@ -112,6 +115,16 @@ def forecast(original, intent):
     def reply(code, **fields):
         return dict(code=code, **fields)
 
+    if kind == "balance":
+        return reply(kind, amount=balance)
+    if kind == "allocated":
+        if len(steps) > 1:
+            return reply("clarify")
+        if not steps:
+            return reply(kind, amount=snap["allocated"])
+        name = steps[0]["name"]
+        selected = [r for r in rows if r["name"] == name]
+        return reply(kind, name=name, amount=total(selected)) if selected else reply("missing", name=name)
     percentage = {"fraction", "percent"} & intent.keys()
     absolute = {"reserve", "reserve_kwh"} & intent.keys()
     if len(percentage) > 1 or len(absolute) > 1 or (percentage and absolute and not intent.get("additive")):
@@ -142,6 +155,12 @@ def forecast(original, intent):
             if hours > 24:
                 return reply("horizon")
             step["hours"] = hours.quantize(D("0.000000000001")).normalize()
+        if "sessions" in step:
+            if "hours" not in step or step["action"] not in ("use", "add", "reserve"):
+                return reply("conflict")
+            step["hours"] = D(str(step["hours"])) * step["sessions"]
+            if step["hours"] > 24:
+                return reply("horizon")
         if "kilowatts" in step:
             if "watts" in step:
                 return reply("conflict")
@@ -209,8 +228,19 @@ def forecast(original, intent):
     if any(D(str(s.get("hours", 0))) > horizon and s["action"] in ("use", "add") for s in steps):
         return reply("horizon")
     if intent.get("sequential"):
-        horizon -= sum(D(str(s.get("hours", 0))) for s in steps if s["action"] in ("use", "add"))
+        horizon -= sum(D(str(s.get("hours", 0))) for s in steps if s["action"] in ("use", "add") and not s.get("background"))
         if horizon < 0:
+            if all(s["action"] in ("use", "add") and "hours" in s for s in steps):
+                requested = [dict(name=s["name"], qty=s.get("qty", 1), hours=s["hours"],
+                                  watts=s.get("watts", DEFAULTS[s["name"]]["watts"]),
+                                  power_basis=s.get("power_basis", "rated")) for s in steps]
+                last = requested[-1]
+                alternative = D(str(last["hours"])) + horizon
+                eligible = not steps[-1].get("background") and last["name"] not in COOL
+                answer = reply("horizon", excess=-horizon, requested=total(requested))
+                if eligible and alternative >= 0 and total(requested[:-1]+[{**last,"hours":alternative}]) <= balance-reserve:
+                    answer.update(alternative=alternative, device=last["name"])
+                return answer
             return reply("horizon")
     targets, details, comparisons = [], [], []
     freed = D(0)
@@ -219,9 +249,19 @@ def forecast(original, intent):
     for pos, step in enumerate(steps):
         name, action = step["name"], step["action"]
         matches = [r for r in rows if r["name"] == name]
-        if len(matches) > 1 and kind != "all" and (action != "add" or len({r["watts"] for r in matches}) > 1):
+        if action in ("new", "add"):
+            matches = []
+        if len(matches) > 1 and kind != "all":
             return reply("which", name=name)
         old = original[pos] if kind == "all" else matches[0] if matches else None
+        if action == "rate":
+            if not old or "watts" not in step:
+                return reply("clarify")
+            if old.get("power_basis") == "average" and not step.get("power_basis"):
+                return reply("rating_question")
+            old.update(watts=step["watts"], power_basis=step.get("power_basis", "rated"))
+            details.append(dict(**old, action="set"))
+            continue
         qty = step.get("qty", old["qty"] if old and action != "add" else 1)
         watts = step.get("watts", old["watts"] if old else DEFAULTS[name]["watts"])
         hours = step.get("hours")
@@ -293,6 +333,8 @@ def forecast(original, intent):
             if old:
                 horizon = min(horizon, 24 - D(str(old["hours"])))
             targets.append(row)
+            if action == "new":
+                action = "use"
         elif hours:
             if action == "use" and old:
                 if qty != old["qty"] or watts != old["watts"] or row.get("power_basis") != old.get("power_basis"):
@@ -330,6 +372,8 @@ def forecast(original, intent):
             return reply("clarify")
         if kind != "all":
             for target in targets:
+                if any(s["name"] == target["name"] and s["action"] == "new" for s in steps):
+                    continue
                 for r in rows:
                     if r["name"] == target["name"]:
                         horizon = min(horizon, 24 - D(str(r["hours"])))
