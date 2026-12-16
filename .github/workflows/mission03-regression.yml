@@ -2,7 +2,7 @@ name: Mission 03 regression verification
 
 on:
   push:
-    branches: ['solarfix/contextual-query-fix']
+    branches: ['solarfix/contextual-query-fix', 'solarfix/quantified-reservation-fix']
   workflow_dispatch:
 
 permissions:
