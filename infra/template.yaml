@@ -111,6 +111,12 @@ Resources:
                 Condition:
                   ArnEquals:
                     'bedrock:InferenceProfileArn': !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PrimaryModel}'
+              - !If
+                - UseGateway
+                - Effect: Allow
+                  Action: execute-api:Invoke
+                  Resource: arn:aws:execute-api:ap-southeast-5:147826551593:1g88vhzioi/prod/POST/v1/converse
+                - !Ref AWS::NoValue
 
   AreaHandler:
     Type: AWS::Serverless::Function
@@ -122,13 +128,16 @@ Resources:
       Runtime: python3.12
       Architectures: [x86_64]
       MemorySize: 256
-      Timeout: 15
+      # The gateway's 10s, then Bedrock's 9s, plus DynamoDB and spare.
+      Timeout: 25
       LoggingConfig: {LogGroup: !Ref AreaLogs}
       Environment:
         Variables:
           SOLARFIX_AREA_TABLE: !Ref AroundMeEvents
           SOLARFIX_AREA_KEY: !Sub '{{resolve:secretsmanager:${AroundMeKey}:SecretString:::}}'
           SOLARFIX_PRIMARY_MODEL: !Ref PrimaryModel
+          SOLARFIX_GATEWAY_MODEL: !Ref GatewayModel
+          SOLARFIX_GATEWAY_URL: !If [UseGateway, 'https://1g88vhzioi.execute-api.ap-southeast-5.amazonaws.com/prod/v1/converse', '']
 
   AreaApi:
     Type: AWS::Serverless::Api

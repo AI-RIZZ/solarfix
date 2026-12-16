@@ -185,6 +185,10 @@ def test_context_excludes_own_reports_and_only_accepts_safe_model_addendum():
     assert service.report(payload, lambda *_: unsafe) == (200, {'status': 'complete'})
     assert service.report({**payload, 'device_nonce': str(uuid4())}, explain)[0] == 400
 
+    def failing(*_):
+        raise TimeoutError
+    assert service.report(payload, failing) == (200, {'status': 'complete'})
+
 
 def test_dynamodb_conditional_failure_and_other_failures_are_distinguished(monkeypatch):
     class Table:
