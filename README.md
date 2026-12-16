@@ -26,7 +26,7 @@ flowchart LR
 
 The phone loads the website from CloudFront, which also passes API calls to API Gateway. API Gateway limits requests, then a Lambda function handles each report. It asks Claude through the CendekiAwan gateway first, and falls back to Amazon Bedrock if the gateway is slow or refuses. Every Bedrock call carries the SolarFix guardrail, and the resident's words are checked with it before a gateway call. Cases and Around me reports are kept in DynamoDB. Everything is defined in [infra/template.yaml](infra/template.yaml). The model choice is explained in [docs/model-choice.md](docs/model-choice.md).
 
-Model: Claude Haiku 5.5, through the CendekiAwan gateway, with Claude Haiku 4.5 on Amazon Bedrock as the fallback. Why: our users need short, safe answers fast and at low cost, the safety-critical parts are enforced in code, and on the live site Haiku 5.5 answered chat in a median 3.5 s.
+Model: Claude Haiku 5.5 through the CendekiAwan gateway, with global.anthropic.claude-haiku-4-5-20251001-v1:0 on Amazon Bedrock as the fallback. Why: in our five Lab 2 tests Haiku answered faster on 4 of 5 inputs (median 0.9 s against 1.6 s for Sonnet 4.6) with fewer output tokens and about a third of the price per token, and Sonnet was better only where the test had no case figures, which the app always sends.
 
 ## Go back to the last working version
 

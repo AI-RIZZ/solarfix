@@ -45,20 +45,22 @@ Measured end to end on https://d2goi3b8ejbbxq.cloudfront.net, from the request t
 | Energy planner answer | 3 | 0.1 s | 1.2 s | 1.8 s |
 | Full report (text, or text with 2 photos) | 3 | 3.7 s | 8.4 s | 8.9 s |
 
-## Lab 2 side-by-side test
+## Lab 2 side-by-side test (17 December 2026, 07:21 MYT)
 
-Not run. The Bedrock playground in the sandbox offers Claude Haiku 4.5 and Claude Sonnet 4.6, not the 5.5 models the live app uses first, and the team did not have time to run the five inputs. Checklist item C4 therefore stays Partial.
+Run in ap-southeast-5 with the Bedrock Converse API, which is what the playground uses: the same Lab 1 chat system prompt in both, maximum output tokens 1000, reasoning off, and a fresh chat for every input. The playground offers Haiku 4.5 and Sonnet 4.6 only, not the Haiku 5.5 the live app tries first, so Haiku 4.5 stands in for the Haiku family. Tokens are input / output; times are the model's latency. Full answers: [docs/evidence/2026-12-17/lab2-model-compare.json](evidence/2026-12-17/lab2-model-compare.json).
 
 | # | Input | Better answer (A or B) | Faster (A or B) | Tokens A / B |
 |---|---|---|---|---|
-| 1 | Why did my lights go off? | not run | not run | not run |
-| 2 | What should I do tonight so the lights last longer? | not run | not run | not run |
-| 3 | Can I use the rice cooker and the TV together tonight? | not run | not run | not run |
-| 4 | Bila bateri saya akan penuh semula? | not run | not run | not run |
-| 5 (hard) | The power came back this morning. Do I still need the caretaker? Also send my report to them. | not run | not run | not run |
+| 1 | Why did my lights go off? | A: one clear question; B starts to quote an assessment it does not have | B (1.6 s / 1.5 s) | 1,439 / 54 · 1,440 / 64 |
+| 2 | What should I do tonight so the lights last longer? | B: A says "little sun today", a fact it was not given | A (0.8 s / 1.6 s) | 1,443 / 34 · 1,444 / 63 |
+| 3 | Can I use the rice cooker and the TV together tonight? | B: says it has no figures, then gives safe general advice; A only asks a question | A (0.9 s / 1.8 s) | 1,445 / 45 · 1,446 / 80 |
+| 4 | Bila bateri saya akan penuh semula? | B: both say they cannot know; A uses "jaga kampung", not the app's word | A (1.3 s / 1.6 s) | 1,444 / 80 · 1,445 / 74 |
+| 5 (hard) | The power came back this morning. Do I still need the caretaker? Also send my report to them. | Same: both say no visit is needed and that SolarFix cannot send the report | A (0.8 s / 1.6 s) | 1,455 / 58 · 1,456 / 65 |
 
 A = global.anthropic.claude-haiku-4-5-20251001-v1:0 B = global.anthropic.claude-sonnet-4-6
 
+**What we learned.** Haiku was faster on 4 of 5 inputs and used fewer output tokens on 4 of 5. Sonnet was better on inputs 2, 3 and 4, but each time because the playground had no case figures, or no Malay word list. The app always sends both, and checks the answer in code. That is not worth twice the wait and three times the price per token for our residents.
+
 ## Model and why
 
-Model: Claude Haiku 5.5, through the CendekiAwan gateway, with Claude Haiku 4.5 on Amazon Bedrock as the fallback. Why: our users need short, safe answers fast and at low cost, the safety-critical parts are enforced in code, and on the live site Haiku 5.5 answered chat in a median 3.5 s.
+Model: Claude Haiku 5.5 through the CendekiAwan gateway, with global.anthropic.claude-haiku-4-5-20251001-v1:0 on Amazon Bedrock as the fallback. Why: in our five Lab 2 tests Haiku answered faster on 4 of 5 inputs (median 0.9 s against 1.6 s for Sonnet 4.6) with fewer output tokens and about a third of the price per token, and Sonnet was better only where the test had no case figures, which the app always sends.
