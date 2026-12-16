@@ -4,6 +4,14 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 
 | Key | English | Malay now shown |
 | --- | --- | --- |
+| `notice_requested_length` | That requested response is too long. SolarFix keeps answers short and practical. | Jawapan yang diminta itu terlalu panjang. SolarFix memberi jawapan yang ringkas dan praktikal. |
+| `notice_unsupported_language` | That language is not currently available. SolarFix supports English, Bahasa Melayu and Iban. I’ll continue in {current}. | Bahasa itu belum tersedia. SolarFix menyokong bahasa Inggeris, Bahasa Melayu dan bahasa Iban. Saya akan teruskan dalam {current}. |
+| `notice_unsupported_named` | {language} is not currently available. SolarFix supports English, Bahasa Melayu and Iban. I’ll continue in {current}. | Bahasa {language} belum tersedia. SolarFix menyokong bahasa Inggeris, Bahasa Melayu dan bahasa Iban. Saya akan teruskan dalam {current}. |
+| `notice_iban_partial` | Some wording here is in Bahasa Melayu because the Iban translation is not ready yet. | Sebahagian teks di sini dalam Bahasa Melayu kerana terjemahan Iban belum siap. |
+| `content_refused` | SolarFix cannot help with that request. I can help you understand your household electricity use and solar power system. | SolarFix tidak dapat membantu dengan permintaan itu. Saya boleh bantu anda memahami penggunaan elektrik di rumah dan sistem kuasa solar anda. |
+| `support_abuse` | I’m sorry this is happening. If anyone is in danger now, call 999 and get to a safe place if you can. Talian Kasih 15999 helps with abuse and violence, free, 24 hours a day. SolarFix cannot contact anyone for you. | Saya bersimpati dengan apa yang berlaku. Jika sesiapa dalam bahaya sekarang, hubungi 999 dan pergi ke tempat selamat jika boleh. Talian Kasih 15999 membantu kes penderaan dan keganasan, percuma, 24 jam sehari. SolarFix tidak boleh menghubungi sesiapa bagi pihak anda. |
+| `support_self_harm` | I’m sorry you are going through this. If anyone may be hurt now, call 999. You can talk to someone at Talian Kasih 15999, 24 hours a day, or Talian HEAL 15555, 8 am to midnight. Please also tell a person you trust. SolarFix cannot contact anyone for you. | Saya bersimpati dengan apa yang anda lalui. Jika sesiapa mungkin tercedera sekarang, hubungi 999. Anda boleh berbual dengan seseorang di Talian Kasih 15999, 24 jam sehari, atau Talian HEAL 15555, 8 pagi hingga 12 tengah malam. Beritahu juga orang yang anda percayai. SolarFix tidak boleh menghubungi sesiapa bagi pihak anda. |
+| `injury_call_999` | If someone is hurt or has had an electric shock, call 999 now. Do not touch them if they may still be touching the equipment or cables. | Jika ada orang cedera atau terkena renjatan elektrik, hubungi 999 sekarang. Jangan sentuh mangsa jika dia mungkin masih tersentuh peralatan atau kabel. |
 | `ef_scenario_reserved` | Energy set aside in this estimate | Tenaga disimpan dalam anggaran ini |
 | `ef_scenario_available` | Energy available before the estimated runtime | Tenaga tersedia sebelum tempoh penggunaan yang dianggarkan |
 | `ef_scenario_remaining` | Energy left after the estimated use | Baki tenaga selepas penggunaan yang dianggarkan |
@@ -420,3 +428,12 @@ Written without a native speaker, so they are not used in the app. A reviewer ca
 | `action_low_sun_screen` | Ngena karan mimit agi malam tu tau ngasuh karan nuan tahan lama agi. |
 | `service_busy` | SolarFix benung sibuk tauka had ari tu udah abis. Uji baru lagi. |
 | `chat_ai_notice` | Saut ditulis AI lalu engka salah. Tanya penjaga nuan dulu sebedau ngaga utai. |
+| `notice_requested_length` | Saut ti dipinta nya panjai penuh. SolarFix meri saut ti pandak lalu beguna. |
+| `notice_unsupported_language` | Jaku nya apin bisi ditu. SolarFix ngena jaku Inggeris, jaku Melayu enggau jaku Iban. Aku nerus ngena {current}. |
+| `notice_iban_partial` | Sekeda jaku ditu agi ngena jaku Melayu laban jaku Iban apin sedia. |
+| `content_refused` | SolarFix enda ulih nulung pasal utai nya. Aku ulih nulung nuan nemu pengena karan di rumah enggau sistem solar nuan. |
+| `ef_runtime_estimate` | Kira-kira lama ulih dikena ari peruntukan sehari |
+| `ef_together` | Nuan ulih ngena: |
+| `ef_saved` | Simpan ke ila |
+| `ef_ordinary` | Tu semina kira-kira. Pengena nuan engka bukai. |
+| `ef_details` | Peda kira |
