@@ -226,46 +226,52 @@
       <section id="area-map-card" class="card area-map-card is-loading" aria-labelledby="area-map-title">
         <h2 id="area-map-title" data-text="area_map_title">{{area_map_title}}</h2>
         <p class="area-map-intro" data-text="area_map_intro">{{area_map_intro}}</p>
+        <div class="area-map-bar">
+          <form id="area-map-form" class="area-map-search" role="search">
+            <label class="sr-only" for="area-map-search" data-text="area_map_search">{{area_map_search}}</label>
+            <input id="area-map-search" type="search" list="area-map-names" autocomplete="off" spellcheck="false" placeholder="{{area_map_search}}" data-placeholder="area_map_search">
+            <button type="submit" class="demo-button" data-text="area_map_find">{{area_map_find}}</button>
+            <datalist id="area-map-names"></datalist>
+          </form>
+          <button type="button" class="demo-button area-gps-button" id="area-gps" data-text="area_use_gps">Use my location</button>
+        </div>
         <div class="area-locate">
-          <button type="button" class="demo-button" id="area-gps" data-text="area_use_gps">Use my location</button>
           <div id="area-selected" class="area-selected" hidden></div>
           <button type="button" class="text-button" id="area-forget" data-text="area_forget" hidden>Clear saved area</button>
         </div>
         <div id="area-setup-status" class="share-status" role="status"></div>
         <div id="area-confirm" class="area-confirm" hidden></div>
-        <div class="area-map-tools">
-          <form id="area-map-form" class="area-map-search" role="search">
-            <label class="field"><span data-text="area_map_search">{{area_map_search}}</span><input id="area-map-search" type="search" list="area-map-names" autocomplete="off" spellcheck="false"></label>
-            <button type="submit" class="demo-button" data-text="area_map_find">{{area_map_find}}</button>
-            <datalist id="area-map-names"></datalist>
-          </form>
-          <div class="area-map-layers">
-            <label class="area-checkbox"><input type="checkbox" id="area-map-villages" checked><span class="area-map-key area-map-key-village" aria-hidden="true"></span><span data-text="area_map_villages">{{area_map_villages}}</span> <span id="area-map-village-count"></span></label>
-            <label class="area-checkbox"><input type="checkbox" id="area-map-longhouses" checked><span class="area-map-key area-map-key-longhouse" aria-hidden="true"></span><span data-text="area_map_longhouses">{{area_map_longhouses}}</span> <span id="area-map-longhouse-count"></span></label>
-            <label class="area-checkbox"><input type="checkbox" id="area-map-reports" checked><span class="area-map-key area-map-key-reports" aria-hidden="true"></span><span data-text="area_map_reports">{{area_map_reports}}</span></label>
+        <div class="area-map-stage">
+          <div id="area-map" class="area-map-frame" role="application" data-label="area_map_title" aria-label="{{area_map_title}}"></div>
+          <div class="area-map-bases" role="group" data-label="area_map_view" aria-label="{{area_map_view}}">
+            <button type="button" data-base="street" aria-pressed="true" data-text="area_map_street">{{area_map_street}}</button>
+            <button type="button" data-base="satellite" aria-pressed="false" data-text="area_map_satellite">{{area_map_satellite}}</button>
           </div>
+          <button type="button" class="area-map-whole" id="area-map-reset" data-text="area_map_reset">{{area_map_reset}}</button>
         </div>
-        <div class="area-map-options">
+        <div class="area-map-filters">
+          <div class="area-map-layers">
+            <label class="area-chip"><input type="checkbox" id="area-map-villages" checked><span class="area-map-key area-map-key-village" aria-hidden="true"></span><span data-text="area_map_villages">{{area_map_villages}}</span> <span id="area-map-village-count" class="area-chip-count"></span></label>
+            <label class="area-chip"><input type="checkbox" id="area-map-longhouses" checked><span class="area-map-key area-map-key-longhouse" aria-hidden="true"></span><span data-text="area_map_longhouses">{{area_map_longhouses}}</span> <span id="area-map-longhouse-count" class="area-chip-count"></span></label>
+            <label class="area-chip"><input type="checkbox" id="area-map-reports" checked><span class="area-map-key area-map-key-reports" aria-hidden="true"></span><span data-text="area_map_reports">{{area_map_reports}}</span></label>
+          </div>
           <fieldset class="area-period area-map-period">
             <legend class="sr-only" data-text="area_period">Report period</legend>
             <label><input type="radio" name="area-map-window" value="last_24h"><span data-text="area_day">Last 24 hours</span></label>
             <label><input type="radio" name="area-map-window" value="last_7d" checked><span data-text="area_week">Last 7 days</span></label>
           </fieldset>
-          <div class="area-map-bases" role="group" data-label="area_map_view" aria-label="{{area_map_view}}">
-            <button type="button" data-base="street" aria-pressed="true" data-text="area_map_street">{{area_map_street}}</button>
-            <button type="button" data-base="satellite" aria-pressed="false" data-text="area_map_satellite">{{area_map_satellite}}</button>
-            <button type="button" id="area-map-reset" data-text="area_map_reset">{{area_map_reset}}</button>
-          </div>
         </div>
-        <div id="area-map" class="area-map-frame" role="application" data-label="area_map_title" aria-label="{{area_map_title}}"></div>
-        <ul class="area-map-legend">
-          <li><span class="area-map-swatch area-map-swatch-report" aria-hidden="true"></span><span data-text="area_map_legend_reports">{{area_map_legend_reports}}</span></li>
-          <li><span class="area-map-swatch area-map-swatch-danger" aria-hidden="true"></span><span data-text="area_map_legend_danger">{{area_map_legend_danger}}</span></li>
-          <li><span class="area-map-swatch area-map-swatch-approx" aria-hidden="true"></span><span data-text="area_map_legend_approx">{{area_map_legend_approx}}</span></li>
-        </ul>
         <div id="area-map-summary" class="area-map-summary" role="status" aria-live="polite"></div>
-        <p id="area-map-placed" class="table-caption"></p>
-        <p class="table-caption" data-text="area_map_credit">{{area_map_credit}}</p>
+        <details class="area-map-about">
+          <summary data-text="area_map_about">{{area_map_about}}</summary>
+          <ul class="area-map-legend">
+            <li><span class="area-map-swatch area-map-swatch-report" aria-hidden="true"></span><span data-text="area_map_legend_reports">{{area_map_legend_reports}}</span></li>
+            <li><span class="area-map-swatch area-map-swatch-danger" aria-hidden="true"></span><span data-text="area_map_legend_danger">{{area_map_legend_danger}}</span></li>
+            <li><span class="area-map-swatch area-map-swatch-approx" aria-hidden="true"></span><span data-text="area_map_legend_approx">{{area_map_legend_approx}}</span></li>
+          </ul>
+          <p id="area-map-placed" class="table-caption"></p>
+          <p class="table-caption" data-text="area_map_credit">{{area_map_credit}}</p>
+        </details>
       </section>
     </section>
     </div>

@@ -84,11 +84,11 @@
   "area_privacy": "Kami menyimpan jenis masalah, masa penilaian, kawasan anggaran anda (kira-kira 1 km, kod rumah panjang atau daerah), dan kod tanpa nama untuk mengelakkan kiraan berulang. Jiran hanya melihat bilangan selama 7 hari. Amaran bahaya boleh muncul selepas satu laporan dan hanya menunjukkan jamnya. Rekod yang tamat tempoh dipadam secara automatik.",
   "area_credit": "Bilangan ini berdasarkan laporan pengguna SolarFix yang memilih untuk berkongsi. Ini bukan data rasmi Sarawak Energy.",
   "area_map_title": "Kampung SARES dan laporan",
-  "area_map_intro": "Pin menunjukkan kampung dan rumah panjang solar SARES. Bulatan berlorek menunjukkan kawasan di mana 3 atau lebih rumah melaporkan masalah. Ketik di mana-mana pada peta untuk melihat apa yang dilaporkan di situ.",
+  "area_map_intro": "Kampung dan rumah panjang solar SARES, dengan laporan masalah terkini.",
   "area_map_search": "Cari tempat",
   "area_map_find": "Cari",
-  "area_map_villages": "Kampung SARES",
-  "area_map_longhouses": "Rumah panjang SARES",
+  "area_map_villages": "Kampung",
+  "area_map_longhouses": "Rumah panjang",
   "area_map_zoom_in": "Zum masuk",
   "area_map_zoom_out": "Zum keluar",
   "area_map_reset": "Seluruh Sarawak",
@@ -582,5 +582,6 @@
   "service_busy": "SolarFix sedang sibuk atau had hari ini sudah habis. Sila cuba lagi nanti.",
   "text_too_long": "Mesej anda terlalu panjang. Pastikan kurang daripada 2,000 aksara.",
   "chat_ai_notice": "Jawapan ditulis oleh AI dan mungkin salah. Semak dengan penjaga kampung sebelum bertindak.",
-  "explain_low_sun_reported": "Anda melaporkan kurang cahaya matahari, tetapi anggaran kawasan menunjukkan cahaya matahari biasa, jadi cuaca di rumah anda mungkin berbeza. Bateri anda mungkin kurang dicas."
+  "explain_low_sun_reported": "Anda melaporkan kurang cahaya matahari, tetapi anggaran kawasan menunjukkan cahaya matahari biasa, jadi cuaca di rumah anda mungkin berbeza. Bateri anda mungkin kurang dicas.",
+  "area_map_about": "Tentang peta ini"
 }

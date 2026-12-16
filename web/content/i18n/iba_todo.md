@@ -58,6 +58,7 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `area_loading` | Loading area information… | Sedang memuatkan maklumat kawasan… |
 | `area_local_preview` | Local preview: select Show demo data to explore the original Around Me reports. Live area reports and longhouse lookup require the AWS deployment. | Pratonton tempatan: pilih Papar data demo untuk melihat laporan Sekitar saya. Laporan kawasan sebenar dan carian rumah panjang memerlukan pelaksanaan AWS. |
 | `area_many_homes` | {count} homes | {count} rumah |
+| `area_map_about` | About this map | Tentang peta ini |
 | `area_map_approx` | Location approximate: placed at {near}. | Lokasi anggaran: diletakkan di {near}. |
 | `area_map_category` | {count}: {category} | {count}: {category} |
 | `area_map_credit` | SARES list: Sarawak Energy (May 2023). Map © OpenStreetMap contributors; satellite imagery © Esri. Village locations come from OpenStreetMap and GeoNames, and some are approximate. | Senarai SARES: Sarawak Energy (Mei 2023). Peta © penyumbang OpenStreetMap; imej satelit © Esri. Lokasi kampung daripada OpenStreetMap dan GeoNames, dan sesetengahnya anggaran. |
@@ -66,11 +67,11 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `area_map_here` | {homes} homes reported problems within about 1 km of here. | {homes} rumah melaporkan masalah dalam lingkungan kira-kira 1 km dari sini. |
 | `area_map_here_none` | No area here had 3 or more homes report a problem in this period. | Tiada kawasan di sini dengan 3 atau lebih rumah melaporkan masalah dalam tempoh ini. |
 | `area_map_hint` | Tap the map or a pin to see what was reported there. | Ketik peta atau pin untuk melihat apa yang dilaporkan di situ. |
-| `area_map_intro` | Pins show SARES solar villages and longhouses. Shaded circles show areas where 3 or more homes reported a problem. Tap anywhere on the map to see what was reported there. | Pin menunjukkan kampung dan rumah panjang solar SARES. Bulatan berlorek menunjukkan kawasan di mana 3 atau lebih rumah melaporkan masalah. Ketik di mana-mana pada peta untuk melihat apa yang dilaporkan di situ. |
+| `area_map_intro` | SARES solar villages and longhouses, with recent problem reports. | Kampung dan rumah panjang solar SARES, dengan laporan masalah terkini. |
 | `area_map_legend_approx` | Dashed pin: location approximate, placed at the river mouth in its address. | Pin putus-putus: lokasi anggaran, diletakkan di muara sungai dalam alamatnya. |
 | `area_map_legend_danger` | Red dashed edge: danger signs reported there (not confirmed). | Garis putus-putus merah: tanda bahaya dilaporkan di situ (belum disahkan). |
 | `area_map_legend_reports` | Shaded circle: an area about 1 km across where 3 or more homes reported. Darker where areas overlap or more homes reported. | Bulatan berlorek: kawasan kira-kira 1 km di mana 3 atau lebih rumah membuat laporan. Lebih gelap di mana kawasan bertindih atau lebih banyak rumah melaporkan. |
-| `area_map_longhouses` | SARES longhouses | Rumah panjang SARES |
+| `area_map_longhouses` | Longhouses | Rumah panjang |
 | `area_map_nearest` | Nearest SARES village on the map: {name}, {km} km away. | Kampung SARES terdekat pada peta: {name}, {km} km dari sini. |
 | `area_map_not_found` | That name is not on the map yet. Try a shorter spelling. | Nama itu belum ada pada peta. Cuba ejaan yang lebih pendek. |
 | `area_map_picked_longhouse` | {name}: SARES longhouse, {households} households | {name}: rumah panjang SARES, {households} isi rumah |
@@ -85,7 +86,7 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `area_map_title` | SARES villages and reports | Kampung SARES dan laporan |
 | `area_map_unavailable` | The map could not load. Check your connection and open this tab again. | Peta tidak dapat dimuatkan. Semak sambungan anda dan buka tab ini sekali lagi. |
 | `area_map_view` | Map view | Paparan peta |
-| `area_map_villages` | SARES villages | Kampung SARES |
+| `area_map_villages` | Villages | Kampung |
 | `area_map_zoom_in` | Zoom in | Zum masuk |
 | `area_map_zoom_out` | Zoom out | Zum keluar |
 | `area_nearby` | Around your location | Sekitar lokasi anda |
