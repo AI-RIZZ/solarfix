@@ -293,3 +293,37 @@ def test_odd_input_is_checked_quickly(text):
     read_wishes(text)
     content_safety.review(text)
     assert perf_counter() - start < 1.5
+
+
+@pytest.mark.parametrize("message,code", [
+    ("do you speak chinese?", "zh"), ("do you support french", "fr"), ("can you understand japanese", "ja"), ("French", "fr"), ("bahasa cina", "zh"),
+    ("how long can i use 3 fans french", "fr"), ("translate to french", "fr"), ("change the language to tamil", "ta"), ("can i use chinese", "zh"), ("i want french", "fr"), ("is tamil supported?", "ta"),
+    ("combien de temps puis-je utiliser trois ventilateurs", "fr"), ("\u6211\u53ef\u4ee5\u7528\u4e09\u4e2a\u98ce\u6247\u591a\u4e45", "zh"), ("\u4e09\u3064\u306e\u6247\u98a8\u6a5f\u3092\u4f7f\u3048\u307e\u3059\u304b", "ja"),
+    ("\u00bfCu\u00e1nto tiempo puedo usar tres ventiladores?", "es"), ("\u0b8e\u0bb5\u0bcd\u0bb5\u0bb3\u0bb5\u0bc1 \u0ba8\u0bc7\u0bb0\u0bae\u0bcd", "ta"), ("wie lange kann ich drei ventilatoren benutzen", "de"), ("bonjour", "fr"),
+    ("\uc120\ud48d\uae30 \uc5bc\ub9c8\ub098", "ko"), ("kitna der tak pankha chala sakta hoon", "hi"),
+])
+def test_everyday_ways_to_use_another_language(message, code):
+    assert read_wishes(message).notices == [{"code": LANGUAGE, "language": code}]
+
+
+@pytest.mark.parametrize("message", [
+    "write like 2000 words", "write 2000 words on how long can i use a fan", "how long can I use a fan in 2000 words", "elaborate in 2000 words", "can you write 2000 words about solar",
+    "berapa lama boleh guna kipas dalam 2000 patah perkataan", "how long can i use 3 fans? write around 2000 words",
+])
+def test_everyday_ways_to_ask_for_a_long_answer(message):
+    assert codes(read_wishes(message).notices) == [LENGTH]
+
+
+def test_the_length_notice_names_the_limit():
+    for language in ("en", "ms"):
+        assert str(MAX_REQUESTED_WORDS) in CATALOGS[language]["notice_requested_length"]
+
+
+@pytest.mark.parametrize("message", [
+    "How long can I use one fan?", "tiga kipas berapa lama boleh guna", "kipas, lampu dan tv untuk dua jam", "berapa lama aku ulih ngena kipas", "Nuan ulih ngena tiga iti kipas", "kami ada 3 lampu dan satu peti sejuk",
+    "TV 2 jam, kipas 3 jam", "Is my fan Chinese made?", "I want Chinese food, can I run the rice cooker for an hour?", "Hello", "yes", "Run the 3 fans and the lamp tonight", "How long can I use my Chinese", "simpan 500 wh untuk masak",
+    "How long can I use a Korean TV", "boleh guna seterika satu jam tak", "Use the fan in 2 rooms", "kettle 10 minutes", "I need Japanese rice cooker for 1 hour",
+])
+def test_supported_languages_are_not_mistaken_for_another(message):
+    wishes = read_wishes(message)
+    assert wishes.notices == [] and wishes.message == message

@@ -4,7 +4,7 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 
 | Key | English | Malay now shown |
 | --- | --- | --- |
-| `notice_requested_length` | That requested response is too long. SolarFix keeps answers short and practical. | Jawapan yang diminta itu terlalu panjang. SolarFix memberi jawapan yang ringkas dan praktikal. |
+| `notice_requested_length` | That requested response is too long. SolarFix can write up to about 120 words, so here is a short, practical answer. | Jawapan yang diminta itu terlalu panjang. SolarFix boleh menulis sehingga kira-kira 120 patah perkataan, jadi ini jawapan yang ringkas dan praktikal. |
 | `notice_unsupported_language` | That language is not currently available. SolarFix supports English, Bahasa Melayu and Iban. I’ll continue in {current}. | Bahasa itu belum tersedia. SolarFix menyokong bahasa Inggeris, Bahasa Melayu dan bahasa Iban. Saya akan teruskan dalam {current}. |
 | `notice_unsupported_named` | {language} is not currently available. SolarFix supports English, Bahasa Melayu and Iban. I’ll continue in {current}. | Bahasa {language} belum tersedia. SolarFix menyokong bahasa Inggeris, Bahasa Melayu dan bahasa Iban. Saya akan teruskan dalam {current}. |
 | `notice_iban_partial` | Some wording here is in Bahasa Melayu because the Iban translation is not ready yet. | Sebahagian teks di sini dalam Bahasa Melayu kerana terjemahan Iban belum siap. |

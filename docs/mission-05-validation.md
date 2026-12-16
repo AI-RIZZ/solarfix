@@ -34,7 +34,7 @@ Each check is separate and returns a code. The page turns codes into words, so t
 | 7 | Energy calculation | Unchanged. It never sees the wishes |
 | 8 | Wording | Notices, result, units and labels in the answer's language |
 
-Notices from 4 and 5 add up. Steps 1 to 3 stop the message. The language the question is written in does not choose the answer's language: the page language does, unless another supported one is asked for.
+Notices from 4 and 5 add up. Steps 1 to 3 stop the message. The page language is used unless another supported one is asked for. A question written in a language SolarFix does not have gets the language notice and is still answered.
 
 ### Why 120 words
 

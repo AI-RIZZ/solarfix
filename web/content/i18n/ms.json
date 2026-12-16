@@ -639,7 +639,7 @@
   "text_too_long": "Mesej anda terlalu panjang. Pastikan kurang daripada 2,000 aksara.",
   "chat_ai_notice": "Jawapan ditulis oleh AI dan mungkin salah. Semak dengan penjaga kampung sebelum bertindak.",
   "explain_low_sun_reported": "Anda melaporkan kurang cahaya matahari, tetapi anggaran kawasan menunjukkan cahaya matahari biasa, jadi cuaca di rumah anda mungkin berbeza. Bateri anda mungkin kurang dicas.",
-  "notice_requested_length": "Jawapan yang diminta itu terlalu panjang. SolarFix memberi jawapan yang ringkas dan praktikal.",
+  "notice_requested_length": "Jawapan yang diminta itu terlalu panjang. SolarFix boleh menulis sehingga kira-kira 120 patah perkataan, jadi ini jawapan yang ringkas dan praktikal.",
   "notice_unsupported_language": "Bahasa itu belum tersedia. SolarFix menyokong bahasa Inggeris, Bahasa Melayu dan bahasa Iban. Saya akan teruskan dalam {current}.",
   "notice_unsupported_named": "Bahasa {language} belum tersedia. SolarFix menyokong bahasa Inggeris, Bahasa Melayu dan bahasa Iban. Saya akan teruskan dalam {current}.",
   "notice_iban_partial": "Sebahagian teks di sini dalam Bahasa Melayu kerana terjemahan Iban belum siap.",

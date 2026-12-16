@@ -639,7 +639,7 @@
   "text_too_long": "Your message is too long. Keep it under 2,000 characters.",
   "chat_ai_notice": "Answers are written by AI and may be wrong. Check with your caretaker before acting.",
   "explain_low_sun_reported": "You reported little sun, but the area estimate shows normal sun, so the weather at your home may have been different. Your batteries may have charged less.",
-  "notice_requested_length": "That requested response is too long. SolarFix keeps answers short and practical.",
+  "notice_requested_length": "That requested response is too long. SolarFix can write up to about 120 words, so here is a short, practical answer.",
   "notice_unsupported_language": "That language is not currently available. SolarFix supports English, Bahasa Melayu and Iban. I’ll continue in {current}.",
   "notice_unsupported_named": "{language} is not currently available. SolarFix supports English, Bahasa Melayu and Iban. I’ll continue in {current}.",
   "notice_iban_partial": "Some wording here is in Bahasa Melayu because the Iban translation is not ready yet.",

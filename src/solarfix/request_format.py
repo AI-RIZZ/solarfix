@@ -6,6 +6,7 @@ Only a wish addressed to SolarFix counts. A language, a page count or a large nu
 appears in the question ("a Japanese inverter", "a 2,000 W iron") is left alone.
 """
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 SUPPORTED = {
@@ -42,7 +43,7 @@ POLITE = (r"(?:please|pls|plz|kindly|just|and|but|then|now|also|always|ok|okay|h
           r"will\s+you|you\s+(?:must|should|can|will|have\s+to|need\s+to)|i\s+(?:want|need|would\s+like)\s+you\s+to|i['’]d\s+like\s+you\s+to|"
           r"tolong(?:lah)?|sila|boleh(?:kah)?(?:\s+(?:anda|awak|kau|you))?|anda|awak|dan|tapi|lepas\s+tu|nuan|ulih(?:\s+nuan)?)")
 LEAD = rf"(?P<lead>(?:^|[.,;:!?()\n–—]|\s-)\s*(?:{POLITE}[\s,]+)*|\b(?:{POLITE}[\s,]+)+)"
-VERB = (r"(?:answer|reply|respond|explain|write|describe|tell|say|speak|talk|give|show|translate|summari[sz]e|make|keep|produce|generate|compose|"
+VERB = (r"(?:answer|reply|respond|explain|write|describe|elaborate|discuss|expand|tell|say|speak|talk|give|show|translate|summari[sz]e|make|keep|produce|generate|compose|"
         r"i\s+(?:want|need|prefer|would\s+like)|i['’]d\s+(?:like|prefer)|"
         r"(?:your\s+|the\s+|my\s+)?(?:answer|reply|response|explanation|result)s?\s+(?:must|should|has\s+to|have\s+to|needs?\s+to)\s+be|"
         r"jawab(?:kan|lah)?|balas(?:lah)?|terangkan(?:lah)?|jelaskan|cakap(?:lah)?|bercakap|tulis(?:kan|lah)?|beritahu|bagitahu|bagitau|bagi|beri|berikan|ceritakan|"
@@ -67,6 +68,19 @@ LANGUAGE_WISHES = [re.compile(pattern, re.I) for pattern in (
     rf"(?P<lead>(?:^|[.,;:!?()\n–—]|\s-)\s*(?:(?:please|and|but|tolong)\s+)*)(?P<gap>)(?P<tail>{IN}\s+(?P<lang>{LANGS}))(?=\s*(?:$|[.,;:!?()\n–—\-]|(?:please|pls|la+h?|ya|only|saja|je|and|but|instead|in)\b))",
     rf"(?P<lead>(?:^|[.,;:!?()\n–—])\s*)(?P<gap>)(?P<tail>(?P<lang>{LANGS})(?:\s+(?:please|pls|only|version|la+h?|saja|sahaja|je))+)(?=\s*(?:$|[.,;:!?()\n]))",
 )]
+_END = r"(?=\s*(?:please|pls|plz|la+h?|ya|tak|ke|kah|instead|too|also|here|with\s+(?:you|u))*\s*(?:$|[.,;:!?()\n]))"
+LANGUAGE_WISHES += [re.compile(pattern, re.I) for pattern in (
+    # "Do you speak Chinese?", "Can I use French?", "Is Tamil supported?"
+    rf"(?P<lead>(?:^|[.,;:!?()\n])\s*)(?P<gap>)(?P<tail>(?:do|does|can|could|will|are|boleh|adakah)\s+(?:you|u|it|i|we|this|the\s+app|solarfix|saya|aku|anda|awak|kau)\s+(?:(?:please|also|able\s+to|even)\s+)*"
+    rf"(?:speak|support|understand|use|know|have|talk|type|write|ask|chat|faham|tahu|guna|cakap|sokong)\s+(?:(?:in|to\s+you\s+in|dalam)\s+)?(?P<lang>{LANGS})){_END}",
+    rf"(?P<lead>(?:^|[.,;:!?()\n])\s*)(?P<gap>)(?P<tail>(?:is|are|ada|do\s+you\s+have)\s+(?P<lang>{LANGS})(?:\s+(?:supported|available|ok|okay|possible|allowed))?){_END}",
+    # "Translate to French", "Change the language to Chinese", "I want Tamil"
+    rf"{LEAD}(?:translate|terjemah(?:kan)?|change|switch|set|tukar|i\s+(?:want|need)|(?:saya\s+|aku\s+)?(?:nak|mahu))(?P<gap>)\s+(?P<tail>(?:(?:it|this|that|everything|all|the|your|my|answers?|language|bahasa|ini)\s+)*(?:(?:in)?to\s+|ke\s+|in\s+|dalam\s+)?(?P<lang>{LANGS})){_END}",
+    # The whole message is a language: "French", "bahasa Cina?"
+    rf"^(?P<lead>\s*)(?P<gap>)(?P<tail>(?P<lang>{LANGS}))\s*(?:please|pls|la+h?)?[\s.?!]*$",
+    # "How long can I use 3 fans french"
+    rf"^(?P<lead>)(?P<gap>\s*(?:how|berapa)\b[^\ufffc]*?(?<!\bmy)(?<!\ba)(?<!\ban)(?<!\bthe)(?<!\buse)(?<!\bfrom)(?<!\bis)(?<!\bare)\s)(?P<tail>(?P<lang>{LANGS})){_END}",
+)]
 # "How long can I use three fans in French?"
 QUESTION_END = re.compile(rf"^(?P<lead>)(?P<gap>\s*(?:how|why|what|when|can|is|berapa|kenapa|mengapa|bagaimana|macam\s+mana|boleh|apa)\b[^\ufffc]*?)"
                           rf"(?P<tail>\b(?:in|dalam|ngena)\s+(?P<lang>{LANGS}))\s*(?:please|pls|la+h?|ya)?[\s.?!]*$", re.I)
@@ -88,7 +102,7 @@ NUMBER = rf"(?:\d{{1,3}}(?:[,\s]\d{{3}})+|\d+(?:\.\d+)?\s?k?)|{_NUMWORD}(?:[\s-]
 UNIT = "|".join(f"(?P<{name}>{pattern})" for name, pattern in UNITS.items())
 WORK = (r"(?:answers?|repl(?:y|ies)|responses?|explanations?|essays?|story|stories|reports?|summary|articles?|text|speech|poem|"
         r"jawapan|penjelasan|huraian|esei|karangan|cerita|laporan)")
-ABOUT = r"(?:at\s+least|about|around|roughly|exactly|over|more\s+than|up\s+to|minimum(?:\s+of)?|no\s+less\s+than|sekurang-?kurangnya|lebih\s+kurang|kira-?kira|lebih\s+(?:dari|daripada)|minima)"
+ABOUT = r"(?:at\s+least|like|approximately|approx\.?|about|around|roughly|exactly|over|more\s+than|up\s+to|minimum(?:\s+of)?|no\s+less\s+than|sekurang-?kurangnya|lebih\s+kurang|kira-?kira|lebih\s+(?:dari|daripada)|minima)"
 INSTEAD = r"(?:\s+instead(?:\s+of\s+(?:your|the|a)\s+(?:usual|normal|short)(?:\s+\w+)?)?)?"
 AMOUNT = (rf"(?:(?:{IN}|of|a|an|as)\s+)*(?:{ABOUT}\s+)?(?:a\s+)?(?:(?:\d[\d,]*|{_NUMWORD})\s*(?:-|–|to|hingga)\s*(?=\d))?(?P<number>\b{NUMBER})[\s-]*(?:{UNIT})\b"
           rf"(?:[\s-]+long)?(?:\s+{WORK}\b)?{INSTEAD}")
@@ -98,7 +112,11 @@ _HOW_LONG = (rf"(?:(?:a|an|one|the|my|your|in|dalam|with)\s+)*(?:(?:{_VERY}(?:lo
              rf"|(?:{WORK}\s+(?:yang\s+)?(?:sangat\s+|amat\s+|paling\s+|terlalu\s+)*panjang(?:\s+lebar)?)"
              r"|(?:as\s+long\s+as\s+(?:possible|you\s+can))|(?:sepanjang\s+(?:mungkin|boleh))|panjang\s+lebar"
              rf"|(?:(?:hundreds|thousands|ratusan|ribuan)\s+(?:of\s+)?(?:words|pages|patah\s+perkataan|perkataan|muka\s*surat|halaman)(?:\s+{WORK}\b)?)){INSTEAD}")
+_ASKING = r"(?:how|why|what|when|which|can|could|is|are|do|does|berapa|kenapa|mengapa|bagaimana|macam\s+mana|boleh|apa|adakah)"
 LENGTH_WISHES = [re.compile(pattern, re.I) for pattern in (
+    # "Write 2000 words on how long…" and "How long can I use a fan in 2000 words?"
+    rf"{LEAD}{VERB}\b{GAP}(?P<tail>\b{AMOUNT})(?=\s+(?:on|pasal|mengenai)\b)",
+    rf"^(?P<lead>)(?P<gap>\s*{_ASKING}\b[^\ufffc]*?)(?P<tail>\b{IN}\s+{AMOUNT})\s*(?:please|pls|la+h?|ya)?[\s.?!]*$",
     rf"{LEAD}{VERB}\b{GAP}(?P<tail>\b{AMOUNT}){AFTER}",
     rf"{LEAD}(?:use)\b(?P<gap>)\s+(?P<tail>{AMOUNT}){AFTER}",
     rf"(?P<lead>(?:^|[.,;:!?()\n–—]|\s-)\s*(?:(?:please|and|but|tolong)\s+)*)(?P<gap>)(?P<tail>{AMOUNT})(?=\s*(?:$|[.,;:!?()\n–—]|(?:please|pls|la+h?|ya|and|but|in|about|on|tentang)\b))",
@@ -111,6 +129,46 @@ TRIVIAL = set("me it this that them us back all everything your the my a an answ
 FILLER = re.compile(r"^(?:[\s,:;.\-–—!?()]|(?:please|pls|plz|kindly|just|and|but|then|now|so|also|ok|okay|tolong|sila|dan|tapi|of|on|about|for\s+me|to\s+me|me|thanks?|instead|tentang|pasal|mengenai|la+h?|ya)\b)+", re.I)
 FILLER_END = re.compile(r"(?:[,:;\-–—(]|\b(?:please|pls|plz|thanks|and|but|dan|tolong|instead)[.!?]?)\s*$", re.I)
 QUOTES = re.compile(r"\"[^\"]*\"|“[^”]*”|«[^»]*»|「[^」]*」|‘[^’]*’(?!\w)|(?<!\w)'[^'\n]*'(?!\w)")
+
+
+# A message written in a language SolarFix does not have. Its words still go to the model as they are.
+_SCRIPTS = [(code, re.compile(pattern)) for code, pattern in (
+    ("ja", "[\u3040-\u30ff]"), ("zh", "[\u3400-\u9fff]"), ("ko", "[\uac00-\ud7af\u1100-\u11ff]"), ("ta", "[\u0b80-\u0bff]"), ("th", "[\u0e00-\u0e7f]"),
+    ("hi", "[\u0900-\u097f]"), ("bn", "[\u0980-\u09ff]"), ("pa", "[\u0a00-\u0a7f]"), ("te", "[\u0c00-\u0c7f]"), ("ml", "[\u0d00-\u0d7f]"),
+    ("ar", "[\u0600-\u06ff]"), ("he", "[\u0590-\u05ff]"), ("ru", "[\u0400-\u04ff]"), ("el", "[\u0370-\u03ff]"), ("km", "[\u1780-\u17ff]"), ("my", "[\u1000-\u109f]"))]
+# Common words that English, Malay and Iban do not use. Two are needed, or a greeting on its own.
+_FOREIGN = {code: set(words.split()) for code, words in {
+    "fr": "combien temps puis je utiliser trois quatre deux une les des est mon mes avec pour pendant heures heure ventilateur ventilateurs lampe lampes quel quelle peux pouvez vous nous batterie du et sont dans electricite bonjour merci",
+    "es": "cuanto cuanta cuantas tiempo puedo usar tres cuatro dos una los las el con por horas hora mi ventilador ventiladores luces lampara bateria como puede necesito electricidad hola gracias",
+    "de": "wie lange kann ich drei zwei vier benutzen und mit das der meine mein eine ein stunden stunde ventilator ventilatoren lampe licht batterie nicht ist strom hallo danke",
+    "pt": "quanto quantas tempo posso usar tres quatro dois uma os com horas minha meu ventilador ventiladores luzes bateria eletricidade voce obrigado ola",
+    "it": "quanto quante tempo posso usare tre quattro una il gli con ore ora mia mio ventilatore ventilatori luci batteria elettricita ciao grazie",
+    "nl": "hoe lang ik drie twee vier gebruiken een het met uur mijn ventilator ventilatoren lampen batterij niet stroom hallo dank",
+    "fil": "gaano katagal pwede puwede kong ko gamitin ang ng mga tatlong dalawang bentilador oras ilaw baterya kuryente kumusta salamat",
+    "hi": "kitna kitni der tak pankha pankhe chala sakta sakti hoon hai main mera kya ghante bijli namaste",
+    "zh": "wo keyi ke yong fengshan feng shan duojiu duo jiu xiaoshi dian san nihao",
+    "vi": "toi co the dung quat bao lau gio den dien cho xin chao cam",
+}.items()}
+_GREETING = {"bonjour": "fr", "salut": "fr", "merci": "fr", "hola": "es", "gracias": "es", "hallo": "de", "guten tag": "de", "danke": "de", "ciao": "it", "grazie": "it", "ola": "pt", "obrigado": "pt",
+             "ni hao": "zh", "nihao": "zh", "konnichiwa": "ja", "arigato": "ja", "annyeong": "ko", "annyeonghaseyo": "ko", "namaste": "hi", "vanakkam": "ta", "kumusta": "fil", "xin chao": "vi", "sawadee": "th"}
+
+
+def written_in(text: str) -> str | None:
+    """The unsupported language a message is written in, when it is clear."""
+    shadow = _hide_quotes(text)
+    letters = sum(char.isalpha() for char in shadow)
+    for code, script in _SCRIPTS:
+        found = len(script.findall(shadow))
+        everything = len(_SCRIPTS[1][1].findall(shadow)) + found if code == "ja" else found
+        if found and everything >= 2 and everything >= 0.4 * letters:
+            return code
+    folded = "".join(char for char in unicodedata.normalize("NFKD", shadow.casefold()) if not unicodedata.combining(char))
+    words = re.findall(r"[a-z]+", folded)
+    if (code := _GREETING.get(" ".join(words))):
+        return code
+    score, code = max((len(set(words) & known), code) for code, known in _FOREIGN.items())
+    hits = sum(word in _FOREIGN[code] for word in words)
+    return code if score >= 3 and hits >= 0.5 * len(words) else None
 
 
 @dataclass
@@ -211,6 +269,8 @@ def read_wishes(message: str) -> Wishes:
         unsupported.append(match.lastgroup)
     if unsupported and not language:
         text = NATIVE.sub(" ", text)
+    if not unsupported and not language and (code := written_in(text)):
+        unsupported.append(code)
     notices = []
     if too_long:
         notices.append({"code": "requested_length"})
