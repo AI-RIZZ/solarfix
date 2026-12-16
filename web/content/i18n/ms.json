@@ -132,7 +132,7 @@
   "area_map_street": "Peta",
   "area_map_satellite": "Satelit",
   "area_map_legend_reports": "Bulatan berlorek: kawasan kira-kira 1 km di mana 3 atau lebih rumah membuat laporan. Lebih gelap di mana kawasan bertindih atau lebih banyak rumah melaporkan.",
-  "area_map_legend_danger": "Garis putus-putus merah: tanda bahaya dilaporkan di situ (belum disahkan).",
+  "area_map_legend_danger": "Garis putus-putus merah tua: tanda bahaya dilaporkan di situ (belum disahkan).",
   "area_map_legend_approx": "Pin putus-putus: lokasi anggaran, diletakkan di muara sungai dalam alamatnya.",
   "area_map_approx": "Lokasi anggaran: diletakkan di {near}.",
   "area_map_demo": "Contoh laporan, bukan laporan sebenar.",
