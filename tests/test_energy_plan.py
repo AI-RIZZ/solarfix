@@ -195,6 +195,33 @@ def test_live_failure_closed(monkeypatch, failure):
     assert stub.calls == 1
 
 
+class Gateway:
+    def __init__(self, reply):
+        self.reply, self.requests = reply, []
+
+    def converse(self, **request):
+        self.requests.append(request)
+        if isinstance(self.reply, Exception):
+            raise self.reply
+        return {"stopReason": "end_turn", "output": {"message": {"content": [{"text": self.reply}]}}}
+
+
+def test_gateway_answers_the_planner_without_tools(monkeypatch):
+    monkeypatch.setattr(service, "client", lambda: pytest.fail("Bedrock was called"))
+    gateway = Gateway("```json\n" + json.dumps(plan(qty=2)) + "\n```")
+    status, result = service.PlannerService("live", bedrock=Stub(None), gateway=gateway).handle(request("two fans"))
+    sent, = gateway.requests
+    assert status == 200 and result["result"]["minutes"] == 1224
+    assert "toolConfig" not in sent and "Match this schema: " in sent["system"][0]["text"]
+
+
+@pytest.mark.parametrize("reply", [RuntimeError("gateway failed"), "not json", "[]", json.dumps(plan("toaster"))])
+def test_failed_gateway_plan_falls_back_to_the_bedrock_tool_call(reply):
+    stub = Stub(tool(plan(qty=2)))
+    status, result = service.PlannerService("live", bedrock=stub, gateway=Gateway(reply)).handle(request("two fans"))
+    assert status == 200 and result["result"]["minutes"] == 1224 and stub.calls == 1
+
+
 def test_mock_live_success_and_idempotence(monkeypatch):
     stub = Stub(tool(plan(qty=2)))
     monkeypatch.setattr(service,"client",lambda:stub)

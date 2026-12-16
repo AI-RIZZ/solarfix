@@ -56,9 +56,12 @@ def _assessment_client(bedrock, context):
     from solarfix.gateway import GatewayClient
 
     session = _aws_session()
+    from solarfix.gateway import MIN_REMAINING
+
+    # The planner asks first thing in its request, so without a context it always has time.
+    remaining = (lambda: context.get_remaining_time_in_millis() / 1000) if context else (lambda: MIN_REMAINING)
     return GatewayClient(bedrock, url=url, model=model, region=session.region_name,
-                         credentials=session.get_credentials(),
-                         remaining_seconds=lambda: context.get_remaining_time_in_millis() / 1000)
+                         credentials=session.get_credentials(), remaining_seconds=remaining)
 
 
 def _application(context):
@@ -90,12 +93,24 @@ def _forecast_service():
 def _planner():
     from solarfix.plan_service import PlannerService
 
-    # The planner needs tool calls, which the gateway ignores, so it always uses Bedrock.
-    return PlannerService("live", bedrock=_bedrock_client(read_timeout=16), model=os.environ["SOLARFIX_PRIMARY_MODEL"])
+    # The gateway ignores tools, so it gets the plan as JSON written into the prompt.
+    # If that fails, Bedrock's forced tool call answers; 10s gateway + 15s Bedrock fits the 27s Lambda.
+    fallback = _NoFallback()
+    gateway = _assessment_client(fallback, None)
+    gateway = None if gateway is fallback else gateway
+    return PlannerService("live", bedrock=_bedrock_client(read_timeout=14 if gateway else 16),
+                          model=os.environ["SOLARFIX_PRIMARY_MODEL"], gateway=gateway)
+
+
+class _NoFallback:
+    """The planner falls back to its own Bedrock tool call, not to a plain Converse request."""
+
+    def converse(self, **_request):
+        raise RuntimeError("gateway failed")
 
 
 def _resolve_districts(context, place, districts):
-    reply = _provider(_bedrock_client(), context).reply(
+    reply = _provider(_assessment_client(_bedrock_client(), context), context).reply(
         "district", scenario="forecast", language="en", attempt=0, place=place, districts=districts,
     )
     if reply.stop_reason != "end_turn":

@@ -9,7 +9,7 @@ from functools import cache
 from threading import Lock, BoundedSemaphore
 from time import monotonic
 
-from solarfix.contracts import encode_json
+from solarfix.contracts import decode_json, encode_json
 from solarfix.energy import ALIAS_GROUPS, ALIASES
 from solarfix.planning import INTENT, REQUEST, check, forecast, snapshot
 from solarfix.safety import clean_text, concerns_in, redact, contains_personal_marker
@@ -51,7 +51,10 @@ hours and minutes. For 1 hour 20 minutes emit hours=1, minutes=20. Do no arithme
 watts for later' means reserve=500. For kWh use reserve_kwh. For percentages use percent (20 for 20%). fraction between 0 and 1
 uses remaining unless daily=true. No implicit reserve. Use later if unclear what to
 save for. Use all for runtime of whole plan, compare for alternatives, largest for main
-user, save for reduction suggestions. Include priorities as a protect list of appliances not to reduce. For these kinds without steps use steps=[].
+user, save for reduction suggestions. A question about how much energy stated uses take,
+such as "How much daily energy do I use from a 50W fan 8 hours and an 80W TV 4 hours",
+is kind plan with one use step per appliance carrying its stated watts and hours, never
+all, compare or conflict. Include priorities as a protect list of appliances not to reduce. For these kinds without steps use steps=[].
 The household catalogue includes every appliance in Aliases even if the current plan is empty.
 Lights, light, lamp, LED light and lampu ALWAYS resolve to led light for ordinary appliance planning.
 A question like "Lights how many how long use?" or "How many lights and for how long?" has
@@ -87,9 +90,18 @@ def client():
         "bedrock-runtime", config=Config(connect_timeout=3, read_timeout=16, retries={"total_max_attempts": 1}))
 
 
-def infer(message, ctx, state, pending_question=None, *, bedrock=None, model=MODEL):
+JSON_REPLY = ("\nThere is no tool here. Return the interpret_plan input as one raw JSON object, "
+              "without Markdown or commentary. Match this schema: ")
+
+
+def infer(message, ctx, state, pending_question=None, *, bedrock=None, model=MODEL, gateway=None):
     payload = encode_json(dict(message=message, previous=ctx, household=state,
                                pending_question=pending_question)).decode()
+    if gateway is not None:
+        try:
+            return _accept(_gateway_intent(gateway, payload, model), message, ctx)
+        except Exception as exc:
+            log.warning("event=planner_gateway_failed error=%s", type(exc).__name__)
     response = (bedrock or client()).converse(
         modelId=model, system=[{"text": SYSTEM}],
         messages=[{"role": "user", "content": [{"text": payload}]}],
@@ -103,7 +115,23 @@ def infer(message, ctx, state, pending_question=None, *, bedrock=None, model=MOD
     call = blocks[0]["toolUse"]
     if call["name"] != "interpret_plan":
         raise ValueError
-    check(INTENT, call["input"])
+    return _accept(call["input"], message, ctx)
+
+
+def _gateway_intent(gateway, payload, model):
+    response = gateway.converse(
+        modelId=model, system=[{"text": SYSTEM + JSON_REPLY + encode_json(INTENT).decode()}],
+        messages=[{"role": "user", "content": [{"text": payload}]}], inferenceConfig={"maxTokens": 900})
+    text, = [block["text"] for block in response["output"]["message"]["content"] if "text" in block]
+    fenced = re.fullmatch(r"```(?:json)?\s*\r?\n(.*?)\r?\n```", text.strip(), re.IGNORECASE | re.DOTALL)
+    intent = decode_json(fenced[1] if fenced else text)
+    if not isinstance(intent, dict):
+        raise ValueError
+    return intent
+
+
+def _accept(intent, message, ctx):
+    check(INTENT, intent)
     # Only accept a supplied power value when the resident actually gave it,
     # or carried it forward from this bounded follow-up.
     def rating(step):
@@ -112,10 +140,10 @@ def infer(message, ctx, state, pending_question=None, *, bedrock=None, model=MOD
     powers = {(s["name"], rating(s)) for s in (ctx or {}).get("steps", [])}
     stated = {float(value) * (1000 if unit.startswith("k") else 1)
               for value, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(kw|w|watts?)\b", message.lower())}
-    for step in call["input"]["steps"]:
+    for step in intent["steps"]:
         if rating(step) and rating(step) not in stated and (step["name"], rating(step)) not in powers:
             raise ValueError
-    return call["input"]
+    return intent
 
 
 def guard(text):
@@ -283,11 +311,11 @@ def explicit_intent(message, context, pending_question):
 
 
 class PlannerService:
-    def __init__(self, mode="fixture", *, bedrock=None, model=MODEL):
+    def __init__(self, mode="fixture", *, bedrock=None, model=MODEL, gateway=None):
         if mode not in ("fixture", "live"):
             raise ValueError("invalid planner mode")
         self.mode = mode
-        self.runtime = dict(bedrock=bedrock, model=model) if bedrock else {}
+        self.runtime = dict(bedrock=bedrock, model=model, gateway=gateway) if bedrock else {}
         self.lock = Lock()
         self.active = set()
         self.recent = OrderedDict()
@@ -351,6 +379,9 @@ class PlannerService:
                     except (ArithmeticError, ValueError):
                         intent = dict(kind="conflict", steps=[])
                 answer = forecast(data["rows"], intent)
+                if answer["code"] == "conflict":
+                    # Kind and step count only, never the message, so rejected questions can be traced.
+                    log.warning("event=planner_conflict kind=%s steps=%d", intent["kind"], len(intent["steps"]))
                 if answer["code"] in ("clarify", "cold"):
                     # Retain the actual unresolved question, not an empty clarify intent.
                     next_question = (prior_question or message)[:500]

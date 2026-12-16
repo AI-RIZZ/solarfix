@@ -210,14 +210,20 @@ class AreaService:
 
 def safe_addendum(reply):
     if not reply or reply.stop_reason != 'end_turn':
+        log.warning('event=area_addendum_rejected reason=stop')
         return ''
     try:
         text = validate('AreaExplanation', scrub_output(reply.content))['explanation_addendum']
     except (ValidationError, ValueError, TypeError, KeyError):
+        log.warning('event=area_addendum_rejected reason=schema')
         return ''
     if unsafe_output_text(text) or contains_personal_marker(text) or '[redacted]' in text or re.search(r'[.!?][”\"]?\s+\S', text):
+        log.warning('event=area_addendum_rejected reason=unsafe_or_several_sentences')
         return ''
-    return friendly_copy(text, '')
+    checked = friendly_copy(text, '')
+    if not checked:
+        log.warning('event=area_addendum_rejected reason=wording words=%d', len(text.split()))
+    return checked
 
 
 @cache
