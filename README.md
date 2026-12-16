@@ -94,6 +94,15 @@ The AWS preview's place search uses MET Malaysia district forecasts, with Bedroc
    aws budgets create-budget --account-id AWS_ACCOUNT_ID --budget '{"BudgetName":"SolarFixPreview-budget","BudgetLimit":{"Amount":"20","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST","CostTypes":{"IncludeCredit":false,"IncludeRefund":false}}' --notifications-with-subscribers '[{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":50,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"EMAIL"}]},{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":75,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"EMAIL"}]}]'
    ```
 
+   Then add an email at 100% of actual spending, and one when AWS forecasts the month will end above USD 20. AWS needs some weeks of spending history before the forecast alert works:
+
+   ```bash
+   aws budgets create-notification --account-id AWS_ACCOUNT_ID --budget-name SolarFixPreview-budget --notification NotificationType=ACTUAL,ComparisonOperator=GREATER_THAN,Threshold=100,ThresholdType=PERCENTAGE --subscribers SubscriptionType=EMAIL,Address=EMAIL
+   aws budgets create-notification --account-id AWS_ACCOUNT_ID --budget-name SolarFixPreview-budget --notification NotificationType=FORECASTED,ComparisonOperator=GREATER_THAN,Threshold=100,ThresholdType=PERCENTAGE --subscribers SubscriptionType=EMAIL,Address=EMAIL
+   ```
+
+   Budgets only send emails; they never stop the app or its spending.
+
 Bedrock may need up to approximately 90 seconds to compile a new output schema. The first request for a schema can time out within the preview's request deadline. The [task plan](.kiro/specs/solarfix-bedrock/tasks.md) tracks AWS account verification, live smoke, native-speaker review, and resident release. [AWS structured outputs](https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html)
 
 ## Banner

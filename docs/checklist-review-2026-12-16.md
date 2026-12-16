@@ -9,10 +9,10 @@ Times are Malaysian time (MYT).
 
 | | Met | Partly met | Not met | Unknown |
 |---|---|---|---|---|
-| Must (12) | 11 | 1 | 0 | 0 |
+| Must (12) | 12 | 0 | 0 | 0 |
 | Should (7) | 6 | 1 | 0 | 0 |
 
-**11 of the 12 Must items are Met.** The last one, O1, needs only **Confirm subscription** to be clicked in the AWS email sent to solarfix.aws@gmail.com. The team passes when all 12 are done.
+**All 12 Must items are Met.** The team passes when all 12 are done.
 
 This review was first run at about 22:00, when 8 of the 12 were Met. The History table shows what changed since.
 
@@ -20,7 +20,6 @@ This review was first run at about 22:00, when 8 of the 12 were Met. The History
 
 | ID | What's left | Who |
 |---|---|---|
-| O1 | Click **Confirm subscription** in the AWS email to solarfix.aws@gmail.com | The team |
 | C4 | Add the Lab 2 side-by-side model table to `docs/model-choice.md`, if the team has it | The team |
 | T2 | Put the forecast daily quota back after judging (removed for the demo video) | After 18 December |
 
@@ -49,7 +48,7 @@ This review was first run at about 22:00, when 8 of the 12 were Met. The History
 
 | ID | Level | Check | Status | Evidence |
 |---|---|---|---|---|
-| C1 | Must | A budget alert exists on the account | **Met** | Budget `SolarFixPreview-budget`: USD 20 a month, emails solarfix.aws@gmail.com at 50% and 75%, credits left out. Created at about 22:28 with the AWS CLI, because CloudFormation can't create budgets in ap-southeast-5; the command is in the README, deploy step 6. The account also has an older budget, `SolarFix-monthly`. Screenshot: [c1-budget.png](evidence/c1-budget.png) |
+| C1 | Must | A budget alert exists on the account | **Met** | Budget `SolarFixPreview-budget`: USD 20 a month, credits left out. It emails solarfix.aws@gmail.com when actual spending passes 50%, 75% and 100%, and when AWS forecasts the month will end above 100%. Budgets only email; they don't stop spending. Created at about 22:28 with the AWS CLI, because CloudFormation can't create budgets in ap-southeast-5; the command is in the README, deploy step 6. The account also has an older budget, `SolarFix-monthly`. Screenshots: [c1-budget.png](evidence/c1-budget.png), [c1-budget-alerts.png](evidence/c1-budget-alerts.png) |
 | C2 | Must | The length of each AI answer is capped | **Met** | `maxTokens` is set on every Bedrock call: 1,024 for the report steps and 128 for the district step (`src/solarfix/bedrock.py` lines 172, 241 and 288). Calls through the CendekiAwan gateway are capped at 3,000 (`gateway.py` line 29) |
 | C3 | Must | Nothing runs and bills by the hour while idle | **Met** | `infra/template.yaml` has only pay-per-use services: Lambda, API Gateway, DynamoDB on demand (`PAY_PER_REQUEST`), CloudWatch logs and CloudFront. No servers, databases or provisioned capacity |
 | C4 | Should | The model was chosen by testing, and the reason recorded | **Partly met** | [docs/model-choice.md](model-choice.md) records the models (Claude Haiku 5.5 through the gateway, Haiku 4.5 and Sonnet 4.6 on Bedrock), why, and the tests behind it. The side-by-side Lab 2 table is not in the repository |
@@ -59,7 +58,7 @@ This review was first run at about 22:00, when 8 of the 12 were Met. The History
 
 | ID | Level | Check | Status | Evidence |
 |---|---|---|---|---|
-| O1 | Must | An alarm emails the team when the app breaks | **Partly met** | Two alarms are live from 22:25 and email solarfix.aws@gmail.com: `RefusedRequestsAlarm` (10 or more refused requests in 5 minutes) and `ServerErrorsAlarm` (3 or more server errors in 5 minutes). This becomes Met once **Confirm subscription** is clicked in the first AWS email |
+| O1 | Must | An alarm emails the team when the app breaks | **Met** | Two alarms are live from 22:25 and email solarfix.aws@gmail.com: `RefusedRequestsAlarm` (10 or more refused requests in 5 minutes) and `ServerErrorsAlarm` (3 or more server errors in 5 minutes). The team confirmed the email subscription on 16 December |
 | O2 | Must | A README explains what the app does, how it is built and how to redeploy | **Met** | `README.md` now opens with what the app does, a diagram of how it's built (phone → CloudFront → API Gateway → Lambda → Claude through the gateway or Bedrock, plus DynamoDB), how to go back to the last working version, and the full redeploy steps 1 to 6 |
 | O3 | Should | Small changes with short notes, prompts in one place, Kiro specs | **Met** | Today's changes went in as small pull requests with short notes (#11 to #19). The prompts are in `src/solarfix/bedrock.py`, with prompt tests in `docs/prompt-tests.md`. Kiro specs are in `.kiro/specs/` (12 specs) |
 
@@ -78,7 +77,9 @@ This review was first run at about 22:00, when 8 of the 12 were Met. The History
 | 22:25 | PRs #20 and #21: Bedrock Guardrail on every model call, server-error alarm, alarm email set | S2, O1 |
 | 22:26 | Live check: Sparks with photos, Rainy days, and two tricky chat messages | S2, T4 |
 | about 22:28 | Budget created with the AWS CLI | C1 |
-| PR B | README: what it does, diagram, going back, removal date; model note | O2, T3, S7, C4 |
+| 22:37 | PR #22: README, what it does, diagram, going back, removal date; model note | O2, T3, S7, C4 |
+| by 22:42 | Alarm email subscription confirmed | O1 |
+| after 22:42 | Budget alerts added at 100% actual and 100% forecast (4 alerts in all) | C1 |
 
 Detailed test tables for today are in [test-results-2026-12-16.md](test-results-2026-12-16.md).
 
@@ -86,4 +87,4 @@ Detailed test tables for today are in [test-results-2026-12-16.md](test-results-
 
 T4 screenshots: [t4-1-rainy-days.png](evidence/t4-1-rainy-days.png), [t4-2-sparks.png](evidence/t4-2-sparks.png), [t4-3-around-me.png](evidence/t4-3-around-me.png).
 
-C1 screenshot: [c1-budget.png](evidence/c1-budget.png).
+C1 screenshots: [c1-budget.png](evidence/c1-budget.png), [c1-budget-alerts.png](evidence/c1-budget-alerts.png).
