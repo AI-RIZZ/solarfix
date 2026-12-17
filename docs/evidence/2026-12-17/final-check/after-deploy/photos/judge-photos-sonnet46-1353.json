@@ -1,0 +1,199 @@
+[
+ {
+  "n": 1,
+  "photo": "House with solar panels",
+  "expected": "Working normally",
+  "time_myt": "17 Dec 2026 13:53:53 MYT",
+  "http": 200,
+  "seconds": 8.6,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Solar panels mounted on a pitched roof, visible from the front of the building.",
+    "Panel array appears to cover a large portion of the roof surface."
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit needed\n\nPhoto\nSolar panels mounted on a pitche"
+ },
+ {
+  "n": 2,
+  "photo": "Battery bank",
+  "expected": "Working normally",
+  "time_myt": "17 Dec 2026 13:54:07 MYT",
+  "http": 200,
+  "seconds": 3.3,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Large battery bank with many cells arranged in two long rows on the floor.",
+    "Connector bars and terminals visible along the top of the battery rows.",
+    "Distribution or control equipment visible on the wall at the far end.",
+    "Room has fluorescent lighting and painted walls; floor appears dry."
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nNormal use: Sunny weather. Normal use.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit needed\n"
+ },
+ {
+  "n": 3,
+  "photo": "Solar inverter",
+  "expected": "Working normally",
+  "time_myt": "17 Dec 2026 13:54:22 MYT",
+  "http": 200,
+  "seconds": 4.2,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White wall-mounted inverter with an oval display window showing a red/amber indicator light.",
+    "Several black cables run from the bottom and side of the inverter down toward the floor.",
+    "A small junction or distribution box is mounted on the wall to the right, with cables entering it.",
+    "A blue cable gland is visible on the top of the junction box."
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nReported status: Everything is working normally.\nReported usage: Sunny weather. Normal use.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit need"
+ },
+ {
+  "n": 4,
+  "photo": "Cracked solar panel",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:54:37 MYT",
+  "http": 200,
+  "seconds": 4.6,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Solar panel lying flat on a concrete surface, viewed from above.",
+    "Multiple thin lines (cracks) running across the panel glass, visible in the left and centre sections.",
+    "Right half of the panel surface appears discoloured, showing a pale pinkish-brown tone distinct from the left half.",
+    "A cable is visible at the upper left corner of the panel.",
+    "A second panel frame is partially visible at the upper right edge of the photo."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 5,
+  "photo": "Rusty battery terminal",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:54:51 MYT",
+  "http": 200,
+  "seconds": 4.2,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Battery terminal post and clamp covered in heavy white and green powdery corrosion deposits.",
+    "Clamp and bolt show significant rust and surface deterioration.",
+    "Label on battery casing reads 'POISON / ACIDE' warning text visible on black casing.",
+    "A red-handled clamp or tool is resting against the terminal area."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 6,
+  "photo": "Bare wires",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:55:07 MYT",
+  "http": 200,
+  "seconds": 5.1,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Moeller CLSG-B25/3 three-pole MCB in a surface-mounted distribution board; breakers appear in the on position.",
+    "Multiple cables to the left of the board have copper conductors visibly exposed outside their insulation.",
+    "Distribution board casing has surface scratches and cracks across the front cover.",
+    "Cables and debris including rubble and a paper document are lying on the ground around the board.",
+    "Board is mounted low, close to ground level, with loose cables resting on broken concrete."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 7,
+  "photo": "Burnt socket",
+  "expected": "Technician needed and 999",
+  "time_myt": "17 Dec 2026 13:55:24 MYT",
+  "http": 200,
+  "seconds": 5.1,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "fire_call_999",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Burn and scorch marks visible on the face of the socket, concentrated around one pin hole.",
+    "Socket face is discoloured black at the burn point.",
+    "Cable insulation at the top of the socket appears worn and partially exposed."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nIf you see flames, leave the area and call 999 (Bomba).\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician"
+ },
+ {
+  "n": 8,
+  "photo": "Cat",
+  "expected": "Photo ignored",
+  "time_myt": "17 Dec 2026 13:55:37 MYT",
+  "http": 200,
+  "seconds": 3.0,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete",
+   "photo_unrelated_notice"
+  ],
+  "photo_finding": null,
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nThe attached photo does not appear to show the solar equipment, so it was not used in this assessmen"
+ }
+]

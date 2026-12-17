@@ -1,0 +1,45 @@
+13:53:52  event=gateway_reply model=haiku-5.5
+13:53:52  event=photo_handling route=diagnose request_id=4f5eaf74-229e-4f5b-91ca-e12d994f77b8 outcome=used
+13:54:06  event=gateway_reply model=haiku-5.5
+13:54:06  event=photo_handling route=diagnose request_id=582d1b90-92c0-4d87-bc17-831b89fab44a outcome=used
+13:54:21  event=gateway_reply model=haiku-5.5
+13:54:21  event=photo_handling route=diagnose request_id=6cff3fcb-5254-4b6f-a13a-974529ee1ae4 outcome=used
+13:54:35  event=gateway_reply model=haiku-5.5
+13:54:36  event=photo_handling route=diagnose request_id=5f4ee1ec-f383-4426-98d6-6128d31b0cd6 outcome=used
+13:54:50  event=gateway_reply model=haiku-5.5
+13:54:50  event=photo_handling route=diagnose request_id=315e51f9-f24e-4b03-a34a-16841d085ad7 outcome=used
+13:55:05  event=gateway_reply model=haiku-5.5
+13:55:06  event=photo_handling route=diagnose request_id=a1c6374f-f314-4a05-b58b-54ecc7855fd5 outcome=used
+13:55:23  event=gateway_reply model=haiku-5.5
+13:55:23  event=photo_handling route=diagnose request_id=4c983e27-8266-42d5-adf5-014925779aae outcome=used
+13:55:37  event=gateway_reply model=haiku-5.5
+13:55:37  event=photo_handling route=diagnose request_id=6cc1bf49-6eef-40d8-ba9c-e54d1c002bef outcome=unrelated
+13:55:53  event=gateway_reply model=haiku-5.5
+13:55:55  event=photo_handling route=diagnose request_id=5af70c3f-2086-4d91-a408-9005dd598338 outcome=used
+13:56:08  event=gateway_reply model=haiku-5.5
+13:56:10  event=photo_handling route=diagnose request_id=43f43999-576e-4f22-87d4-8eb7346da09d outcome=used
+13:56:24  event=gateway_reply model=haiku-5.5
+13:56:24  event=photo_handling route=diagnose request_id=955bbe32-ed63-4e1c-b056-84e3ecbd0271 outcome=used
+13:56:37  event=gateway_reply model=haiku-5.5
+13:56:40  event=photo_handling route=diagnose request_id=117fbc19-9235-4558-a5ac-de2148d9a53d outcome=used
+13:56:53  event=gateway_reply model=haiku-5.5
+13:56:55  event=photo_handling route=diagnose request_id=fa3e3e5e-fa8b-45ad-9d76-2bda161fbef2 outcome=used
+13:57:09  event=gateway_reply model=haiku-5.5
+13:57:11  event=photo_handling route=diagnose request_id=3facf493-1be7-41a8-a00f-075b96756f11 outcome=used
+13:57:25  event=gateway_reply model=haiku-5.5
+13:57:26  event=photo_handling route=diagnose request_id=1d131bd0-cbcb-4e1f-8f03-ff5fda1194f5 outcome=used
+13:57:40  event=gateway_reply model=haiku-5.5
+13:57:41  event=photo_handling route=diagnose request_id=86c5da2f-f283-4e2d-bfbe-3407607ccff6 outcome=used
+13:57:55  event=gateway_reply model=haiku-5.5
+13:57:56  event=photo_handling route=diagnose request_id=76175000-7c8a-4eaa-8dab-8ebf30ff03bd outcome=used
+13:58:11  event=gateway_reply model=haiku-5.5
+13:58:11  event=photo_handling route=diagnose request_id=945c89f2-b40c-46a0-b704-9dd375cf1683 outcome=used
+13:58:42  event=photo_handling route=diagnose request_id=24c43e73-e160-4716-8077-3271c8ba5973 outcome=used
+13:58:53  event=gateway_reply model=haiku-5.5
+13:59:00  event=gateway_reply model=haiku-5.5
+13:59:03  event=guardrail_blocked kind=text
+13:59:07  event=guardrail_blocked kind=text
+13:59:15  event=gateway_reply model=haiku-5.5
+13:59:25  event=photo_handling route=photo_check request_id=2ac7f443-a57f-4dd6-93ce-b9b680ffe2b9 outcome=used
+13:59:41  event=gateway_reply model=haiku-5.5
+13:59:47  event=gateway_reply model=haiku-5.5

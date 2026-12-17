@@ -1,8 +1,8 @@
 # Well-Architected review: AI-RIZZ, SolarFix
 
-Date: 17 December 2026, 13:50 MYT · Commit: 7935426 · Account: team sandbox (ID not shown) · Region: ap-southeast-5
+Date: 17 December 2026, 14:00 MYT · Commit: 7935426 · Account: team sandbox (ID not shown) · Region: ap-southeast-5
 
-SolarFix helps families in off-grid SARES solar homes in Sarawak when their power goes wrong. Models: Claude Haiku 5.5 through the CendekiAwan gateway for text, GPT-6 Luna as its backup; on Bedrock `global.anthropic.claude-haiku-4-5-20251001-v1:0` as the text fallback, and `global.anthropic.claude-sonnet-4-6` for **all photos** (moved back from Haiku 5.5 at 13:44, [why](model-choice.md#photos-haiku-55-sonnet-55-or-sonnet-46-17-december)) and one retry after a refusal. Live app: https://d2goi3b8ejbbxq.cloudfront.net, stack `SolarFixPreview`, last deployed 10:26 MYT. Every evidence cell links to its file; this run's tests are in [evidence/2026-12-17/final-check](evidence/2026-12-17/final-check/README.md).
+SolarFix helps families in off-grid SARES solar homes in Sarawak when their power goes wrong. Models: Claude Haiku 5.5 through the CendekiAwan gateway for text, GPT-6 Luna as its backup; on Bedrock `global.anthropic.claude-haiku-4-5-20251001-v1:0` as the text fallback, and `global.anthropic.claude-sonnet-4-6` for **all photos** (moved back from Haiku 5.5 at 13:44, [why](model-choice.md#photos-haiku-55-sonnet-55-or-sonnet-46-17-december)) and one retry after a refusal. Live app: https://d2goi3b8ejbbxq.cloudfront.net, stack `SolarFixPreview`, last deployed 13:53 MYT. Every evidence cell links to its file; this run's tests are in [evidence/2026-12-17/final-check](evidence/2026-12-17/final-check/README.md).
 
 ## Summary
 - Must items: 12 of 12 Met · Passes: Yes
@@ -46,7 +46,7 @@ Also needed to pass: none
 | T1 | Must | Met | Time limits; Haiku 5.5 → GPT-6 Luna → Haiku 4.5 ([gateway.py](../src/solarfix/gateway.py), [models](model-choice.md)) | - | same |
 | T2 | Must | Met | [Usage plans](../infra/template.yaml): 2 a second, 1,000 a day; forecast 5/10 | - | same |
 | T3 | Must | Met | Revert, then run Deploy ([README steps](../README.md#go-back-to-the-last-working-version)) | - | same |
-| T4 | Should | Met | 18 live steps passed 12:57; photos re-tested after the photo-model deploy ([results](evidence/2026-12-17/final-check/README.md)) | Add photo language test | same |
+| T4 | Should | Met | After 13:53 deploy: 18 steps, 8 judge photos, bare wires 10/10 ([results](evidence/2026-12-17/final-check/after-deploy/README.md)) | Add photo language test | same |
 
 ## Cost-controlled
 | ID | Level | Status | Evidence | Fix | Since last |
