@@ -79,7 +79,9 @@ def _application(context):
     bedrock, store = _aws_resources()
     key = os.environ.get('SOLARFIX_COUNTER_KEY', '').encode()
     photo_analysis = os.environ.get('SOLARFIX_PHOTO_ANALYSIS') == 'true'
-    image_client = _assessment_client(_bedrock_client(image=True), context) if photo_analysis else None
+    # Photos go straight to Bedrock (Claude Sonnet 4.6, guardrail attached), not to the gateway: on 17 December
+    # Haiku 5.5 on the gateway missed the bare-wires judge photo 4 times in 14; Sonnet 4.6 was right 14 of 14.
+    image_client = _bedrock_client(image=True) if photo_analysis else None
     return PreviewApp(_provider(_assessment_client(bedrock, context), context, image_client=image_client), store, live=True, evidence_key=key,
                       photo_analysis=photo_analysis, area_keys=_area_keys(),
                       weather_lookup=_forecast_service().diagnosis_history)

@@ -265,3 +265,26 @@ def test_the_chat_retry_after_a_refusal_goes_straight_to_the_refusal_model_on_be
     provider = BedrockProvider(subject, "primary", "refusal", lambda: 26)
     retry = provider.reply("chat", scenario="x", language="en", attempt=1, question="How much?")
     assert retry.content == {"reply": "ok"} and not sent and bedrock.calls == [("invoke_model", "refusal")]
+
+
+def test_live_photos_skip_the_gateway_and_go_to_bedrock(monkeypatch):
+    """Photos are read on Bedrock (the photo model, guardrail attached), never through the gateway."""
+    monkeypatch.setenv("SOLARFIX_GATEWAY_URL", "https://gateway.example/v1")
+    monkeypatch.setenv("SOLARFIX_GATEWAY_MODEL", "haiku-5.5")
+    monkeypatch.setenv("SOLARFIX_PHOTO_ANALYSIS", "true")
+    clients = []
+
+    def bedrock_client(*, image=False, read_timeout=None):
+        clients.append(image)
+        return ("image" if image else "text", len(clients))
+
+    seen = {}
+    monkeypatch.setattr(lambda_handler, "_bedrock_client", bedrock_client)
+    monkeypatch.setattr(lambda_handler, "_aws_resources", lambda: (bedrock_client(), object()))
+    monkeypatch.setattr(lambda_handler, "_assessment_client", lambda client, context: ("gateway", client))
+    monkeypatch.setattr(lambda_handler, "_provider", lambda client, context, *, image_client=None: seen.update(image=image_client) or object())
+    monkeypatch.setattr(lambda_handler, "PreviewApp", lambda *a, **k: object(), raising=False)
+    monkeypatch.setattr(lambda_handler, "_forecast_service", lambda: type("F", (), {"diagnosis_history": None})())
+    monkeypatch.setattr(lambda_handler, "_area_keys", lambda: None)
+    lambda_handler._application(None)
+    assert seen["image"][0] == "image"
