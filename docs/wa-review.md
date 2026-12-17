@@ -32,7 +32,7 @@ Also needed to pass: none
 ## Safe
 | ID | Level | Status | Evidence | Fix | Since last |
 |---|---|---|---|---|---|
-| S1 | Must | Met | CloudFront https only; http:// returns 403 (before-after `pair-home.png`, 11:12) | - | same |
+| S1 | Must | Met | CloudFront https only; http:// returns 403 (second-stage-vs-finalised `pair-home.png`, 11:12) | - | same |
 | S2 | Must | Met | Guardrail READY on every call; gateway questions and answers checked (`guardrail.py`) | Publish a version; fail closed | improved |
 | S3 | Must | Met | Empty refused; 2,100 characters gives `text_too_long` (`s3-both.json`, 11:23) | - | same |
 | S4 | Must | Met | `main` searched: no AWS keys, secrets or private keys | - | same |
@@ -65,7 +65,7 @@ Also needed to pass: none
 | O3 | Should | Met | Prompts in `bedrock.py`; Day 2 spec plus four change specs in `.kiro/specs/` | - | same |
 
 ## Unknown items: what to show us
-- None. Evidence is in `docs/evidence/`, `docs/evidence/2026-12-17/` and `docs/evidence/2026-12-17/before-after/`.
+- None. Evidence is in `docs/evidence/`, `docs/evidence/2026-12-17/` and `docs/evidence/2026-12-17/second-stage-vs-finalised/`.
 
 ## Questions for the team
 - S2: should we publish a numbered guardrail version before the 16.30 lock?
