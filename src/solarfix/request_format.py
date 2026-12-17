@@ -121,6 +121,12 @@ LENGTH_WISHES = [re.compile(pattern, re.I) for pattern in (
     rf"{LEAD}(?:use)\b(?P<gap>)\s+(?P<tail>{AMOUNT}){AFTER}",
     rf"(?P<lead>(?:^|[.,;:!?()\n–—]|\s-)\s*(?:(?:please|and|but|tolong)\s+)*)(?P<gap>)(?P<tail>{AMOUNT})(?=\s*(?:$|[.,;:!?()\n–—]|(?:please|pls|la+h?|ya|and|but|in|about|on|tentang)\b))",
 )]
+# "2000 word summary of the report", "a 500-word essay about my battery", "summary in 2000 words": the amount names the length of
+# a piece of writing, so it is a wish even with no verb. A plain "2000 W iron" has no word, page or sentence unit, so it stays.
+LENGTH_WISHES += [re.compile(pattern, re.I) for pattern in (
+    rf"(?P<lead>(?:^|[.,;:!?()\n–—])\s*(?:(?:please|pls|plz|can\s+(?:you|u)|could\s+you|i\s+(?:want|need)|give\s+me|write|make|do|buat|tulis|tolong)\s+){{0,4}})(?P<gap>)(?P<tail>{AMOUNT}(?:\s+{WORK}\b)?)(?:\s+(?:on|of|for|about|abt|ion|pasal|mengenai|tentang|untuk)\b(?:\s+(?:the|this|my|your|our|that|it|ini|itu|saya)){{0,2}}(?:\s+{WORK})?)?(?=\s*(?:$|[.,;:!?()\n]))",
+    rf"(?P<lead>(?:^|[.,;:!?()\n–—])\s*(?:(?:please|pls|plz|give\s+me|write|make|do|buat|tulis|tolong|a|an|the)\s+){{0,4}})(?P<gap>)(?P<tail>{WORK}\s+{AMOUNT})(?=\s*(?:$|[.,;:!?()\n]))",
+)]
 OPEN_LENGTH = re.compile(rf"{LEAD}{VERB}\b{GAP}(?P<tail>\b{_HOW_LONG}){AFTER}", re.I)
 
 # Words that carry nothing of their own between the verb and the wish: "answer me in…", "explain this in…".

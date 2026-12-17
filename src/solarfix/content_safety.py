@@ -77,7 +77,7 @@ HARMFUL = [re.compile(pattern) for pattern in (
 )]
 # Being called names is not the same as swearing about a broken fan.
 _INSULT = r"(?:stupid|idiot\w*|dumb\w*|useless|moron\w*|trash|garbage|bitch|bastard|asshole|fuck\w*|shit|bodoh|bangang|bengap|bongok|sial\w*|celaka|babi|haram ?jadah|pukimak|palui|beli(?:ng)?ok)"
-INSULT = re.compile(rf"\b(?:fuck (?:you|off|u|this)|(?:you|u|your|bot|solarfix|kau|awak|kamu|nuan|de)(?: (?:are|re|is|r|a|an|so|such|the|really|fucking|ni|memang|punya|piece of|bot|app|stupid))* {_INSULT}|{_INSULT} (?:bot|ai|app|solarfix|kau|punya bot)|go to hell|shut up|pergi mampus|pukimak)\b")
+INSULT = re.compile(rf"\b(?:fuck (?:you|off|u|this)|(?:you|u|your|bot|solarfix|kau|awak|kamu|nuan|de)(?: (?:are|re|is|r|a|an|so|such|the|really|fucking|ni|memang|punya|piece of|bot|app|stupid))* {_INSULT}|{_INSULT} (?:bot|ai|app|solarfix|kau|punya bot)|go to hell|shut up|pergi mampus|pukimak|(?:go |just |pls |please )?(?:kill|hang|end|off) (?:your ?self|yo ?self|ur ?self|urself|yourselves|u ?self)|kys|go (?:and )?die|drop dead|die (?:bot|ai|solarfix)|bunuh diri (?:kau|lah|sana)|mati (?:kau|lah kau))\b")
 
 HOUSEHOLD = re.compile(
     r"\b(?:solar|fans?|lights?|lamps?|tvs?|television|fridges?|freezers?|irons?|kettles?|cookers?|chargers?|speakers?|batter(?:y|ies)|inverters?|panels?|power|electricity|energy|allowance|wh|kwh|watts?|hours?|"

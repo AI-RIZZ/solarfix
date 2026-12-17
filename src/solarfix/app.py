@@ -17,6 +17,8 @@ from solarfix.safety import (
     concerns_in, contains_personal_marker, dynamic_strings, phrase_text, redact, report_concerns, safety_messages,
     redact_verbatim, resident_text, safe_report_text, scrub_output, unsafe_output_text,
 )
+from solarfix.content_safety import review
+from solarfix.request_format import read_wishes
 from solarfix.store import DAY, Case, CaseConflict, CaseStore
 
 REPORT_TEXT = ("location", "symptoms", "weather_usage", "scope_detail")
@@ -111,6 +113,13 @@ def _chat_fallback(case: Case, language: str, topic: str, energies: list[dict]) 
     if topic == "other" and not case.concerns:
         return CATALOGS[language]["chat_friendly_fallback"]
     return _case_explanation(case, language)
+
+
+# What the chat shows for a message it will not send to a model, and for a wish it cannot meet.
+CHAT_CONTENT = {"refused": "content_refused", "self_harm": "support_self_harm", "abuse": "support_abuse"}
+NOTICE_KEYS = {"requested_length": "notice_requested_length"}
+# "Write a 2000 word summary" with nothing else asks for a summary, so a short one is what the model is asked for.
+CHAT_SUMMARY = "Give me a short summary of this assessment."
 
 
 class PreviewApp:
@@ -335,13 +344,22 @@ class PreviewApp:
     def _chat(self, payload: dict, message: str, language: str) -> dict:
         token = payload["case_token"]
         request_id = payload["request_id"]
+        # The same local checks as the energy planner, before any model sees the question: an insult or a harmful
+        # request gets the planner's notice, and a wish for a long answer is named and taken out of the question.
+        content = review(message)
+        wishes = read_wishes(message)
+        notices = [CHAT_CONTENT[content]] if content else [
+            NOTICE_KEYS[notice["code"]] for notice in wishes.notices if notice["code"] in NOTICE_KEYS]
+        if not content:
+            message = wishes.message or CHAT_SUMMARY
         topic = chat_topic(message)
         try:
-            return self._update_chat(token, request_id, language, topic, message)
+            return self._update_chat(token, request_id, language, topic, message, notices, answer=not content)
         except CaseConflict:
             return envelope(language, "conflict", "retry_question")
 
-    def _update_chat(self, token: str, request_id: str, language: str, topic: str, message: str) -> dict:
+    def _update_chat(self, token: str, request_id: str, language: str, topic: str, message: str,
+                     notices: list[str] = (), answer: bool = True) -> dict:
         with self.store.edit(token) as case:
             if case is None:
                 return envelope(language, "expired", "case_expired")
@@ -351,7 +369,10 @@ class PreviewApp:
                 return envelope(language, 'conflict', 'retry_question')
             result = envelope(language)
             result["case_token"], result["expires_at"] = token, case.expires_at
-            if case.outcome == "C" and topic == "energy":
+            result["message_keys"].extend(notices)
+            if not answer:
+                pass
+            elif case.outcome == "C" and topic == "energy":
                 result["message_keys"].append("energy_unavailable")
             else:
                 try:
