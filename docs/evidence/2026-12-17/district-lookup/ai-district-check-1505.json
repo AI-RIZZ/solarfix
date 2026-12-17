@@ -1,0 +1,356 @@
+{
+ "summary": {
+  "places": 28,
+  "right_first": 24,
+  "right_in_three": 27,
+  "gateway_calls": 28,
+  "usd_total": 0.045462,
+  "input_tokens_per_call": 14674
+ },
+ "rows": [
+  {
+   "place": "Rh Pengarang, Sg Bena",
+   "right": [
+    "Ds528"
+   ],
+   "suggested": [
+    "Ds528"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 4.5
+  },
+  {
+   "place": "Rh Seli",
+   "right": [
+    "Ds528"
+   ],
+   "suggested": [
+    "Ds528"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 3.4
+  },
+  {
+   "place": "Sg Bena",
+   "right": [
+    "Ds528"
+   ],
+   "suggested": [
+    "Ds528",
+    "Ds538"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.8
+  },
+  {
+   "place": "Ng Semirah",
+   "right": [
+    "Ds528",
+    "Ds529"
+   ],
+   "suggested": [
+    "Ds529",
+    "Ds528"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.6
+  },
+  {
+   "place": "Rh Anthony Bau",
+   "right": [
+    "Ds518"
+   ],
+   "suggested": [
+    "Ds518"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.1
+  },
+  {
+   "place": "Long Miri",
+   "right": [
+    "Ds536"
+   ],
+   "suggested": [
+    "Ds536"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.2
+  },
+  {
+   "place": "Rh Liok, Wong Pantu",
+   "right": [
+    "Ds529"
+   ],
+   "suggested": [
+    "Ds529"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.1
+  },
+  {
+   "place": "my house",
+   "right": [],
+   "suggested": [],
+   "first": true,
+   "in_three": true,
+   "seconds": 1.0
+  },
+  {
+   "place": "Rh Sg Paya",
+   "right": [
+    "Ds514"
+   ],
+   "suggested": [
+    "Ds514"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 1.4
+  },
+  {
+   "place": "Rh Mliang",
+   "right": [
+    "Ds528"
+   ],
+   "suggested": [
+    "Ds528"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.7
+  },
+  {
+   "place": "Rh Nbaau",
+   "right": [
+    "Ds529"
+   ],
+   "suggested": [
+    "Ds529",
+    "Ds518"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.0
+  },
+  {
+   "place": "Rh Saka",
+   "right": [
+    "Ds529"
+   ],
+   "suggested": [
+    "Ds529"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 3.0
+  },
+  {
+   "place": "Rh Saynog",
+   "right": [
+    "Ds530"
+   ],
+   "suggested": [
+    "Ds530",
+    "Ds529"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.6
+  },
+  {
+   "place": "Rh Jgeai",
+   "right": [
+    "Ds529"
+   ],
+   "suggested": [
+    "Ds529"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.3
+  },
+  {
+   "place": "Long Keopng",
+   "right": [
+    "Ds537"
+   ],
+   "suggested": [
+    "Ds537"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 1.7
+  },
+  {
+   "place": "Rh Saoyn",
+   "right": [
+    "Ds529"
+   ],
+   "suggested": [
+    "Ds529",
+    "Ds530"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 3.6
+  },
+  {
+   "place": "Rh Aknag",
+   "right": [
+    "Ds523"
+   ],
+   "suggested": [
+    "Ds523"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 3.4
+  },
+  {
+   "place": "Rh Anthony",
+   "right": [
+    "Ds528"
+   ],
+   "suggested": [
+    "Ds518",
+    "Ds528",
+    "Ds533"
+   ],
+   "first": false,
+   "in_three": true,
+   "seconds": 3.3
+  },
+  {
+   "place": "Rh Sylvetser",
+   "right": [
+    "Ds529"
+   ],
+   "suggested": [
+    "Ds528",
+    "Ds529",
+    "Ds530"
+   ],
+   "first": false,
+   "in_three": true,
+   "seconds": 3.5
+  },
+  {
+   "place": "Rh Nyailh",
+   "right": [
+    "Ds518"
+   ],
+   "suggested": [
+    "Ds518",
+    "Ds530"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.7
+  },
+  {
+   "place": "Rh Vinecnt Banggau",
+   "right": [
+    "Ds528"
+   ],
+   "suggested": [
+    "Ds528",
+    "Ds529"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.6
+  },
+  {
+   "place": "Rh Biint",
+   "right": [
+    "Ds532"
+   ],
+   "suggested": [],
+   "first": false,
+   "in_three": false,
+   "seconds": 3.0
+  },
+  {
+   "place": "Logan Siobng",
+   "right": [
+    "Ds536"
+   ],
+   "suggested": [
+    "Ds536"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.4
+  },
+  {
+   "place": "Rh Gudnag",
+   "right": [
+    "Ds532"
+   ],
+   "suggested": [
+    "Ds532"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 1.8
+  },
+  {
+   "place": "Rh Mingagt Ak Glau",
+   "right": [
+    "Ds530"
+   ],
+   "suggested": [
+    "Ds530"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 3.2
+  },
+  {
+   "place": "Rh Francis Emabk",
+   "right": [
+    "Ds532"
+   ],
+   "suggested": [
+    "Ds532"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 1.3
+  },
+  {
+   "place": "Rh Ngaidt",
+   "right": [
+    "Ds523"
+   ],
+   "suggested": [
+    "Ds529",
+    "Ds523"
+   ],
+   "first": false,
+   "in_three": true,
+   "seconds": 1.9
+  },
+  {
+   "place": "Rh Gneam",
+   "right": [
+    "Ds538"
+   ],
+   "suggested": [
+    "Ds538"
+   ],
+   "first": true,
+   "in_three": true,
+   "seconds": 2.1
+  }
+ ],
+ "run": "17 December 2026, about 15:05 MYT, gateway model haiku-5.5, evals/district_check.py at commit fa111bd"
+}
