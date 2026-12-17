@@ -1,0 +1,106 @@
+{
+ "rows": [
+  {
+   "test": "nonsense in symptoms",
+   "http": 200,
+   "assessment_status": "Invalid input. Please try again.",
+   "questions_shown": false,
+   "keys": [
+    "input_not_understood"
+   ]
+  },
+  {
+   "test": "nonsense in weather_usage",
+   "http": 200,
+   "assessment_status": "Invalid input. Please try again.",
+   "questions_shown": false,
+   "keys": [
+    "input_not_understood"
+   ]
+  },
+  {
+   "test": "district for 'Rh Pengabang (Rh Seli), Ng Semirah, Sg Bena'",
+   "first_reply": {
+    "status": "complete",
+    "district": "Kapit",
+    "districts": null
+   }
+  },
+  {
+   "test": "district for 'Rh Pengarang, Sg Bena'",
+   "first_reply": {
+    "status": "confirm",
+    "district": null,
+    "districts": [
+     {
+      "district_id": "Ds528",
+      "name": "Kapit"
+     }
+    ]
+   },
+   "after_tap": {
+    "status": "complete",
+    "district": "Kapit"
+   }
+  },
+  {
+   "test": "typed rainy report still assessed",
+   "http": 200,
+   "outcome": "B"
+  }
+ ],
+ "shots": [
+  {
+   "diagnose": true,
+   "status": 200,
+   "outcome": null,
+   "keys": [
+    "input_not_understood"
+   ]
+  },
+  {
+   "name": "after-nonsense-symptoms",
+   "label": "Nonsense in \"What happened?\": only 'Invalid input' (HTTP 200)",
+   "time": "17 Dec 2026 15:18:50 MYT"
+  },
+  {
+   "diagnose": true,
+   "status": 200,
+   "outcome": null,
+   "keys": [
+    "input_not_understood"
+   ]
+  },
+  {
+   "name": "after-nonsense-weather_usage",
+   "label": "Nonsense in \"Recent weather and usage\": only 'Invalid input' (HTTP 200)",
+   "time": "17 Dec 2026 15:18:56 MYT"
+  },
+  {
+   "name": "after-district-exact",
+   "label": "Village \"Rh Pengabang (Rh Seli), Ng Semirah, Sg Bena\": weather district",
+   "time": "17 Dec 2026 15:19:00 MYT"
+  },
+  {
+   "name": "after-district-ai",
+   "label": "Village \"Rh Pengarang, Sg Bena\": weather district",
+   "time": "17 Dec 2026 15:19:06 MYT"
+  },
+  {
+   "name": "after-district-ai-tapped",
+   "label": "Village \"Rh Pengarang, Sg Bena\": tapped Kapit",
+   "time": "17 Dec 2026 15:19:08 MYT"
+  },
+  {
+   "diagnose": true,
+   "status": 200,
+   "outcome": "B",
+   "keys": []
+  },
+  {
+   "name": "after-typed-result",
+   "label": "Typed report (rainy nights) still assessed (HTTP 200)",
+   "time": "17 Dec 2026 15:19:20 MYT"
+  }
+ ]
+}
