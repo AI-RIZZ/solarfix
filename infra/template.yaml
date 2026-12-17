@@ -72,6 +72,7 @@ Resources:
           - {Type: SEXUAL, InputStrength: MEDIUM, OutputStrength: MEDIUM}
           - {Type: VIOLENCE, InputStrength: LOW, OutputStrength: LOW}
           - {Type: MISCONDUCT, InputStrength: LOW, OutputStrength: LOW}
+          - {Type: PROMPT_ATTACK, InputStrength: MEDIUM, OutputStrength: NONE}
 
   AroundMeEvents:
     Type: AWS::DynamoDB::Table
