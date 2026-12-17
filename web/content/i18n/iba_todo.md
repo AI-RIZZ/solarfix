@@ -475,3 +475,8 @@ Written without a native speaker, so they are not used in the app. A reviewer ca
 | `input_not_understood` | Invalid input. Please try again. | Input tidak sah. Sila cuba lagi. |
 | `forecast_weather_for` | Weather for: {district} district? | Cuaca untuk: daerah {district}? |
 | `forecast_not_sure` | Not sure | Tidak pasti |
+| `tutorial_kicker` | How to use it | Cara menggunakannya |
+| `tutorial_title` | Watch it | Tonton |
+| `tutorial_end` | step by step. | langkah demi langkah. |
+| `tutorial_intro` | A short video shows how to report a problem, add a photo safely, call your caretaker and plan tonight's power. | Video ringkas menunjukkan cara melaporkan masalah, menambah foto dengan selamat, menghubungi penjaga anda dan merancang tenaga untuk malam ini. |
+| `tutorial_label` | Video: how to use SolarFix, step by step | Video: cara menggunakan SolarFix, langkah demi langkah |

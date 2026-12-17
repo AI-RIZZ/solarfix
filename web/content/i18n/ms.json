@@ -685,5 +685,10 @@
   "content_refused": "SolarFix tidak dapat membantu dengan permintaan itu. Saya boleh bantu anda memahami penggunaan elektrik di rumah dan sistem kuasa solar anda.",
   "support_abuse": "Saya bersimpati dengan apa yang berlaku. Jika sesiapa dalam bahaya sekarang, hubungi 999 dan pergi ke tempat selamat jika boleh. Talian Kasih 15999 membantu kes penderaan dan keganasan, percuma, 24 jam sehari. SolarFix tidak boleh menghubungi sesiapa bagi pihak anda.",
   "support_self_harm": "Saya bersimpati dengan apa yang anda lalui. Jika sesiapa mungkin tercedera sekarang, hubungi 999. Anda boleh berbual dengan seseorang di Talian Kasih 15999, 24 jam sehari, atau Talian HEAL 15555, 8 pagi hingga 12 tengah malam. Beritahu juga orang yang anda percayai. SolarFix tidak boleh menghubungi sesiapa bagi pihak anda.",
-  "injury_call_999": "Jika ada orang cedera atau terkena renjatan elektrik, hubungi 999 sekarang. Jangan sentuh mangsa jika dia mungkin masih tersentuh peralatan atau kabel."
+  "injury_call_999": "Jika ada orang cedera atau terkena renjatan elektrik, hubungi 999 sekarang. Jangan sentuh mangsa jika dia mungkin masih tersentuh peralatan atau kabel.",
+  "tutorial_kicker": "Cara menggunakannya",
+  "tutorial_title": "Tonton",
+  "tutorial_end": "langkah demi langkah.",
+  "tutorial_intro": "Video ringkas menunjukkan cara melaporkan masalah, menambah foto dengan selamat, menghubungi penjaga anda dan merancang tenaga untuk malam ini.",
+  "tutorial_label": "Video: cara menggunakan SolarFix, langkah demi langkah"
 }
