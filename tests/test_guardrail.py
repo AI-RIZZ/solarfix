@@ -28,7 +28,8 @@ class Runtime:
         self.calls.append(("apply_guardrail", request))
         if self.fails:
             raise RuntimeError("down")
-        return {"action": self.action}
+        action = self.action.get(request["source"], "NONE") if isinstance(self.action, dict) else self.action
+        return {"action": action}
 
 
 def test_every_bedrock_call_carries_the_guardrail():
@@ -66,6 +67,30 @@ def test_allowed_words_still_use_the_gateway(monkeypatch):
     subject.guard = GuardedBedrock(Runtime(), "gr-123")
     assert subject.converse(**REQUEST) == REPLY
     assert len(sent) == 1 and bedrock.calls == []
+
+
+def test_a_bad_gateway_answer_is_dropped_and_bedrock_answers_with_the_guardrail(monkeypatch):
+    subject, bedrock, sent = client(monkeypatch, lambda: io.BytesIO(json.dumps(REPLY).encode()))
+    runtime = Runtime(action={"OUTPUT": "GUARDRAIL_INTERVENED"})
+    subject.guard = GuardedBedrock(runtime, "gr-123")
+    assert subject.converse(**REQUEST) == "bedrock"
+    assert len(sent) == 1 and bedrock.calls == [("converse", REQUEST)]
+    (_, before), (_, after) = runtime.calls
+    texts = [block["text"] for block in REPLY["output"]["message"]["content"] if "text" in block]
+    assert before["source"] == "INPUT"
+    assert after["source"] == "OUTPUT" and after["content"] == [{"text": {"text": text}} for text in texts]
+
+
+def test_a_good_gateway_answer_is_checked_and_kept(monkeypatch):
+    subject, bedrock, sent = client(monkeypatch, lambda: io.BytesIO(json.dumps(REPLY).encode()))
+    runtime = Runtime()
+    subject.guard = GuardedBedrock(runtime, "gr-123")
+    assert subject.converse(**REQUEST) == REPLY
+    assert [call["source"] for _, call in runtime.calls] == ["INPUT", "OUTPUT"] and bedrock.calls == []
+
+
+def test_a_failed_answer_check_keeps_the_gateway_answer():
+    assert not GuardedBedrock(Runtime(fails=True), "gr-123").blocks_reply(REPLY)
 
 
 def test_a_guardrail_block_on_invoke_model_is_a_refusal():

@@ -393,7 +393,11 @@ class AssessmentPipeline:
             return envelope(language, 'caretaker', 'call_caretaker')
         except (ValidationError, Unavailable, ValueError, KeyError, TypeError) as error:
             self.assessment_reason = assessment_failure_reason(error)
-            return envelope(language, 'unavailable', 'temporarily_unavailable')
+            # No model could assess it, but the resident's own words still make a report for the caretaker.
+            result = envelope(language, 'unavailable', 'temporarily_unavailable', 'report_copy_still_works')
+            result['technician_report'] = report_fields(case.facts, case.concerns,
+                                                        priority='high' if case.concerns else 'normal')
+            return result
 
         unrelated = image is not None and photo_is_unrelated(assessment)
         seen = [*assessment['observations'], *assessment['components']] if image is not None and not unrelated else []

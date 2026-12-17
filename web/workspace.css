@@ -504,8 +504,8 @@ dialog#caretaker-dialog, dialog#area-share-dialog { padding:var(--panel-pad); }
 .area-map-place { font-weight: 700; }
 .area-map-hint, .area-map-approx, .area-map-nearest, .area-map-none { color: var(--muted); }
 .area-map-danger { padding: var(--space-2) var(--space-3); border-left: 4px solid #b3261e; background: #fdecea; color: #6d1b16; font-weight: 650; }
-.area-map-card.is-loading .area-map-frame { opacity: .5; }
-.area-map-card .table-caption { margin: 0; }
+.area-map-tap.is-loading .area-map-frame { opacity: .5; }
+.area-map-tap .table-caption { margin: 0; }
 @media (max-width: 560px) {
   .area-map-frame { height: 62vh; min-height: 320px; }
   .area-map-bar #area-save { flex: 1 1 100%; }
@@ -513,3 +513,19 @@ dialog#caretaker-dialog, dialog#area-share-dialog { padding:var(--panel-pad); }
   #around-panel .area-locate-actions #area-gps { flex: 1 1 100%; }
   .area-locate-actions #area-forget, .area-locate-actions #area-refresh { flex: 1 1 0; }
 }
+.legal-view section{margin-top:34px}
+.legal-view h2{font-size:1.5rem;margin:0 0 10px}
+.legal-view p,.legal-credits{max-width:70ch;line-height:1.6}
+.legal-updated{color:var(--muted,#55665b)}
+.legal-credits{padding-left:1.2em}
+.storage-notice{position:fixed;left:16px;right:16px;bottom:16px;z-index:40;max-width:560px;margin:0 auto;padding:16px 18px;border-radius:14px;background:#fffdf6;border:1px solid #b4c3b8;box-shadow:0 8px 28px rgba(16,40,28,.18)}
+.storage-notice p{margin:0 0 12px;line-height:1.5}
+.storage-notice div{display:flex;gap:16px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.footer-legal a{text-decoration:underline}
+.area-map-popup .leaflet-popup-content { margin: 14px 18px 14px 14px; font: inherit; }
+.area-map-tap { display: grid; gap: var(--space-2); }
+.area-map-tap h3 { margin: var(--space-1) 0 0; font-size: 1rem; }
+.area-map-tap p, .area-map-tap ul { margin: 0; line-height: 1.45; }
+.area-map-tap ul { padding-left: 1.25rem; }
+.area-map-tap .area-map-hint, .area-map-tap .area-map-approx, .area-map-tap .area-map-nearest, .area-map-tap .area-map-none { color: var(--muted); }
+.area-map-popup .leaflet-popup-close-button { width: 32px; height: 32px; font-size: 22px; line-height: 30px; }

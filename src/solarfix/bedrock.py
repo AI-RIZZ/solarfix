@@ -164,7 +164,8 @@ class BedrockProvider:
             instructions += '\n' + CHAT_TONE
             if language == 'ms':
                 instructions += '\n' + CHAT_WORDS_MS
-            if getattr(self.client, 'json_only', False):
+            # The retry after a refusal skips the gateway: Sonnet on Bedrock answers it directly, with tools.
+            if attempt == 0 and getattr(self.client, 'json_only', False):
                 return self._json_chat(model, instructions, language, context, tool_results)
         messages = [{"role": "user", "content": encode_json({"language": language, **context}).decode("utf-8")}]
         for tool in tool_results:
@@ -287,16 +288,29 @@ class BedrockProvider:
         if image is not None:
             # A report carries up to five photos, often of the same equipment from different sides.
             content.extend({'image': {'format': 'jpeg', 'source': {'bytes': item}}} for item in (image if isinstance(image, (list, tuple)) else [image]))
-        try:
-            client = self.image_client if image is not None else self.client
-            # Haiku misses cracked glass and burnt plugs, so photos have their own, stronger model.
-            model = self.photo_model if image is not None else self.models[0]
-            result = client.converse(
+        client = self.image_client if image is not None else self.client
+        # Haiku misses cracked glass and burnt plugs, so photos have their own, stronger model.
+        model = self.photo_model if image is not None else self.models[0]
+
+        def call(client, model):
+            return client.converse(
                 modelId=model, system=[{'text': f'{system}\n\n{instructions}\nReturn one raw JSON object without Markdown or commentary. Match this schema: {contract_text}'}],
                 messages=[{'role': 'user', 'content': content}],
                 inferenceConfig={'maxTokens': max_tokens, **(sampling(model) if step == 'assessment' else {})},
                 **({'additionalModelRequestFields': thinking_off(model)} if newer_model(model) else {}),
             )
+        try:
+            try:
+                result = call(client, model)
+            except Exception as exc:
+                backup = self.models[0]
+                timed_out = isinstance(exc, (ReadTimeoutError, ConnectTimeoutError, TimeoutError))
+                if step != 'photo_check' or image is None or backup == model or timed_out or not self.can_start_image():
+                    raise
+                # Last try for a photo check after a quick failure: the primary model on Bedrock directly,
+                # never the gateway again. A timeout keeps the existing retry without the photo.
+                log.warning('event=photo_backup step=%s model=%s after=%s', step, backup, type(exc).__name__)
+                result = call(getattr(client, 'bedrock', client), backup)
         except Exception as exc:
             log.warning('event=bedrock_assessment_failed step=%s error=%s', step, type(exc).__name__)
             code = exc.response.get('Error', {}).get('Code') if isinstance(exc, ClientError) else None

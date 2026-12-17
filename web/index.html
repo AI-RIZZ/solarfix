@@ -312,7 +312,46 @@
       <p data-text="footer">{{footer}}</p>
       <div class="safe-links"><a href="#home" id="back-safe" data-text="safe_return">{{safe_return}}</a><a href="#report" class="pill"><span data-text="form_title">{{form_title}}</span><svg aria-hidden="true" class="icon"><use href="#icon-arrow-right"/></svg></a></div>
     </section>
+    <section id="legal" class="page-width safety-view legal-view" aria-labelledby="legal-heading" hidden>
+      <h1 id="legal-heading" tabindex="-1" data-text="legal_title">{{legal_title}}</h1>
+      <p class="legal-updated" data-text="legal_updated">{{legal_updated}}</p>
+      <section id="legal-privacy" aria-labelledby="privacy-heading">
+        <h2 id="privacy-heading" tabindex="-1" data-text="privacy_title">{{privacy_title}}</h2>
+        <p data-text="privacy_who">{{privacy_who}}</p>
+        <p data-text="privacy_collect">{{privacy_collect}}</p>
+        <p data-text="privacy_why">{{privacy_why}}</p>
+        <p data-text="privacy_where">{{privacy_where}}</p>
+        <p data-text="privacy_keep">{{privacy_keep}}</p>
+        <p data-text="privacy_phone">{{privacy_phone}}</p>
+        <p data-text="privacy_others">{{privacy_others}}</p>
+        <p data-text="privacy_rights">{{privacy_rights}}</p>
+        <p><a href="mailto:solarfix.aws@gmail.com">solarfix.aws@gmail.com</a></p>
+      </section>
+      <section id="legal-disclaimer" aria-labelledby="disclaimer-heading">
+        <h2 id="disclaimer-heading" tabindex="-1" data-text="disclaimer_title">{{disclaimer_title}}</h2>
+        <p data-text="disclaimer_text">{{disclaimer_text}}</p>
+      </section>
+      <section id="legal-licence" aria-labelledby="licence-heading">
+        <h2 id="licence-heading" tabindex="-1" data-text="licence_title">{{licence_title}}</h2>
+        <p data-text="licence_text">{{licence_text}}</p>
+        <ul class="legal-credits">
+          <li><a href="solarfix-license.txt">SolarFix</a> · MIT</li>
+          <li><a href="leaflet-license.txt">Leaflet</a> · BSD 2-Clause</li>
+          <li><a href="area-qr-license.txt">uqr</a> · MIT</li>
+          <li><a href="lucide-license.txt">Lucide icons</a> · ISC</li>
+          <li><a href="dm-license.txt">DM Sans</a>, <a href="instrument-license.txt">Instrument Serif</a> · SIL Open Font License 1.1</li>
+          <li>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · ODbL</li>
+          <li>Satellite imagery © Esri, Maxar, Earthstar Geographics</li>
+          <li>Weather: <a href="https://developer.data.gov.my/realtime-api/weather">MET Malaysia via data.gov.my</a> · CC BY 4.0; <a href="https://open-meteo.com/">Open-Meteo</a> · CC BY 4.0</li>
+        </ul>
+      </section>
+      <div class="safe-links"><a href="#home" id="back-legal" data-text="safe_return">{{safe_return}}</a></div>
+    </section>
   </main>
+  <aside id="storage-notice" class="storage-notice" aria-label="Storage notice" hidden>
+    <p data-text="notice_text">{{notice_text}}</p>
+    <div><a href="#legal?privacy" data-text="notice_policy">{{notice_policy}}</a><button type="button" class="pill" id="storage-ok" data-text="notice_ok">{{notice_ok}}</button></div>
+  </aside>
   <footer class="site-footer">
     <div class="wrap">
       <div class="footer-brand"><a class="brand" href="#home"><svg class="rising" viewBox="0 0 48 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"><path d="M24 4v7" transform="rotate(-90 24 26)"/><path d="M24 4v7" transform="rotate(-72 24 26)"/><path d="M24 4v7" transform="rotate(-54 24 26)"/><path d="M24 4v7" transform="rotate(-36 24 26)"/><path d="M24 4v7" transform="rotate(-18 24 26)"/><path d="M24 4v7" transform="rotate(0 24 26)"/><path d="M24 4v7" transform="rotate(18 24 26)"/><path d="M24 4v7" transform="rotate(36 24 26)"/><path d="M24 4v7" transform="rotate(54 24 26)"/><path d="M24 4v7" transform="rotate(72 24 26)"/><path d="M24 4v7" transform="rotate(90 24 26)"/><path d="M4 32h40M11 38h26"/></g><path fill="currentColor" d="M12 27a12 12 0 0 1 24 0Z"/></svg>SolarFix</a><span data-text="about_team">{{about_team}}</span></div>
@@ -324,6 +363,8 @@
         <p data-text="footer_photo_privacy">{{footer_photo_privacy}}</p>
         <p><span data-text="footer_data_title">{{footer_data_title}}</span> · <a href="https://developer.data.gov.my/realtime-api/weather" data-text="footer_met">{{footer_met}}</a></p>
       </details>
+      <p class="footer-legal"><a href="#legal?privacy" data-text="footer_privacy_link">{{footer_privacy_link}}</a> · <a href="#legal?disclaimer" data-text="footer_disclaimer_link">{{footer_disclaimer_link}}</a> · <a href="#legal?licence" data-text="footer_licence_link">{{footer_licence_link}}</a></p>
+      <p data-text="footer_copyright">{{footer_copyright}}</p>
       <p data-text="footer">{{footer}}</p>
     </div>
   </footer>

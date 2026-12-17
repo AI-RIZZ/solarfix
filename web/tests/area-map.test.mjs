@@ -64,3 +64,11 @@ test('a report is placed only by the full name of a SARES place, so near misses 
   assert.equal(exactPin(places.sares, 'Kampung Not On The List'), undefined);
   assert.equal(exactPin(places.sares, '   '), undefined);
 });
+test('a tap opens a closable card on the map, and the box under the key keeps only the hint and a spoken copy', async () => {
+  const source = await readFile(new URL('../src/area-map.ts', import.meta.url), 'utf8');
+  assert.match(source, /L\.popup\(\{ maxWidth: 260/);
+  assert.match(source, /spot\.replaceChildren\(hint, said\)/);
+  for (const closer of ["event.key === 'Escape'", "closeCard();\n      paintReports();", "closeCard(); paintReports();", "closeCard();\n      if (toggles"]) {
+    assert.ok(source.includes(closer), closer);
+  }
+});

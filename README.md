@@ -24,7 +24,7 @@ flowchart LR
   L --> W["Weather<br/>MET Malaysia, Open-Meteo"]
 ```
 
-The phone loads the website from CloudFront, which also passes API calls to API Gateway. API Gateway limits requests, then a Lambda function handles each report. It asks Claude through the CendekiAwan gateway first, and falls back to Amazon Bedrock if the gateway is slow or refuses. Every Bedrock call carries the SolarFix guardrail, and the resident's words are checked with it before a gateway call. Cases and Around me reports are kept in DynamoDB. Everything is defined in [infra/template.yaml](infra/template.yaml). The model choice is explained in [docs/model-choice.md](docs/model-choice.md).
+The phone loads the website from CloudFront, which also passes API calls to API Gateway. API Gateway limits requests, then a Lambda function handles each report. It asks Claude through the CendekiAwan gateway first, and falls back to Amazon Bedrock if the gateway is slow or refuses. Every Bedrock call carries the SolarFix guardrail, and the resident's words are checked with it before a gateway call. The gateway's answer is checked with it too; if the guardrail stops it, Bedrock answers instead. Cases and Around me reports are kept in DynamoDB. Everything is defined in [infra/template.yaml](infra/template.yaml). The model choice is explained in [docs/model-choice.md](docs/model-choice.md).
 
 ## Go back to the last working version
 

@@ -62,14 +62,17 @@ def _assessment_client(bedrock, context):
     from solarfix.gateway import GatewayClient
 
     session = _aws_session()
-    from solarfix.gateway import MIN_REMAINING
+    from solarfix.gateway import CALL_BUDGET
 
-    # The planner asks first thing in its request, so without a context it always has time.
-    remaining = (lambda: context.get_remaining_time_in_millis() / 1000) if context else (lambda: MIN_REMAINING)
+    # The planner has no context: it gets a fixed budget per call, counted from the call's start.
+    remaining = (lambda: context.get_remaining_time_in_millis() / 1000) if context else (
+        lambda: CALL_BUDGET - (time.monotonic() - client.call_started))
     # The gateway can't use the guardrail, so the resident's words are checked with it first.
     guard = _bedrock_client() if os.environ.get("SOLARFIX_GUARDRAIL_ID") else None
-    return GatewayClient(bedrock, url=url, model=model, region=session.region_name,
-                         credentials=session.get_credentials(), remaining_seconds=remaining, guard=guard)
+    client = GatewayClient(bedrock, url=url, model=model, region=session.region_name,
+                           credentials=session.get_credentials(), remaining_seconds=remaining, guard=guard,
+                           backup_model=os.environ.get('SOLARFIX_GATEWAY_BACKUP_MODEL'))
+    return client
 
 
 def _application(context):
@@ -106,8 +109,9 @@ def _planner():
     fallback = _NoFallback()
     gateway = _assessment_client(fallback, None)
     gateway = None if gateway is fallback else gateway
-    return PlannerService("live", bedrock=_bedrock_client(read_timeout=14 if gateway else 16),
-                          model=os.environ["SOLARFIX_PRIMARY_MODEL"], gateway=gateway)
+    return PlannerService("live", bedrock=_bedrock_client(read_timeout=13 if gateway else 16),
+                          model=os.environ["SOLARFIX_PRIMARY_MODEL"], gateway=gateway,
+                          refusal_model=os.environ.get("SOLARFIX_REFUSAL_MODEL"))
 
 
 class _NoFallback:

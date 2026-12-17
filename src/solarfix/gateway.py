@@ -27,6 +27,9 @@ BEDROCK_PHOTO_SECONDS = 15
 QUOTA_PAUSE = 600
 # Frontier models spend part of the limit on reasoning before they answer.
 MIN_TOKENS = 3000
+# A caller with no Lambda clock (the planner) gets this many seconds per call: the backup model runs
+# only after a failure within 2 s, leaving time for Bedrock inside the 27 s Lambda.
+CALL_BUDGET = MIN_REMAINING + 2
 MAX_REPLY = 128 * 1024
 
 
@@ -49,6 +52,10 @@ def _json_messages(messages):
     return [{**message, "content": [block(item) for item in message["content"]]} for message in messages]
 
 
+class GatewayRefused(http.client.HTTPException):
+    """The gateway model declined. A backup model is not asked: Bedrock, with the guardrail, answers."""
+
+
 class GatewayClient:
     """Serves `converse` calls, photos included, from the gateway. Everything else goes to Bedrock.
 
@@ -61,15 +68,18 @@ class GatewayClient:
     # Shared by warm invocations so a spent quota does not delay every report.
     paused_until = 0.0
 
-    def __init__(self, bedrock, *, url, model, region, credentials, remaining_seconds, guard=None):
+    def __init__(self, bedrock, *, url, model, region, credentials, remaining_seconds, guard=None, backup_model=None):
         self.last_bytes = 0
         self.guard = guard
         self.bedrock = bedrock
         self.url = url
         self.model = model
+        # Text calls try the backup gateway model when the first fails quickly; photos use only the first.
+        self.models = [model] + ([backup_model] if backup_model and backup_model != model else [])
         self.region = region
         self.credentials = credentials
         self.remaining_seconds = remaining_seconds
+        self.call_started = 0.0
 
     def invoke_model(self, **request):
         return self.bedrock.invoke_model(**request)
@@ -77,33 +87,43 @@ class GatewayClient:
     def converse(self, **request):
         has_image = any("image" in block for message in request["messages"] for block in message["content"])
         needed = MIN_REMAINING_PHOTO if has_image else MIN_REMAINING
+        self.call_started = time.monotonic()
         if self.guard is not None and self.guard.blocks(request):
             # Bedrock, which carries the guardrail, gives the blocked reply in the usual form.
             log.info("event=guardrail_blocked kind=%s", "photo" if has_image else "text")
             return self.bedrock.converse(**request)
-        if self.remaining_seconds() >= needed and time.monotonic() >= GatewayClient.paused_until:
+        for model in self.models[:1] if has_image else self.models:
+            if self.remaining_seconds() < needed or time.monotonic() < GatewayClient.paused_until:
+                break
             try:
-                result = self._send(request)
-                log.info("event=gateway_reply model=%s", self.model)
-                return result
+                result = self._send(request, model)
+                if self.guard is None or not self.guard.blocks_reply(result):
+                    log.info("event=gateway_reply model=%s", model)
+                    return result
+                # Bedrock answers again, with the guardrail attached to its own answer.
+                log.info("event=guardrail_blocked_reply model=%s kind=%s", model, "photo" if has_image else "text")
+                break
+            except GatewayRefused:
+                log.info("event=gateway_refused model=%s kind=%s", model, "photo" if has_image else "text")
+                break
             except urllib.error.HTTPError as error:
                 reason = _error_reason(error)
                 error.close()
                 if error.code == 429:
                     GatewayClient.paused_until = time.monotonic() + QUOTA_PAUSE
                 # Which job failed, how big it was and the gateway's own reason, never the resident's text.
-                log.warning("event=gateway_fallback status=%d kind=%s bytes=%d reason=%s",
-                            error.code, "photo" if has_image else "text", self.last_bytes, reason)
+                log.warning("event=gateway_fallback model=%s status=%d kind=%s bytes=%d reason=%s",
+                            model, error.code, "photo" if has_image else "text", self.last_bytes, reason)
             except Exception as error:
-                log.warning("event=gateway_fallback error=%s kind=%s bytes=%d",
-                            type(error).__name__, "photo" if has_image else "text", self.last_bytes)
+                log.warning("event=gateway_fallback model=%s error=%s kind=%s bytes=%d",
+                            model, type(error).__name__, "photo" if has_image else "text", self.last_bytes)
         if has_image and self.remaining_seconds() < BEDROCK_PHOTO_SECONDS:
             raise TimeoutError("No time left to check the photo on Bedrock")
         return self.bedrock.converse(**request)
 
-    def _send(self, request):
+    def _send(self, request, model):
         body = encode_json({
-            "modelId": self.model, "stream": False, "messages": _json_messages(request["messages"]), "system": request["system"],
+            "modelId": model, "stream": False, "messages": _json_messages(request["messages"]), "system": request["system"],
             "inferenceConfig": {"maxTokens": max(MIN_TOKENS, request["inferenceConfig"]["maxTokens"])},
         })
         self.last_bytes = len(body)
@@ -112,6 +132,8 @@ class GatewayClient:
         outgoing = urllib.request.Request(self.url, data=body, headers=dict(signed.headers), method="POST")
         with _open(outgoing, timeout=READ_TIMEOUT) as response:
             result = decode_json(response.read(MAX_REPLY))
+        if result.get("stopReason") in ("refusal", "content_filtered", "guardrail_intervened"):
+            raise GatewayRefused(result["stopReason"])
         if result["stopReason"] != "end_turn" or not any(
                 isinstance(block.get("text"), str) for block in result["output"]["message"]["content"]):
             raise http.client.HTTPException("Unusable gateway reply")

@@ -119,6 +119,9 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
   let last: { lat: number; lon: number; reach: number; pin?: Pin } | undefined;
   const layers: Partial<Record<'village' | 'longhouse' | 'reports', Leaflet.LayerGroup>> = {};
   let marker: Leaflet.CircleMarker | undefined;
+  // The details of a tapped place show in a card on the map, open until closed, another tap or a filter change.
+  let popup: Leaflet.Popup | undefined;
+  let cardOpen = false;
 
   const format = (value: number) => new Intl.NumberFormat('en-MY').format(value);
   const fill = (key: string, values: Record<string, string | number>) =>
@@ -184,9 +187,15 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     }
   }
 
+  function closeCard(): void {
+    cardOpen = false;
+    if (map && popup) map.closePopup(popup);
+  }
+
   function describe(): void {
-    if (!last) {
-      spot.replaceChildren(line('area-map-hint', text('area_map_hint')));
+    const hint = line('area-map-hint', text('area_map_hint'));
+    if (!last || !cardOpen) {
+      spot.replaceChildren(hint);
       return;
     }
     const parts: HTMLElement[] = [];
@@ -224,7 +233,16 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
         parts.push(line('area-map-nearest', fill('area_map_nearest', { name: nearest.pin[0], km: (nearest.distance / 1000).toFixed(1) })));
       }
     }
-    spot.replaceChildren(...parts);
+    // Screen readers hear the card through the status area under the map key.
+    const said = line('sr-only', parts.map(part => part.textContent).join(' '));
+    spot.replaceChildren(hint, said);
+    if (!L || !map) return;
+    const box = document.createElement('div');
+    box.className = 'area-map-tap';
+    box.append(...parts);
+    popup ??= L.popup({ maxWidth: 260, minWidth: 200, autoPanPaddingTopLeft: [16, 110], autoPanPaddingBottomRight: [16, 60], className: 'area-map-popup' });
+    popup.setLatLng([last.lat, last.lon]).setContent(box);
+    if (!map.hasLayer(popup)) popup.openOn(map);
   }
 
   function inspect(lat: number, lon: number, pin?: Pin): void {
@@ -235,6 +253,7 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
       reach = map.distance([lat, lon], map.containerPointToLatLng([point.x + DOT_PIXELS + 3, point.y]));
     }
     last = { lat, lon, reach, pin };
+    cardOpen = true;
     if (L && map) {
       marker ??= L.circleMarker([lat, lon], { radius: 11, weight: 3, color: '#173b2d', fill: false, interactive: false });
       marker.setLatLng([lat, lon]).addTo(map);
@@ -269,6 +288,12 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     map.attributionControl.setPrefix(false);
     map.fitBounds(SARAWAK);
     map.on('click', event => inspect(event.latlng.lat, event.latlng.lng));
+    map.on('popupclose', event => {
+      if (event.popup !== popup) return;
+      cardOpen = false;
+      marker?.remove();
+      spot.replaceChildren(line('area-map-hint', text('area_map_hint')));
+    });
     let dotted = map.getZoom() < DOT_ZOOM;
     map.on('zoomend', () => {
       if (dotted !== map!.getZoom() < DOT_ZOOM) { dotted = !dotted; paintReports(); }
@@ -299,6 +324,7 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     toggles[kind].addEventListener('change', () => {
       const group = layers[kind];
       if (!group || !map) return;
+      closeCard();
       if (toggles[kind].checked) group.addTo(map); else group.remove();
     });
   }
@@ -313,14 +339,15 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     input.addEventListener('change', () => {
       if (!input.checked) return;
       period = input.value === 'last_24h' ? 'last_24h' : 'last_7d';
+      closeCard();
       paintReports();
-      describe();
     });
   }
   get('area-map-reset').addEventListener('click', () => {
     // Reset means a fresh map: whole state in view, no search text and no picked spot.
     map?.fitBounds(SARAWAK);
     search.value = '';
+    closeCard();
     last = undefined;
     marker?.remove();
     describe();
@@ -336,7 +363,8 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     const pin = data && findPin(data.sares, search.value);
     if (pin && searchKey(pin[0]) === searchKey(search.value)) choose(pin, true);
   });
-  get('area-demo').addEventListener('change', () => { paintReports(); describe(); });
+  get('area-demo').addEventListener('change', () => { closeCard(); paintReports(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && cardOpen) closeCard(); });
 
   return {
     /** Load Leaflet, the pins and the reports the first time the Around me tab opens. */

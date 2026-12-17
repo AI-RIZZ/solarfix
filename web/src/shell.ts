@@ -201,7 +201,7 @@ export function mountShell(text: Text, area: boolean, caretaker: ReturnType<type
   }, { passive: true });
 
   function title() {
-    const key: Record<string, string> = { energy: 'plan_title', report: 'form_title', 'around-me': area ? 'area_tab' : 'form_title', safety: 'safe_title' };
+    const key: Record<string, string> = { energy: 'plan_title', report: 'form_title', 'around-me': area ? 'area_tab' : 'form_title', safety: 'safe_title', legal: 'legal_title' };
     document.title = key[chapter()] ? text(key[chapter()]) + ' · SolarFix' : text('meta_title');
   }
 
@@ -212,13 +212,15 @@ export function mountShell(text: Text, area: boolean, caretaker: ReturnType<type
     delete root.dataset.entry;
     const app = inApp.includes(page);
     const safety = page === 'safety';
-    const cover = !app && !safety;
+    const legal = page === 'legal';
+    const cover = !app && !safety && !legal;
     get('cover').hidden = !cover;
     get('workspace').hidden = !app;
     get('safety').hidden = !safety;
+    get('legal').hidden = !legal;
     get('planner-view').hidden = page !== 'energy';
     get('case-view').hidden = page === 'energy';
-    root.dataset.view = cover ? 'cover' : safety ? 'safety' : page;
+    root.dataset.view = cover ? 'cover' : safety ? 'safety' : legal ? 'legal' : page;
     for (const link of document.querySelectorAll<HTMLAnchorElement>('.workspace-nav a, .safety-link')) {
       if (link.hash === location.hash) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -226,18 +228,24 @@ export function mountShell(text: Text, area: boolean, caretaker: ReturnType<type
     if (safety) {
       safeNumber();
       (get('back-safe') as HTMLAnchorElement).href = previous;
-    } else previous = location.hash || '#home';
+    } else if (legal) (get('back-legal') as HTMLAnchorElement).href = previous;
+    else previous = location.hash || '#home';
     if (cover) setupArt();
     setMenu(false);
     title();
     const anchor = ['tools', 'about', 'faq'].includes(page) ? get(page) : null;
-    if (anchor) {
+    // #legal?privacy, #legal?disclaimer and #legal?licence open the page at that part.
+    const part = legal ? document.getElementById(`legal-${location.hash.split('?')[1] ?? ''}`) : null;
+    if (part) {
+      if (focus) part.querySelector<HTMLElement>('h2')!.focus({ preventScroll: true });
+      part.scrollIntoView({ block: 'start', behavior: 'instant' });
+    } else if (anchor) {
       const heading = anchor.querySelector('h2')!;
       heading.tabIndex = -1;
       if (focus) heading.focus({ preventScroll: true });
       anchor.scrollIntoView({ block: 'start', behavior: smooth && !motion.matches ? 'smooth' : 'instant' });
     } else {
-      const target = safety ? '#safe-heading' : cover ? '#cover-title' : page === 'energy'
+      const target = safety ? '#safe-heading' : legal ? '#legal-heading' : cover ? '#cover-title' : page === 'energy'
         ? '#plan-title' : page === 'around-me' && area ? '#around-panel h1' : '#report-panel h1';
       if (focus) query(target).focus({ preventScroll: true });
       if (focus || !cover) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -246,6 +254,13 @@ export function mountShell(text: Text, area: boolean, caretaker: ReturnType<type
   }
 
   query('.skip').addEventListener('click', event => { event.preventDefault(); get('main').focus(); });
+  // The storage notice shows until it is closed once; nothing optional is stored, so there is no reject.
+  const notice = get('storage-notice');
+  try { notice.hidden = localStorage.getItem('solarfix.notice') === 'seen'; } catch { notice.hidden = false; }
+  get('storage-ok').addEventListener('click', () => {
+    notice.hidden = true;
+    try { localStorage.setItem('solarfix.notice', 'seen'); } catch { /* It shows again next visit. */ }
+  });
   // Intercept same-cover chapter links before the browser performs its native hash jump.
   // Preserve normal links, history, deep links, and instant transitions to functional app views.
   document.addEventListener('click', event => {

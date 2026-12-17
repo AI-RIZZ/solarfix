@@ -181,6 +181,11 @@ def tool(intent, name="interpret_plan"):
     return dict(stopReason="tool_use",output={"message":{"content":[{"toolUse":{"name":name,"input":intent}}]}})
 
 
+def offline_answer(planner, message):
+    status, body = planner.handle(request(message))
+    return status, body["result"], body["context"]
+
+
 @pytest.mark.parametrize("failure", [
     ProfileNotFound(profile="solarfix"), ReadTimeoutError(endpoint_url="test"), {}, None, "bad JSON",
     *[ClientError({"Error":{"Code":c}}, "Converse") for c in ("AccessDeniedException","ThrottlingException","ExpiredTokenException","ServiceUnavailableException")],
@@ -188,10 +193,11 @@ def tool(intent, name="interpret_plan"):
     tool({"kind":"plan","steps":[{"name":"fan","action":"invoke"}]}), tool("malformed"),
     dict(stopReason="max_tokens",output={"message":{"content":[]}}),
 ])
-def test_live_failure_closed(monkeypatch, failure):
+def test_live_failure_uses_the_offline_reader(monkeypatch, failure):
+    # When no model gives a usable answer, the app's own offline reader answers instead of a 503.
     stub = Stub(failure)
     monkeypatch.setattr(service,"client",lambda:stub)
-    assert service.PlannerService("live").handle(request("two fans")) == (503, {"status":"unavailable"})
+    assert offline_answer(service.PlannerService("live"), "two fans") == offline_answer(service.PlannerService(), "two fans")
     assert stub.calls == 1
 
 
@@ -252,7 +258,9 @@ def test_unstated_rating_and_mode(monkeypatch):
     answer["steps"][0]["watts"] = 999
     monkeypatch.setattr(service,"client",lambda: Stub(tool(answer)))
     server = service.PlannerService("live")
-    assert server.handle(request("How long can I use my fan?"))[0] == 503
+    # The model's made-up 999 W is rejected, so the offline reader answers with the usual fan rating.
+    question = "How long can I use my fan?"
+    assert offline_answer(server, question) == offline_answer(service.PlannerService(), question)
     assert server.handle(request("How long can I use my fan, 999 W?"))[0] == 200
 
 
@@ -579,3 +587,25 @@ def test_mission_precise_boundary_and_average_load_is_not_nominal():
     cold = forecast([], dict(kind="plan", inverter_check=True,
                              steps=[step("fridge", watts=32, power_basis="average", hours=24)]))
     assert cold["delta"] == 768 and "nominal_watts" not in cold
+
+
+def test_a_refused_plan_is_retried_once_on_the_refusal_model():
+    from solarfix import plan_service
+
+    class Refusing:
+        def __init__(self):
+            self.models = []
+
+        def converse(self, **request):
+            self.models.append(request["modelId"])
+            if len(self.models) == 1:
+                return {"stopReason": "guardrail_intervened", "output": {"message": {"content": [{"text": "blocked"}]}}}
+            return {"stopReason": "tool_use", "output": {"message": {"content": [{"toolUse": {
+                "name": "interpret_plan", "input": {"kind": "clarify", "steps": []}}}]}}}
+
+    bedrock = Refusing()
+    try:
+        plan_service.infer("fan 3 hours", None, {}, bedrock=bedrock, model="haiku-4.5", refusal_model="sonnet-4.6")
+    except Exception:
+        pass  # the stand-in intent may not pass the planner's own checks; only the models asked matter here
+    assert bedrock.models == ["haiku-4.5", "sonnet-4.6"]
