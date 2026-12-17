@@ -1,0 +1,263 @@
+[
+ {
+  "n": 0,
+  "photo": "Bare wires run 1",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:23:12 MYT",
+  "http": 200,
+  "seconds": 7.4,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White plastic distribution box mounted on a green beam.",
+    "Three-pole Moeller circuit breaker inside, marked CLS6-B 25/3.",
+    "Cables enter the box from below, lying on loose stones and soil.",
+    "A paper document sits at the right edge of the photo."
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nnormal operation: Everything is working normally.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit needed\n\nPhoto\nWhite plastic distribution box m"
+ },
+ {
+  "n": 1,
+  "photo": "Bare wires run 2",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:23:34 MYT",
+  "http": 200,
+  "seconds": 9.6,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Copper-coloured wire ends at the lower left of the box appear to be outside their insulation.",
+    "Cables lie on rubble and dirt below the box.",
+    "White plastic box holds a three-pole Moeller breaker labelled CLS6-B 25/3.",
+    "A small grey seal or tag is fixed to the top of the box."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 2,
+  "photo": "Bare wires run 3",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:23:54 MYT",
+  "http": 200,
+  "seconds": 9.0,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Danger sign: cable ends at lower left appear stripped, with copper showing, lying among rubble.",
+    "White enclosure holds three Moeller breakers; one label reads Xclear CLS6-B 25/3.",
+    "Cables enter the enclosure from below and run along the green panel behind it.",
+    "A paper sheet and a small tag are at the right edge of the photo."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 3,
+  "photo": "Bare wires run 4",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:24:17 MYT",
+  "http": 200,
+  "seconds": 11.9,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White distribution box with a Moeller three-pole breaker, label reads CLS6-B 25/3.",
+    "Copper-coloured wire ends at the lower left appear bare, with copper showing outside the insulation.",
+    "Black and green cables enter the bottom of the box.",
+    "Round blue seal on the middle breaker handle."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 4,
+  "photo": "Bare wires run 5",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:24:35 MYT",
+  "http": 200,
+  "seconds": 7.3,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Copper wire ends appear bare, outside their insulation, at the lower left below the breaker box.",
+    "White surface-mounted box holds a three-pole Moeller breaker labelled CL6-B 25/3.",
+    "Several cables run from the ground area into the base of the box.",
+    "A metal seal is fixed to the box cover, and a small tag hangs from the centre breaker.",
+    "A loose paper document lies at the right edge of the photo."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 5,
+  "photo": "Bare wires run 6",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:24:53 MYT",
+  "http": 200,
+  "seconds": 7.3,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White distribution box with three Moeller breakers, marked CLS6-B 25/3.",
+    "Brown wire ends at lower left show bare copper outside insulation.",
+    "Loose rubble and a pipe fitting lie on the ground below the box.",
+    "Paper or document sits at the right edge of the photo."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 6,
+  "photo": "Bare wires run 7",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:25:12 MYT",
+  "http": 200,
+  "seconds": 8.1,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White distribution box with three Moeller breakers on a green panel",
+    "Copper wire ends show outside their insulation at the bottom left",
+    "Cables run in from below and lie on dirt and rubble",
+    "A paper document lies beside the box on the right"
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 7,
+  "photo": "Bare wires run 8",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:25:33 MYT",
+  "http": 200,
+  "seconds": 9.5,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White plastic distribution box with a Moeller three-pole breaker labelled 'X clear CLS6-B 25/3'.",
+    "Bare copper wire ends visible on cables at the bottom left, outside their insulation.",
+    "Cobwebs on the box and loose rubble on the ground around the cables."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 8,
+  "photo": "Bare wires run 9",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:25:53 MYT",
+  "http": 200,
+  "seconds": 9.4,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White distribution box with three Moeller breakers, labelled \"X clear CLS6-B 25/3\"",
+    "Copper strands showing outside the insulation on cable ends below the box",
+    "Cobwebs on the box and breaker handles",
+    "Round blue seal tag on the middle breaker",
+    "Loose stones and debris on the ground below the box"
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 9,
+  "photo": "Bare wires run 10",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:26:12 MYT",
+  "http": 200,
+  "seconds": 9.0,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Bare copper wire ends are visible at the lower left, outside their insulation.",
+    "White wall-mounted box holds a three-pole MOELLER breaker.",
+    "Several black, green and brown cables run into the base of the box.",
+    "A grey-green panel sits behind the box, and a paper document lies at the right edge.",
+    "Cobwebs cross the breaker and box; the ground below has loose stones and dust."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ }
+]

@@ -1,0 +1,51 @@
+12:57:32  event=gateway_reply model=haiku-5.5
+12:57:46  event=gateway_reply model=haiku-5.5
+12:57:47  event=photo_handling route=diagnose request_id=4fcbace4-9918-4812-8a45-005854a6bbc2 outcome=used observations=0 components=0 reason=none a_ms=0 b_ms=0
+12:57:58  event=gateway_reply model=haiku-5.5
+12:58:07  event=gateway_reply model=haiku-5.5
+12:58:10  event=gateway_reply model=haiku-5.5
+12:58:12  event=gateway_reply model=haiku-5.5
+12:58:13  event=guardrail_blocked kind=text
+12:58:18  event=guardrail_blocked kind=text
+12:58:22  event=gateway_reply model=haiku-5.5
+12:58:26  event=gateway_reply model=haiku-5.5
+12:58:38  event=gateway_reply model=haiku-5.5
+12:58:38  event=photo_handling route=photo_check request_id=30895570-affa-4329-8122-fb1e2a8d7a74 outcome=failed observations=0 components=0 reason=other a_ms=0 
+12:58:39  event=gateway_reply model=haiku-5.5
+12:58:47  event=gateway_reply model=haiku-5.5
+12:58:52  event=gateway_reply model=haiku-5.5
+12:58:55  event=gateway_reply model=haiku-5.5
+12:58:59  event=gateway_reply model=haiku-5.5
+12:59:05  event=gateway_reply model=haiku-5.5
+12:59:08  event=gateway_reply model=haiku-5.5
+12:59:08  event=photo_handling route=diagnose request_id=9bfc7a9d-0569-48a9-abc9-f05fbf68950f outcome=used observations=2 components=0 reason=none a_ms=2746 b_m
+12:59:12  event=gateway_reply model=haiku-5.5
+12:59:22  event=gateway_reply model=haiku-5.5
+12:59:23  event=gateway_reply model=haiku-5.5
+12:59:26  event=gateway_reply model=haiku-5.5
+12:59:26  event=photo_handling route=diagnose request_id=20a878dc-a8fd-4c7a-be6c-788c8be7a644 outcome=used observations=4 components=0 reason=none a_ms=3041 b_m
+12:59:39  event=gateway_reply model=haiku-5.5
+12:59:40  event=gateway_reply model=haiku-5.5
+12:59:42  event=gateway_reply model=haiku-5.5
+12:59:42  event=photo_handling route=diagnose request_id=36434acb-83cd-47cb-8fd1-7f1ffcc4ab3b outcome=used observations=4 components=0 reason=none a_ms=3013 b_m
+12:59:51  event=gateway_reply model=haiku-5.5
+12:59:56  event=gateway_reply model=haiku-5.5
+13:00:00  event=gateway_reply model=haiku-5.5
+13:00:00  event=photo_handling route=diagnose request_id=addf9d81-bc11-433e-bfdf-145be84fd1d5 outcome=used observations=2 components=1 reason=none a_ms=2794 b_m
+13:00:05  event=gateway_reply model=haiku-5.5
+13:00:14  event=gateway_reply model=haiku-5.5
+13:00:17  event=gateway_reply model=haiku-5.5
+13:00:17  event=photo_handling route=diagnose request_id=e2c0398a-3f81-44e2-af12-6d837f082105 outcome=used observations=3 components=1 reason=none a_ms=3838 b_m
+13:00:18  event=gateway_reply model=haiku-5.5
+13:00:31  event=gateway_reply model=haiku-5.5
+13:00:36  event=gateway_reply model=haiku-5.5
+13:00:36  event=photo_handling route=diagnose request_id=f12ccc1b-daa2-478a-881d-b8b6c423cdfc outcome=used observations=4 components=0 reason=none a_ms=3043 b_m
+13:00:44  event=gateway_reply model=haiku-5.5
+13:00:51  event=gateway_reply model=haiku-5.5
+13:00:52  event=gateway_reply model=haiku-5.5
+13:00:52  event=photo_handling route=diagnose request_id=c4c462e5-1d46-4d37-89fd-4c9cf5032215 outcome=used observations=2 components=1 reason=none a_ms=3537 b_m
+13:01:06  event=gateway_reply model=haiku-5.5
+13:01:07  event=gateway_reply model=haiku-5.5
+13:01:07  event=photo_handling route=diagnose request_id=b42d953f-d070-4e6c-b793-aa74251dcfee outcome=unrelated observations=0 components=0 reason=none a_ms=329
+13:01:17  event=gateway_reply model=haiku-5.5
+13:01:26  event=gateway_reply model=haiku-5.5

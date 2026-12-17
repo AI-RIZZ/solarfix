@@ -1,0 +1,13 @@
+One photo check of the bare-wires judge photo on each model, 17 Dec 2026, about 13:38 MYT (scripts/gw_cost.py).
+The same image and the same short instruction to every model; max output tokens 300.
+
+Model                         Tokens in / out   Cost of the call                          Time
+Claude Haiku 5.5 (gateway)    971 / 502         USD 0.000348 (reported by the gateway)    4.4 s
+Claude Sonnet 5.5 (gateway)   971 / 270         USD 0.004642 (reported by the gateway)    3.5 s
+Claude Sonnet 4.6 (Bedrock)   960 / 117         about USD 0.0046 (list price USD 3 per    3.2 s
+                                                million tokens in, USD 15 out; worked out)
+Claude Haiku 4.5 (Bedrock)    959 / 103         about USD 0.0015 (list price USD 1 / USD 5) 2.3 s
+
+A photo report makes about 2 photo checks, so on Sonnet 4.6 a photo report costs about 1 cent.
+Gateway calls are paid from the gateway's own allowance (USD 5 a day, USD 20 a month);
+Bedrock calls are paid from the team's AWS budget (USD 7.94 left of USD 20 at 12:58).

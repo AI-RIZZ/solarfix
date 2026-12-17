@@ -1,0 +1,76 @@
+[
+ {
+  "n": 1,
+  "photo": "Bare wires repeat",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:02:38 MYT",
+  "http": 200,
+  "seconds": 6.4,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White breaker box with a three-pole Moeller breaker, label reads X clear CLS6-B 25/3.",
+    "Round metal seal tag hangs on the box lid.",
+    "Cables and conduit pipes run along the bottom left.",
+    "Paper document sits at the right edge of the photo."
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nNormal use: Sunny weather. Normal use.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit needed\n"
+ },
+ {
+  "n": 2,
+  "photo": "Bare wires repeat",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:02:55 MYT",
+  "http": 200,
+  "seconds": 7.3,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White breaker box with three Moeller breakers, mounted on a green panel.",
+    "Several cables run out from the bottom left, resting among stones and rubble.",
+    "A folded paper sheet lies at the right edge of the photo."
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit needed\n\nPhoto\nWhite breaker box with three Moe"
+ },
+ {
+  "n": 3,
+  "photo": "Bare wires repeat",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 13:03:15 MYT",
+  "http": 200,
+  "seconds": 9.0,
+  "photo_status": "1 of 5 photos ready",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Moeller three-pole breaker in a white enclosure, labelled 'X clear CLS6-B 25/3'.",
+    "Copper-coloured wire ends at the bottom left appear to have insulation stripped back, so the copper is showing.",
+    "Black and green cables run into the area below the enclosure."
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ }
+]

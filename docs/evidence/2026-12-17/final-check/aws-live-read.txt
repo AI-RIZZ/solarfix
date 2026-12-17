@@ -1,0 +1,22 @@
+Live AWS read, 04:58 UTC (12:58 MYT), 17 Dec 2026, ap-southeast-5. Account: team sandbox (ID not shown).
+== Stack
+UPDATE_COMPLETE	2026-12-17T02:26:26.606000+00:00
+== Guardrail sv1c95oh1oou
+READY	DRAFT
+== Alarms
+SolarFixPreview-RefusedRequestsAlarm-C1YxwMeRmjlv	OK	10.0
+SolarFixPreview-ServerErrorsAlarm-dHyWPZk74drF	OK	3.0
+== Alert email subscriptions
+email confirmed
+== Log groups (retention days)
+/aws/lambda/SolarFixPreview-api	7
+/aws/lambda/SolarFixPreview-area	7
+== Budget
+20.0	12.056	13.615
+== Function settings (models)
+    "SOLARFIX_GUARDRAIL_ID": "sv1c95oh1oou",
+    "SOLARFIX_PHOTO_MODEL": "global.anthropic.claude-sonnet-4-6",
+    "SOLARFIX_GATEWAY_BACKUP_MODEL": "gpt-6-luna",
+    "SOLARFIX_REFUSAL_MODEL": "global.anthropic.claude-sonnet-4-6",
+    "SOLARFIX_GATEWAY_MODEL": "haiku-5.5",
+    "SOLARFIX_PRIMARY_MODEL": "global.anthropic.claude-haiku-4-5-20251001-v1:0"

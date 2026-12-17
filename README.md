@@ -28,6 +28,8 @@ The phone loads the website from CloudFront, which also passes API calls to API 
 
 Model: Claude Haiku 5.5 through the CendekiAwan gateway, with global.anthropic.claude-haiku-4-5-20251001-v1:0 on Amazon Bedrock as the fallback. Why: in our five Lab 2 tests Haiku answered faster on 4 of 5 inputs (median 0.9 s against 1.6 s for Sonnet 4.6) with fewer output tokens and about a third of the price per token, and Sonnet was better only where the test had no case figures, which the app always sends.
 
+Model for photos: global.anthropic.claude-sonnet-4-6. Why: it read the bare-wires photo right 14 of 14 times, where Haiku 5.5 missed it 4 times in 14, and it was faster than Sonnet 5.5, so we accept about 1 cent per photo report. Text stays on Claude Haiku 5.5.
+
 ## Go back to the last working version
 
 Every version is a merge on `main`, and the deploy always builds `main`. To go back, open the latest merged pull request on GitHub and press **Revert**, merge the revert, then run **Actions → Deploy SolarFix → Run workflow** with **deploy** ticked.

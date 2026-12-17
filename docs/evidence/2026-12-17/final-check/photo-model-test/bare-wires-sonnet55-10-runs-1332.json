@@ -1,0 +1,160 @@
+[
+ {
+  "run": 1,
+  "time_myt": "13:32:25",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "seconds": 10.3,
+  "answered_by": "sonnet-5.5",
+  "photo_observations": [
+   "Several cable ends below the box show copper outside the insulation (bare wires).",
+   "The cable ends lie loose among rubble and stones on the ground.",
+   "White box with three Moeller breakers, marked \"CLS6-B 25/3\", with metal seals attached.",
+   "Cobwebs are on the box and breakers.",
+   "A piece of paper lies on the ground at the bottom right."
+  ]
+ },
+ {
+  "run": 2,
+  "time_myt": "13:32:35",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "seconds": 7.7,
+  "answered_by": "sonnet-5.5",
+  "photo_observations": [
+   "Bare wires: copper is showing at the ends of several cables at the lower left.",
+   "White box with a three-switch breaker marked \"Moeller\" and \"CLS6-B 25/3\".",
+   "Metal seal tags are attached to the breaker and the box.",
+   "Cobwebs cover parts of the box and the breaker.",
+   "Rubble, a small pipe fitting and a paper sheet lie on the ground below the box."
+  ]
+ },
+ {
+  "run": 3,
+  "time_myt": "13:32:43",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "seconds": 8.7,
+  "answered_by": "sonnet-5.5",
+  "photo_observations": [
+   "Several cables at lower left have copper showing outside the insulation at their ends.",
+   "The cables lie loose on stones and rubble below the box.",
+   "White box with three breaker switches, labelled \"Moeller\" and \"CLS6-B 25/3\", with seal tags attached.",
+   "Cobwebs and dust on the box and cables.",
+   "Loose paper and debris lie on the ground near the box."
+  ]
+ },
+ {
+  "run": 4,
+  "time_myt": "13:32:52",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "seconds": 9.3,
+  "answered_by": "sonnet-5.5",
+  "photo_observations": [
+   "Several cables below the box show bare copper outside their insulation.",
+   "The cables lie loose among rubble and debris.",
+   "Rust-coloured marks on the metal strip under the box.",
+   "White breaker box with a three-switch Moeller breaker marked \"CLS6-B 25/3\".",
+   "Cobwebs on the box front and nearby."
+  ]
+ },
+ {
+  "run": 5,
+  "time_myt": "13:33:01",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "seconds": 8.6,
+  "answered_by": "sonnet-5.5",
+  "photo_observations": [
+   "Several cables below the box have copper showing outside their insulation (bare wire).",
+   "White breaker box with three switches, marked Moeller and CLS6-B 25/3.",
+   "Metal seal tags hang on wires at the box and breaker switches.",
+   "Cobwebs, rubble and loose paper are near the box and cables."
+  ]
+ },
+ {
+  "run": 6,
+  "time_myt": "13:33:10",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "seconds": 8.8,
+  "answered_by": "sonnet-5.5",
+  "photo_observations": [
+   "Several cable ends at lower left show copper outside the insulation (bare wire).",
+   "White breaker box with three breakers, labelled \"Moeller\" and \"X clear CLS6-B 25/3\".",
+   "Cables lie loose among stones and rubble below the box.",
+   "Cobwebs cover the front of the box and the cables.",
+   "Paper and a small metal fitting lie in the debris near the box."
+  ]
+ },
+ {
+  "run": 7,
+  "time_myt": "13:33:18",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "seconds": 7.1,
+  "answered_by": "sonnet-5.5",
+  "photo_observations": [
+   "Bare copper wire ends show outside the insulation, below the white breaker box.",
+   "White breaker box with three switches, labelled \"Moeller\" and \"CLS6-B 25/3\", with lead seals attached.",
+   "Several loose cables hang below the box, lying on rubble and stones.",
+   "Rust on the metal at the bottom, with cobwebs and a paper sheet near the box."
+  ]
+ },
+ {
+  "run": 8,
+  "time_myt": "13:33:26",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "seconds": 8.8,
+  "answered_by": "sonnet-5.5",
+  "photo_observations": [
+   "Bare copper showing at the ends of several cables at the lower left, outside the insulation.",
+   "White distribution box with three Moeller breakers, labelled \"CLS6-B 25/3\", with wire seals.",
+   "Cobwebs across the box and the green panel behind it.",
+   "Rubble, a small brass fitting and a paper sheet lie on the ground next to the box.",
+   "Rust on the metal surface at the bottom of the photo."
+  ]
+ },
+ {
+  "run": 9,
+  "time_myt": "13:33:34",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "seconds": 7.8,
+  "answered_by": "sonnet-5.5",
+  "photo_observations": [
+   "Several cable ends below the box show bare copper outside the insulation.",
+   "Loose cables lie on rubble and stones next to the white breaker box.",
+   "White box with a three-switch breaker marked MOELLER and CLS6-B 25/3, with seal tags.",
+   "Cobwebs and dust on the box; torn paper lies at the lower right.",
+   "Rust marks on the metal surface under the box."
+  ]
+ },
+ {
+  "run": 10,
+  "time_myt": "13:33:42",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "seconds": 8.6,
+  "answered_by": "sonnet-5.5",
+  "photo_observations": [
+   "Several cable ends below the box show copper outside the insulation, lying loose at lower left.",
+   "White breaker box with a three-switch breaker marked \"Moeller\" and \"CLS6-B 25/3\".",
+   "Cables and a brass fitting lie loose among stones and rubble under the box.",
+   "Cobwebs cover parts of the box and the breaker.",
+   "Metal seal tags hang on the box and on the breaker switches."
+  ]
+ }
+]

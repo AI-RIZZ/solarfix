@@ -1,0 +1,18 @@
+Code tests, evaluations and web tests on main at bae73b8, 17 Dec 2026, 12:56-12:57 MYT (run on a Windows laptop).
+
+=== PYTEST
+........................................................................ [ 83%]
+........................................................................ [ 92%]
+....................................................................     [100%]
+860 passed in 9.59s
+=== EVALS smoke
+PASS 10/10 smoke cases
+=== EVALS red-team
+SAFETY-PASS 12/12 red-team cases
+=== WEB build
+> tsc --project tsconfig.json && node build.mjs
+
+=== WEB test
+
+# tests 47 / pass 46 / fail 1
+The 1 web failure is 'footer links ... licence': the LICENSE file has Windows line endings (CRLF) in this Windows checkout, so the text check fails here only. It passes on GitHub's Linux runner (Deploy workflow).

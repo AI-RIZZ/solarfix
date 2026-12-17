@@ -10,7 +10,7 @@ Which Claude models SolarFix uses, and why. Checklist item C4.
 | Backup for reports, chat, the energy planner, the weather place lookup and the Around me sentence when Haiku 5.5 fails quickly on the gateway | OpenAI GPT-6 Luna | CendekiAwan AI gateway (`SOLARFIX_GATEWAY_BACKUP_MODEL = gpt-6-luna`) |
 | The same jobs when the gateway is slow, refuses or is used up | Claude Haiku 4.5 | Amazon Bedrock (`SOLARFIX_PRIMARY_MODEL`) |
 | One retry when a chat answer or a planner answer is refused | Claude Sonnet 4.6, asked directly, not through the gateway | Amazon Bedrock (`SOLARFIX_REFUSAL_MODEL`) |
-| Reading photos | Claude Haiku 5.5 on the gateway, then Claude Sonnet 4.6 on Bedrock, then Claude Haiku 4.5 on Bedrock after a quick failure | Gateway first, then Bedrock (`PhotoModel`, then `SOLARFIX_PRIMARY_MODEL`) |
+| Reading photos | Claude Sonnet 4.6, then Claude Haiku 4.5 after a quick failure | Amazon Bedrock directly, guardrail attached, never the gateway (`SOLARFIX_PHOTO_MODEL`, then `SOLARFIX_PRIMARY_MODEL`). Chosen on 17 December after a photo test: see [Photos](#photos-haiku-55-sonnet-55-or-sonnet-46-17-december) |
 
 ## Why
 
@@ -21,7 +21,7 @@ Which Claude models SolarFix uses, and why. Checklist item C4.
 - **GPT-6 Luna as the gateway backup for text.** In the 17 December gateway tests it cost the same per token as Haiku 5.5, was the fastest on every input (1.5 to 3.5 s) and gave short, honest answers. It is tried only when Haiku 5.5 fails quickly (for the energy planner, within 2 seconds), never after a timeout, a refusal or a spent quota, and never for photos, because it left out the danger field once in each photo set. Grok 4.7 (empty answers, 8 to 48 s), gpt-oss-120b (stated a visit status it was never given) and Sonnet 5.5 on the gateway (about 20 times the price) were not chosen.
 - **Haiku 4.5 as the last photo backup.** If Sonnet 4.6 fails quickly on a photo, Haiku 4.5 on Bedrock tries once, if there is still time. Haiku reads photos less well, but a weaker reading is better than none.
 - **When no model answers.** A report still gives the resident a report to copy for the caretaker, built from their own words. The energy planner falls back to the app's own offline reader. The weather place lookup asks for another place name, and the Around me report is counted without its extra sentence.
-- **Sonnet only as a backup.** On Bedrock, Sonnet 4.6 handles the one retry after a refusal and reads photos the gateway does not. Haiku 4.5 and Sonnet 4.6 are the pair the sandbox offers on Bedrock.
+- **Sonnet 4.6 for photos.** A photo is how a resident shows danger the words may miss. On the bare-wires judge photo, Sonnet 4.6 was right 14 of 14 times and Haiku 5.5 only 10 of 14, so photos go to Sonnet 4.6 on Bedrock (Section [Photos](#photos-haiku-55-sonnet-55-or-sonnet-46-17-december)). Sonnet 4.6 also handles the one retry after a refusal. Haiku 4.5 and Sonnet 4.6 are the pair the sandbox offers on Bedrock.
 
 ## How it was tested
 
@@ -59,7 +59,28 @@ After the final deploy, the app's logs show which model answered every request, 
 | Photo reports | 7 | Claude Sonnet 4.6 on Amazon Bedrock: at that time the gateway refused requests over 200 KB (`event=gateway_fallback status=400 kind=photo`). The limit was raised later on 17 December |
 | Text that fell back to Claude Haiku 4.5 | 0 | Not needed |
 
-So at that time the live app ran exactly the choice below: Haiku 5.5 for every text answer, Sonnet 4.6 only for photos. Since the gateway raised its 200 KB limit on 17 December, photos also go to Haiku 5.5 on the gateway first, with no code change: the 8 judge photos and 5 more passed 13 of 13 there, with no Bedrock fallback (12:34 to 12:39 MYT, [judge-photos](evidence/2026-12-17/judge-photos/README.md)).
+So at that time the live app ran exactly the choice below: Haiku 5.5 for every text answer, Sonnet 4.6 only for photos. When the gateway raised its 200 KB limit (17 December, about 12:30), photos went to Haiku 5.5 on the gateway for about an hour. It passed 13 of 13 photos once (12:34–12:39, [judge-photos](evidence/2026-12-17/judge-photos/README.md)), then missed the bare-wires photo in later runs, so photos went back to Sonnet 4.6 (next section).
+
+## Photos: Haiku 5.5, Sonnet 5.5 or Sonnet 4.6? (17 December)
+
+**What we tried.** When the gateway raised its 200 KB limit, photos started going to Claude Haiku 5.5, the same model as our text. It is the smallest and cheapest, which the course tells us to start with.
+
+**The problem.** In our final check at 12:59 the 8 judge photos gave 7 of 8: on photo 6, **bare wires**, Haiku 5.5 said "Working normally" and described only "a breaker box and cables". We sent that photo again and again with the same words ("Everything is working normally", "Sunny weather. Normal use."), so only the photo could change the answer:
+
+| Model | Bare wires right | Time per report | Cost per photo check |
+|---|---|---|---|
+| Claude Haiku 5.5, gateway (live site) | 10 of 14 | about 9 s | USD 0.0003 |
+| Claude Sonnet 5.5, gateway | 10 of 10 | about 8.7 s | USD 0.0046 |
+| **Claude Sonnet 4.6, Bedrock** | **10 of 10** (14 of 14 with the live runs before) | **about 4.4 s** | about USD 0.0046 |
+
+Every run, file and script: [final check](evidence/2026-12-17/final-check/README.md).
+
+**Why Sonnet 4.6, against our priorities (Quality 40, Speed 35, Cost 25):**
+- **Quality:** telling a family that bare wires are fine is the worst mistake SolarFix can make. Haiku 5.5 made it 4 times in 14; Sonnet 4.6 never did. "Smallest that is good enough" fails here: Haiku 5.5 is not good enough on photos.
+- **Speed:** Sonnet 4.6 was the fastest on photos. Sonnet 5.5 was as accurate but twice as slow: on Claude 5 models thinking is on, and Sonnet 5.5 cannot turn it off (Choosing a model). It also goes through the gateway's 1 MB request limit and daily cap.
+- **Cost:** about 1 cent per photo report, against about 0.1 cent on Haiku 5.5. A small price for a safety answer, and well inside the USD 7.94 left.
+
+Model for photos: global.anthropic.claude-sonnet-4-6. Why: it read the bare-wires photo right 14 of 14 times, where Haiku 5.5 missed it 4 times in 14, and it was faster than Sonnet 5.5, so we accept about 1 cent per photo report. Text stays on Claude Haiku 5.5.
 
 ## Lab 2 side-by-side test (17 December 2026, 07:21 MYT)
 
@@ -80,3 +101,5 @@ A = global.anthropic.claude-haiku-4-5-20251001-v1:0 B = global.anthropic.claude-
 ## Model and why
 
 Model: Claude Haiku 5.5 through the CendekiAwan gateway, with global.anthropic.claude-haiku-4-5-20251001-v1:0 on Amazon Bedrock as the fallback. Why: in our five Lab 2 tests Haiku answered faster on 4 of 5 inputs (median 0.9 s against 1.6 s for Sonnet 4.6) with fewer output tokens and about a third of the price per token, and Sonnet was better only where the test had no case figures, which the app always sends.
+
+Model for photos: global.anthropic.claude-sonnet-4-6. Why: it read the bare-wires photo right 14 of 14 times, where Haiku 5.5 missed it 4 times in 14, and it was faster than Sonnet 5.5, so we accept about 1 cent per photo report. Text stays on Claude Haiku 5.5.

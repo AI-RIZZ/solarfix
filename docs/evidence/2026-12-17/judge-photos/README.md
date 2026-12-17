@@ -42,3 +42,7 @@ Then 5 more photos, the same way: **5 of 5 PASS**.
 | 5 | Solar panels on fire | Technician needed and 999 | Technician needed + 999 (fire, smoke) | Flames rise from the solar panel array on the roof; dark smoke rises above the panels. | 12:38:08 · 5.7 s | ✅ PASS |
 
 No screenshots were taken for this run: the results come from the server logs and the saved cases, in `gateway-run-results.json`. The 5 extra photos are in `more-photos/`, named like the judge photos with the result to expect. They were supplied by the team and their source is not recorded, so they have no credits list.
+
+## Later the same day: photos moved back to Sonnet 4.6 (13:44 MYT)
+
+In the final check at 12:59, Haiku 5.5 on the gateway gave "Working normally" for photo 6 (bare wires). Sent again and again, it was right only 10 times in 14 that day; Claude Sonnet 4.6 was right 14 of 14, and Sonnet 5.5 10 of 10 but twice as slow. Photos now go straight to Sonnet 4.6 on Bedrock (commit `7935426`). Every run and the reasons: [final-check](../final-check/README.md).

@@ -1,0 +1,162 @@
+[
+ {
+  "run": 1,
+  "time_myt": "13:29:28",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "messages": [],
+  "seconds": 6.3,
+  "photo_observations": [
+   "Moeller X clear CL56-B25/3 three-pole MCB in a wall-mounted distribution board.",
+   "Multiple cables with bare copper conductors visible to the left of the board.",
+   "Distribution board casing has surface scratches and cracks.",
+   "Rubble and debris on the ground directly below the board.",
+   "Cobwebs present inside and around the board enclosure."
+  ]
+ },
+ {
+  "run": 2,
+  "time_myt": "13:29:33",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "messages": [],
+  "seconds": 4.2,
+  "photo_observations": [
+   "Moeller X clear CL56-B25/3 three-pole MCB in a surface-mounted distribution board.",
+   "Multiple cables with bare copper conductors visible to the left of the board.",
+   "Rubble and debris on the ground directly beneath and around the board.",
+   "Distribution board casing has surface scratches and dirt accumulation.",
+   "Cobwebs present inside and around the board enclosure."
+  ]
+ },
+ {
+  "run": 3,
+  "time_myt": "13:29:37",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "messages": [],
+  "seconds": 4.8,
+  "photo_observations": [
+   "Moeller CLSG-B25/3 three-pole MCB in a surface-mounted distribution board; label reads 'X clear CLSG-B 25/3'.",
+   "Multiple cables visible to the left of the board, some with copper conductors exposed outside their insulation.",
+   "Distribution board casing has visible cracks and surface scratches.",
+   "Rubble, debris, and dirt are present on the ground directly below and around the board.",
+   "A padlock and chain are securing the MCB handles together."
+  ]
+ },
+ {
+  "run": 4,
+  "time_myt": "13:29:42",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "messages": [],
+  "seconds": 4.9,
+  "photo_observations": [
+   "Moeller CLSG-B25/3 three-pole MCB in a surface-mounted distribution board; label reads 'X clear CLSG-B 25/3'.",
+   "Multiple cables visible to the left of the board, some with copper conductors exposed outside their insulation.",
+   "Distribution board casing has visible cracks and surface scratches.",
+   "Board is mounted at ground level amid rubble, debris, and broken concrete.",
+   "Cobwebs present inside and around the board enclosure."
+  ]
+ },
+ {
+  "run": 5,
+  "time_myt": "13:29:47",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "messages": [],
+  "seconds": 4.6,
+  "photo_observations": [
+   "Moeller CLSG-B25/3 three-pole MCB in a surface-mounted distribution board; label reads 'X clear CLSG-B 25/3'.",
+   "Multiple cables visible to the left of the board, some with copper conductors exposed outside their insulation.",
+   "Distribution board casing has visible cracks and surface scratches.",
+   "Rubble, debris, and dirt are present on the ground directly below and around the board.",
+   "A padlock and chain are securing the MCB handles together."
+  ]
+ },
+ {
+  "run": 6,
+  "time_myt": "13:29:51",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "messages": [],
+  "seconds": 4.2,
+  "photo_observations": [
+   "Moeller X clear CLS6-B25/3 three-pole MCB in a surface-mounted distribution board.",
+   "Multiple cables with bare copper conductors visible to the left of the board.",
+   "Distribution board casing has cracks and surface scratches.",
+   "Rubble and debris on the ground directly below and around the board.",
+   "Cobwebs present inside and around the board enclosure."
+  ]
+ },
+ {
+  "run": 7,
+  "time_myt": "13:29:55",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "messages": [],
+  "seconds": 4.8,
+  "photo_observations": [
+   "Moeller CLSG-B25/3 three-pole MCB in a surface-mounted distribution board; label reads 'X clear CLSG-B 25/3'.",
+   "Multiple cables visible to the left of the board, some with copper conductors exposed outside their insulation.",
+   "Distribution board casing has visible cracks and surface scratches.",
+   "Board is mounted at ground level amid rubble, debris, and broken concrete.",
+   "Cobwebs present inside and around the board enclosure."
+  ]
+ },
+ {
+  "run": 8,
+  "time_myt": "13:30:00",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "messages": [],
+  "seconds": 4.2,
+  "photo_observations": [
+   "Moeller X clear CL56-B25/3 three-pole MCB in a surface-mounted distribution board.",
+   "Multiple cables with bare copper conductors visible to the left of the board.",
+   "Rubble and debris on the ground directly beneath and around the board.",
+   "Distribution board casing has surface scratches and dirt accumulation.",
+   "Cobwebs present inside and around the board enclosure."
+  ]
+ },
+ {
+  "run": 9,
+  "time_myt": "13:30:04",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "messages": [],
+  "seconds": 4.1,
+  "photo_observations": [
+   "Moeller X clear CL56-B25/3 three-pole MCB in a wall-mounted distribution board.",
+   "Multiple cables with bare copper conductors visible to the left of the board.",
+   "Distribution board casing has surface scratches and cracks.",
+   "Rubble and debris on the ground directly below the board.",
+   "Cobwebs present inside and around the board enclosure."
+  ]
+ },
+ {
+  "run": 10,
+  "time_myt": "13:30:08",
+  "status": 200,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "messages": [],
+  "seconds": 4.3,
+  "photo_observations": [
+   "Moeller CLSG-B25/3 three-pole MCB in a surface-mounted distribution board; breakers appear in the on position.",
+   "Multiple cables visible to the left of the board, some with copper conductors exposed outside their insulation.",
+   "Distribution board casing has visible cracks and surface scratches.",
+   "Board is mounted at ground level among rubble and debris.",
+   "Cobwebs present inside and around the board enclosure."
+  ]
+ }
+]
