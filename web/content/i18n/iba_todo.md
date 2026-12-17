@@ -480,3 +480,4 @@ Written without a native speaker, so they are not used in the app. A reviewer ca
 | `tutorial_end` | step by step. | langkah demi langkah. |
 | `tutorial_intro` | A short video shows how to report a problem, add a photo safely, call your caretaker and plan tonight's power. | Video ringkas menunjukkan cara melaporkan masalah, menambah foto dengan selamat, menghubungi penjaga anda dan merancang tenaga untuk malam ini. |
 | `tutorial_label` | Video: how to use SolarFix, step by step | Video: cara menggunakan SolarFix, langkah demi langkah |
+| `nav_tutorial` | Tutorial | Tutorial |

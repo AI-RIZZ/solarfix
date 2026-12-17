@@ -233,7 +233,7 @@ export function mountShell(text: Text, area: boolean, caretaker: ReturnType<type
     if (cover) setupArt();
     setMenu(false);
     title();
-    const anchor = ['tools', 'about', 'faq'].includes(page) ? get(page) : null;
+    const anchor = ['tools', 'about', 'tutorial', 'faq'].includes(page) ? get(page) : null;
     // #legal?privacy, #legal?disclaimer and #legal?licence open the page at that part.
     const part = legal ? document.getElementById(`legal-${location.hash.split('?')[1] ?? ''}`) : null;
     if (part) {
@@ -267,7 +267,7 @@ export function mountShell(text: Text, area: boolean, caretaker: ReturnType<type
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = (event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null);
     if (!link || link.target || link.hasAttribute('download') || root.dataset.view !== 'cover') return;
-    if (!['#about', '#tools', '#faq'].includes(link.hash)) return;
+    if (!['#about', '#tools', '#tutorial', '#faq'].includes(link.hash)) return;
     event.preventDefault();
     if (location.hash !== link.hash) history.pushState(null, '', link.hash);
     route(true, true);
