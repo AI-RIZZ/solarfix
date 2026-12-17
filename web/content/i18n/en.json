@@ -690,5 +690,6 @@
   "tutorial_title": "Watch it",
   "tutorial_end": "step by step.",
   "tutorial_intro": "A short video shows how to report a problem, add a photo safely, call your caretaker and plan tonight's power.",
-  "tutorial_label": "Video: how to use SolarFix, step by step"
+  "tutorial_label": "Video: how to use SolarFix, step by step",
+  "nav_tutorial": "Tutorial"
 }
