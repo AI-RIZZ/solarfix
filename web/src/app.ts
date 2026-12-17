@@ -5,7 +5,7 @@ import { detectDanger, detectReportDanger, redactDisplay, type DangerCatalog } f
 import type { PreviewPhoto } from './photo.js';
 import { mountForecast } from './forecast.js';
 import type { DistrictNames } from './forecast-location.js';
-import { applyPhotoCheck, assessmentDetails, assessmentIcon, dangerResult, diagnosisLabel, element, emptyResult, formatCaretakerReport, messageCopy, renderPending, renderResult, retainReportContext, type AreaSignal, type ForecastAdvice, type Language, type PhotoFindings, type ReportFacts, type Result } from './results.js';
+import { applyPhotoCheck, assessmentDetails, assessmentIcon, dangerResult, diagnosisLabel, element, emptyResult, formatCaretakerReport, messageCopy, renderPending, renderResult, retainReportContext, type AreaSignal, type CopyIn, type ForecastAdvice, type Language, type PhotoFindings, type ReportFacts, type Result } from './results.js';
 import { mountCaretaker } from './caretaker.js';
 import { queueReport, queuedReports, registerOffline, removeQueuedReport } from './offline.js';
 import { mountOfflineEstimate } from './energy-offline.js';
@@ -168,10 +168,15 @@ async function start(): Promise<void> {
   // The report is not kept after a reload, so the chat must not answer about a case the page no longer shows.
   try { sessionStorage.removeItem('solarfix.case'); } catch { /* Storage is disabled. */ }
 
-  const text = (key: string) => {
-    const value = catalogs[language][key] ?? (language === 'iba' ? ms[key] : undefined) ?? en[key];
+  // Iban keys under _review still hold the Malay words, so they count as borrowed too.
+  const borrowedKeys = iba._review as Record<string, boolean>;
+  const copyIn: CopyIn = (chosen, borrowed) => key => {
+    const target = chosen ?? language;
+    const value = catalogs[target][key] ?? (target === 'iba' ? ms[key] : undefined) ?? en[key];
+    if (target === 'iba' && typeof value === 'string' && (iba[key] === undefined || borrowedKeys[key])) borrowed?.();
     return typeof value === 'string' ? value : key;
   };
+  const text = copyIn();
   byId('photo-field').hidden = !photoEnabled;
   if (photoEnabled) document.querySelector<HTMLElement>('[data-text="footer_photo_privacy"]')!.dataset.text = 'footer_photo_privacy_enabled';
   const caretaker = mountCaretaker(text, () => { updateControls(); });
@@ -180,7 +185,7 @@ async function start(): Promise<void> {
       nearby = undefined;
       if (result) { renderAssessment(); refreshNearby(result); }
     }) : undefined;
-  const renderPlanner = mountPlanner(defaults, system.daily_allowance_wh, text);
+  const renderPlanner = mountPlanner(defaults, system.daily_allowance_wh, text, copyIn);
   const renderSystem = mountSystem(text);
   const renderShell = mountShell(text, areaEnabled, caretaker);
   const renderOfflineEstimate = mountOfflineEstimate(offlineEstimate, defaults, system.daily_allowance_wh, text, aliases);

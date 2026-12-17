@@ -599,7 +599,7 @@ def test_a_refused_plan_is_retried_once_on_the_refusal_model():
         def converse(self, **request):
             self.models.append(request["modelId"])
             if len(self.models) == 1:
-                return {"stopReason": "guardrail_intervened", "output": {"message": {"content": [{"text": "blocked"}]}}}
+                return {"stopReason": "refusal", "output": {"message": {"content": [{"text": "declined"}]}}}
             return {"stopReason": "tool_use", "output": {"message": {"content": [{"toolUse": {
                 "name": "interpret_plan", "input": {"kind": "clarify", "steps": []}}}]}}}
 

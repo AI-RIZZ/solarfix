@@ -673,5 +673,13 @@
   "service_busy": "SolarFix is busy or today’s limit is used up. Please try again later.",
   "text_too_long": "Your message is too long. Keep it under 2,000 characters.",
   "chat_ai_notice": "Answers are written by AI and may be wrong. Check with your caretaker before acting.",
-  "explain_low_sun_reported": "You reported little sun, but the area estimate shows normal sun, so the weather at your home may have been different. Your batteries may have charged less."
+  "explain_low_sun_reported": "You reported little sun, but the area estimate shows normal sun, so the weather at your home may have been different. Your batteries may have charged less.",
+  "notice_requested_length": "That requested response is too long. SolarFix can write up to about 120 words, so here is a short, practical answer.",
+  "notice_unsupported_language": "That language is not currently available. SolarFix supports English, Bahasa Melayu and Iban. I’ll continue in {current}.",
+  "notice_unsupported_named": "{language} is not currently available. SolarFix supports English, Bahasa Melayu and Iban. I’ll continue in {current}.",
+  "notice_iban_partial": "Some wording here is in Bahasa Melayu because the Iban translation is not ready yet.",
+  "content_refused": "SolarFix cannot help with that request. I can help you understand your household electricity use and solar power system.",
+  "support_abuse": "I’m sorry this is happening. If anyone is in danger now, call 999 and get to a safe place if you can. Talian Kasih 15999 helps with abuse and violence, free, 24 hours a day. SolarFix cannot contact anyone for you.",
+  "support_self_harm": "I’m sorry you are going through this. If anyone may be hurt now, call 999. You can talk to someone at Talian Kasih 15999, 24 hours a day, or Talian HEAL 15555, 8 am to midnight. Please also tell a person you trust. SolarFix cannot contact anyone for you.",
+  "injury_call_999": "If someone is hurt or has had an electric shock, call 999 now. Do not touch them if they may still be touching the equipment or cables."
 }

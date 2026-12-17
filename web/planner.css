@@ -256,6 +256,9 @@ html:has(#planner-view dialog[open]),body:has(#planner-view dialog[open]) { over
 #ef .ef-answer p { margin-top:.35rem }
 #ef .ef-note,#ef details { font-size:.8875rem; color:#405949 }
 #ef summary { min-height:44px; line-height:1.4; padding:.8rem 0; font-weight:650; cursor:pointer }
+#ef .ef-answer .ef-notice { margin:0 0 .7rem; padding:.5rem .7rem; border-left:3px solid #748974; border-radius:.2rem .6rem .6rem .2rem; background:#eef2e6; font-size:.91rem }
+#ef .ef-answer .ef-notice:last-child { margin:.7rem 0 0 }
+#ef .ef-answer .ef-urgent { margin:.7rem 0 0; border-left-color:#b3401f; background:#fdf0e6; font-weight:600 }
 .ef-warning { border-left:3px solid #d68a23; padding-left:.6rem; font-size:.91rem }
 .ef-controls { align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:.3rem 1rem }
 .ef-projection { display:block; margin-block:.5rem }

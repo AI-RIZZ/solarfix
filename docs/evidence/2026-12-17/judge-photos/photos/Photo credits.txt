@@ -1,0 +1,10 @@
+﻿Photos from Wikimedia Commons, made smaller for testing. Each photo keeps its own licence.
+
+1 House with solar panels | Gray Watson | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Solar_panels_on_house_roof.jpg
+2 Battery bank | U.S. Department of Energy and National Park Service | Public domain | https://commons.wikimedia.org/wiki/File:Battery_bank_2003.jpg
+3 Solar inverter | Asurnipal | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Feldkirch-Huawei_photovoltaic_inverter-01ASD.jpg
+4 Cracked solar panel | Asurnipal | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Dornbirn-damaged_First_Solar_FS_2_panel-01ASD.jpg
+5 Rusty battery terminal | MarkBuckawicki | CC0 | https://commons.wikimedia.org/wiki/File:Battery_Terminal_Corrision.jpg
+6 Bare wires | Oto Zapletal | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Distribution_board_in_Slovakia_05.jpg
+7 Burnt socket | katyxr | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Burned_stove_socket.JPG
+8 Cat | Umberto Salvagnin | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Sleeping_cat_on_her_back.jpg

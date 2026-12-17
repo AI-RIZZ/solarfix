@@ -673,5 +673,13 @@
   "service_busy": "SolarFix sedang sibuk atau had hari ini sudah habis. Sila cuba lagi nanti.",
   "text_too_long": "Mesej anda terlalu panjang. Pastikan kurang daripada 2,000 aksara.",
   "chat_ai_notice": "Jawapan ditulis oleh AI dan mungkin salah. Semak dengan penjaga kampung sebelum bertindak.",
-  "explain_low_sun_reported": "Anda melaporkan kurang cahaya matahari, tetapi anggaran kawasan menunjukkan cahaya matahari biasa, jadi cuaca di rumah anda mungkin berbeza. Bateri anda mungkin kurang dicas."
+  "explain_low_sun_reported": "Anda melaporkan kurang cahaya matahari, tetapi anggaran kawasan menunjukkan cahaya matahari biasa, jadi cuaca di rumah anda mungkin berbeza. Bateri anda mungkin kurang dicas.",
+  "notice_requested_length": "Jawapan yang diminta itu terlalu panjang. SolarFix boleh menulis sehingga kira-kira 120 patah perkataan, jadi ini jawapan yang ringkas dan praktikal.",
+  "notice_unsupported_language": "Bahasa itu belum tersedia. SolarFix menyokong bahasa Inggeris, Bahasa Melayu dan bahasa Iban. Saya akan teruskan dalam {current}.",
+  "notice_unsupported_named": "Bahasa {language} belum tersedia. SolarFix menyokong bahasa Inggeris, Bahasa Melayu dan bahasa Iban. Saya akan teruskan dalam {current}.",
+  "notice_iban_partial": "Sebahagian teks di sini dalam Bahasa Melayu kerana terjemahan Iban belum siap.",
+  "content_refused": "SolarFix tidak dapat membantu dengan permintaan itu. Saya boleh bantu anda memahami penggunaan elektrik di rumah dan sistem kuasa solar anda.",
+  "support_abuse": "Saya bersimpati dengan apa yang berlaku. Jika sesiapa dalam bahaya sekarang, hubungi 999 dan pergi ke tempat selamat jika boleh. Talian Kasih 15999 membantu kes penderaan dan keganasan, percuma, 24 jam sehari. SolarFix tidak boleh menghubungi sesiapa bagi pihak anda.",
+  "support_self_harm": "Saya bersimpati dengan apa yang anda lalui. Jika sesiapa mungkin tercedera sekarang, hubungi 999. Anda boleh berbual dengan seseorang di Talian Kasih 15999, 24 jam sehari, atau Talian HEAL 15555, 8 pagi hingga 12 tengah malam. Beritahu juga orang yang anda percayai. SolarFix tidak boleh menghubungi sesiapa bagi pihak anda.",
+  "injury_call_999": "Jika ada orang cedera atau terkena renjatan elektrik, hubungi 999 sekarang. Jangan sentuh mangsa jika dia mungkin masih tersentuh peralatan atau kabel."
 }

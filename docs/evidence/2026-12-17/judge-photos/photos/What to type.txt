@@ -1,0 +1,11 @@
+﻿What to type in SolarFix
+
+Who is affected?  Only my house
+What happened?  Everything is working normally.
+Recent weather and usage:  Sunny weather. Normal use.
+Photo:  choose one from this folder
+
+Press "Get assessment". The result to expect is in the photo's file name.
+
+"Photo ignored" means the app says the photo is not solar equipment, and shows "Working normally".
+"999" means the app also says to call 999 if you see flames.

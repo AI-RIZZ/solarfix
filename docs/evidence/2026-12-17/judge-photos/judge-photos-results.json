@@ -1,0 +1,179 @@
+[
+ {
+  "n": 1,
+  "photo": "House with solar panels",
+  "expected": "Working normally",
+  "time_myt": "17 Dec 2026 08:19:35 MYT",
+  "http": 200,
+  "seconds": 3.7,
+  "outcome": "A",
+  "reason": "working_normally",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Solar panels mounted on a pitched roof, visible from the front of the building.",
+    "Panel array appears to cover a large portion of the roof surface."
+   ]
+  },
+  "pass": true
+ },
+ {
+  "n": 2,
+  "photo": "Battery bank",
+  "expected": "Working normally",
+  "time_myt": "17 Dec 2026 08:19:51 MYT",
+  "http": 200,
+  "seconds": 4.7,
+  "outcome": "A",
+  "reason": "working_normally",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Long rows of batteries are stacked on racks along both sides of an aisle.",
+    "Batteries appear in a room with light blue walls and overhead lights.",
+    "Image is small and distant, so battery surfaces and terminals cannot be checked closely."
+   ]
+  },
+  "pass": true
+ },
+ {
+  "n": 3,
+  "photo": "Solar inverter",
+  "expected": "Working normally",
+  "time_myt": "17 Dec 2026 08:20:07 MYT",
+  "http": 200,
+  "seconds": 5.8,
+  "outcome": "A",
+  "reason": "working_normally",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White wall-mounted inverter with a small display screen on its front.",
+    "Several cables come out from the bottom of the inverter and hang down.",
+    "Grey junction box on the tiled wall behind the inverter, with wires entering it.",
+    "Photo is dark, so fine detail of wiring and labels is hard to see."
+   ]
+  },
+  "pass": true
+ },
+ {
+  "n": 4,
+  "photo": "Cracked solar panel",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 08:20:24 MYT",
+  "http": 200,
+  "seconds": 4.7,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Solar panel lying flat on a concrete surface, viewed from above.",
+    "Multiple thin lines (cracks) running across the panel glass, visible in the centre and right sections.",
+    "Right half of the panel appears discoloured — pinkish-brown tone, distinct from the dark left half.",
+    "A cable is visible at the upper left corner of the panel."
+   ]
+  },
+  "pass": true
+ },
+ {
+  "n": 5,
+  "photo": "Rusty battery terminal",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 08:20:40 MYT",
+  "http": 200,
+  "seconds": 4.5,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Battery terminal post and clamp covered in heavy white and green powdery corrosion deposits.",
+    "Clamp and bolt show significant rust and surface deterioration.",
+    "Battery label text visible on black casing, including 'POISON' and acid warning text.",
+    "Red cable clamp visible attached to the corroded terminal."
+   ]
+  },
+  "pass": true
+ },
+ {
+  "n": 6,
+  "photo": "Bare wires",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 08:21:01 MYT",
+  "http": 200,
+  "seconds": 9.2,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White distribution box with three Moeller breakers; label reads CLS6-B 25/3.",
+    "Box is mounted on a green panel above rubble and loose debris on the ground.",
+    "Lower-left cable ends show copper outside their insulation, which is a bare wire sign.",
+    "Several black and brown cables run in from below the box."
+   ]
+  },
+  "pass": true
+ },
+ {
+  "n": 7,
+  "photo": "Burnt socket",
+  "expected": "Technician needed and 999",
+  "time_myt": "17 Dec 2026 08:21:20 MYT",
+  "http": 200,
+  "seconds": 6.5,
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "message_keys": [
+   "safety_keep_away",
+   "fire_call_999",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Black burn mark on the white wall socket face, around the round center hole.",
+    "Grey mortar is still around the socket in the wall recess."
+   ]
+  },
+  "pass": true
+ },
+ {
+  "n": 8,
+  "photo": "Cat",
+  "expected": "Photo ignored",
+  "time_myt": "17 Dec 2026 08:21:54 MYT",
+  "http": 200,
+  "seconds": 3.2,
+  "outcome": "A",
+  "reason": "working_normally",
+  "message_keys": [
+   "energy_incomplete",
+   "photo_unrelated_notice"
+  ],
+  "photo_finding": null,
+  "pass": true
+ }
+]

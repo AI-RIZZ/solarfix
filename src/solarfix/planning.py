@@ -30,7 +30,7 @@ STEP = obj({**FIELDS, "power_basis": POWER_BASIS, "minutes": {**NUM, "maximum": 
            "name", "action")
 INTENT = obj({
     "kind": {"enum": ["query", "daily_scope", "balance", "allocated", "quantity_question", "rating_question", "recall", "plan", "compare", "largest", "save", "all", "battery", "clarify", "later",
-                      "unsupported", "unrelated", "cancel", "units", "conflict", "cold", "options"]},
+                      "unsupported", "unrelated", "refused", "self_harm", "abuse", "cancel", "units", "conflict", "cold", "options"]},
     "steps": {"type": "array", "maxItems": 10, "items": STEP},
     "scope": {"enum": ["scenario"]},
     "metric": {"enum": ["reserved_energy", "available_energy", "consumption", "quantity", "watts",

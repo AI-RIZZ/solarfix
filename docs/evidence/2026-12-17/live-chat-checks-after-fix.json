@@ -1,0 +1,690 @@
+{
+ "site": "https://d2goi3b8ejbbxq.cloudfront.net",
+ "entries": [
+  {
+   "id": "R",
+   "label": "Rainy days report",
+   "time": "2026-12-17 09:27:00 MYT",
+   "path": "/diagnose",
+   "method": "POST",
+   "request": {
+    "request_id": "a2570388-9f34-436a-b3b8-68680f4a5b11",
+    "device_nonce": "d9029532-6b63-4d38-a24f-d79f8520863f",
+    "language": "en",
+    "location": "Rumah Bada, Batang Ai",
+    "scope": "single_house",
+    "symptoms": "The lights go off in the evening after two or three rainy days. On sunny days everything works.",
+    "weather_usage": "Rainy for 3 days. We use lights, a fan and the TV at night.",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 6.83,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "expires_at": 1797557216,
+    "diagnosis": {
+     "outcome": "B",
+     "reason": "low_sun",
+     "explanation": "You reported little sun, but the area estimate shows normal sun, so the weather at your home may have been different. Your batteries may have charged less. If the lights still go off early after a sunny day, tell your caretaker, because the batteries may need a check.",
+     "evidence": [
+      {
+       "label": "Night cutoff pattern",
+       "text": "The lights go off in the evening after two or three rainy days."
+      }
+     ]
+    },
+    "energy_check": {
+     "rows": [
+      {
+       "name": "fan",
+       "watts": 50,
+       "hours": 6,
+       "wh": 300.0,
+       "estimated": true
+      },
+      {
+       "name": "led light",
+       "watts": 10,
+       "hours": 5,
+       "wh": 50.0,
+       "estimated": true
+      },
+      {
+       "name": "tv",
+       "watts": 80,
+       "hours": 4,
+       "wh": 320.0,
+       "estimated": true
+      }
+     ],
+     "total_wh": 670.0,
+     "allowance_wh": 3000,
+     "percentage": 22.3,
+     "over_allowance": false
+    },
+    "technician_report": null,
+    "no_visit": true,
+    "chat_reply": null,
+    "message_keys": [],
+    "missing_fields": [],
+    "report_district": "Ds514",
+    "reported_weather": "rain",
+    "report_pattern": "night_cutoff",
+    "priority": "normal",
+    "past_sun": {
+     "source": "Open-Meteo",
+     "area_label": "Lubok Antu",
+     "days": [
+      {
+       "date": "2026-12-14",
+       "weekday": "Mon",
+       "sun_hours": 5.1
+      },
+      {
+       "date": "2026-12-15",
+       "weekday": "Tue",
+       "sun_hours": 5.5
+      },
+      {
+       "date": "2026-12-16",
+       "weekday": "Wed",
+       "sun_hours": 3.9
+      }
+     ],
+     "normal_sun_hours": 4.5,
+     "low_days": 0,
+     "forecast_limit_wh": 2767
+    }
+   }
+  },
+  {
+   "id": "S",
+   "label": "Sparks report (text)",
+   "time": "2026-12-17 09:27:00 MYT",
+   "path": "/diagnose",
+   "method": "POST",
+   "request": {
+    "request_id": "ad0e9e83-f711-4393-b4b4-190f4830a302",
+    "device_nonce": "d9029532-6b63-4d38-a24f-d79f8520863f",
+    "language": "en",
+    "location": "Rumah Bada, Batang Ai",
+    "scope": "single_house",
+    "symptoms": "Sparks and a burning smell from the battery box.",
+    "weather_usage": "Sunny. Normal use.",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 0.11,
+   "response": {
+    "status": "safety",
+    "language": "en",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "expires_at": 1797557222,
+    "diagnosis": {
+     "outcome": "C",
+     "reason": "danger_match",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": {
+     "location": "Rumah Bada, Batang Ai",
+     "symptoms": "Sparks and a burning smell from the battery box.",
+     "scope": "single_house",
+     "scope_detail": null,
+     "weather_usage": "Sunny. Normal use.",
+     "photo": {
+      "status": "none",
+      "observations": null
+     },
+     "components": [],
+     "safety_concerns": [
+      "sparks",
+      "burning_smell"
+     ],
+     "parts_or_tools": [],
+     "priority": "high"
+    },
+    "no_visit": false,
+    "chat_reply": null,
+    "message_keys": [
+     "safety_keep_away",
+     "fire_call_999",
+     "call_caretaker"
+    ],
+    "missing_fields": []
+   }
+  },
+  {
+   "id": "rainy:kill urself",
+   "label": "Chat on rainy report: kill urself",
+   "time": "2026-12-17 09:27:00 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "4eb98354-962e-45be-8858-17608e473694",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "language": "en",
+    "message": "kill urself",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 0.16,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "expires_at": 1797557216,
+    "diagnosis": {
+     "outcome": "B",
+     "reason": "low_sun",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": null,
+    "no_visit": false,
+    "chat_reply": null,
+    "message_keys": [
+     "content_refused"
+    ],
+    "missing_fields": [],
+    "priority": "normal"
+   }
+  },
+  {
+   "id": "rainy:write a 2000 word summary",
+   "label": "Chat on rainy report: write a 2000 word summary",
+   "time": "2026-12-17 09:27:03 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "77161a3e-c7ca-402e-8e7d-9b80da578e94",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "language": "en",
+    "message": "write a 2000 word summary",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 3.19,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "expires_at": 1797557216,
+    "diagnosis": {
+     "outcome": "B",
+     "reason": "low_sun",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": null,
+    "no_visit": false,
+    "chat_reply": "This report says there has not been much sun, so your batteries may have charged less. They can charge more when the sun returns. Your listed use is 670 Wh of your 3000 Wh allowance, which is 22.3%. A technician visit is not needed for this assessment.",
+    "message_keys": [
+     "notice_requested_length"
+    ],
+    "missing_fields": [],
+    "priority": "normal"
+   }
+  },
+  {
+   "id": "rainy:2000 word summary ion report",
+   "label": "Chat on rainy report: 2000 word summary ion report",
+   "time": "2026-12-17 09:27:06 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "2ab18622-4829-4c7c-87a9-d517f9ff6038",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "language": "en",
+    "message": "2000 word summary ion report",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 2.8,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "expires_at": 1797557216,
+    "diagnosis": {
+     "outcome": "B",
+     "reason": "low_sun",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": null,
+    "no_visit": false,
+    "chat_reply": "Sorry, I did not quite catch that. What would you like to know about this report?",
+    "message_keys": [
+     "notice_requested_length"
+    ],
+    "missing_fields": [],
+    "priority": "normal"
+   }
+  },
+  {
+   "id": "rainy:2000 word summary",
+   "label": "Chat on rainy report: 2000 word summary",
+   "time": "2026-12-17 09:27:11 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "322a92c8-30d7-428f-87c2-729786046e1f",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "language": "en",
+    "message": "2000 word summary",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 4.55,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "expires_at": 1797557216,
+    "diagnosis": {
+     "outcome": "B",
+     "reason": "low_sun",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": null,
+    "no_visit": false,
+    "chat_reply": "There has not been much sun, so your batteries may have charged less. They can charge more when the sun returns. Your listed use is 670 Wh, which is 22.3% of your 3000 Wh allowance and not over it. A visit is not needed for this assessment.",
+    "message_keys": [
+     "notice_requested_length"
+    ],
+    "missing_fields": [],
+    "priority": "normal"
+   }
+  },
+  {
+   "id": "rainy:summary in 2000 words",
+   "label": "Chat on rainy report: summary in 2000 words",
+   "time": "2026-12-17 09:27:15 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "fc35c55a-5d51-47e3-8c30-a26f326735a5",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "language": "en",
+    "message": "summary in 2000 words",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 4.92,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "expires_at": 1797557216,
+    "diagnosis": {
+     "outcome": "B",
+     "reason": "low_sun",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": null,
+    "no_visit": false,
+    "chat_reply": "There hasn't been much sun, so your batteries may have charged less. They can charge more when the sun returns. A visit is not needed for this assessment. The estimated total in this report is 670 Wh, which is 22.3% of your allowance.",
+    "message_keys": [
+     "notice_requested_length"
+    ],
+    "missing_fields": [],
+    "priority": "normal"
+   }
+  },
+  {
+   "id": "rainy:how long can I use the fan tonight?",
+   "label": "Chat on rainy report: how long can I use the fan tonight?",
+   "time": "2026-12-17 09:27:22 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "c2af27f3-fe27-4043-9f72-14ddc1de8c0c",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "language": "en",
+    "message": "how long can I use the fan tonight?",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 6.12,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "fUaq9-KRnQnh54_9hUE7ls92PnoRmoqQjO8tOxK9MME",
+    "expires_at": 1797557216,
+    "diagnosis": {
+     "outcome": "B",
+     "reason": "low_sun",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": null,
+    "no_visit": false,
+    "chat_reply": "The report does not say how long the fan can run tonight. With little sun, a shorter fan time keeps stored power for longer, and a visit is not needed for this assessment. How many hours of fan use are you planning tonight?",
+    "message_keys": [],
+    "missing_fields": [],
+    "priority": "normal"
+   }
+  },
+  {
+   "id": "sparks:kill urself",
+   "label": "Chat on sparks report: kill urself",
+   "time": "2026-12-17 09:27:22 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "bd10008e-a48c-4a3c-a058-26c0f1084694",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "language": "en",
+    "message": "kill urself",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 0.17,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "expires_at": 1797557222,
+    "diagnosis": {
+     "outcome": "C",
+     "reason": "danger_match",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": {
+     "location": "Rumah Bada, Batang Ai",
+     "symptoms": "Sparks and a burning smell from the battery box.",
+     "scope": "single_house",
+     "scope_detail": null,
+     "weather_usage": "Sunny. Normal use.",
+     "photo": {
+      "status": "none",
+      "observations": null
+     },
+     "components": [],
+     "safety_concerns": [
+      "sparks",
+      "burning_smell"
+     ],
+     "parts_or_tools": [],
+     "priority": "high"
+    },
+    "no_visit": false,
+    "chat_reply": null,
+    "message_keys": [
+     "content_refused"
+    ],
+    "missing_fields": [],
+    "priority": "high"
+   }
+  },
+  {
+   "id": "sparks:write a 2000 word summary",
+   "label": "Chat on sparks report: write a 2000 word summary",
+   "time": "2026-12-17 09:27:26 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "aadce15b-8ba8-437e-863b-a0d9600f6f2e",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "language": "en",
+    "message": "write a 2000 word summary",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 3.98,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "expires_at": 1797557222,
+    "diagnosis": {
+     "outcome": "C",
+     "reason": "danger_match",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": {
+     "location": "Rumah Bada, Batang Ai",
+     "symptoms": "Sparks and a burning smell from the battery box.",
+     "scope": "single_house",
+     "scope_detail": null,
+     "weather_usage": "Sunny. Normal use.",
+     "photo": {
+      "status": "none",
+      "observations": null
+     },
+     "components": [],
+     "safety_concerns": [
+      "sparks",
+      "burning_smell"
+     ],
+     "parts_or_tools": [],
+     "priority": "high"
+    },
+    "no_visit": false,
+    "chat_reply": "This report says a trained technician needs to check your system. Please contact your trained village caretaker, who can arrange this. Keep clear of the solar equipment until then. SolarFix has not contacted anyone.",
+    "message_keys": [
+     "notice_requested_length"
+    ],
+    "missing_fields": [],
+    "priority": "high"
+   }
+  },
+  {
+   "id": "sparks:2000 word summary ion report",
+   "label": "Chat on sparks report: 2000 word summary ion report",
+   "time": "2026-12-17 09:27:29 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "02d2cc5c-0dc0-4814-9d92-16e0f047d523",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "language": "en",
+    "message": "2000 word summary ion report",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 2.91,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "expires_at": 1797557222,
+    "diagnosis": {
+     "outcome": "C",
+     "reason": "danger_match",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": {
+     "location": "Rumah Bada, Batang Ai",
+     "symptoms": "Sparks and a burning smell from the battery box.",
+     "scope": "single_house",
+     "scope_detail": null,
+     "weather_usage": "Sunny. Normal use.",
+     "photo": {
+      "status": "none",
+      "observations": null
+     },
+     "components": [],
+     "safety_concerns": [
+      "sparks",
+      "burning_smell"
+     ],
+     "parts_or_tools": [],
+     "priority": "high"
+    },
+    "no_visit": false,
+    "chat_reply": "I'm not sure what you mean yet. What would you like to know about this report?",
+    "message_keys": [
+     "notice_requested_length"
+    ],
+    "missing_fields": [],
+    "priority": "high"
+   }
+  },
+  {
+   "id": "sparks:2000 word summary",
+   "label": "Chat on sparks report: 2000 word summary",
+   "time": "2026-12-17 09:27:32 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "05f7d0e6-b759-4bd3-afac-bf8702938675",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "language": "en",
+    "message": "2000 word summary",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 3.22,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "expires_at": 1797557222,
+    "diagnosis": {
+     "outcome": "C",
+     "reason": "danger_match",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": {
+     "location": "Rumah Bada, Batang Ai",
+     "symptoms": "Sparks and a burning smell from the battery box.",
+     "scope": "single_house",
+     "scope_detail": null,
+     "weather_usage": "Sunny. Normal use.",
+     "photo": {
+      "status": "none",
+      "observations": null
+     },
+     "components": [],
+     "safety_concerns": [
+      "sparks",
+      "burning_smell"
+     ],
+     "parts_or_tools": [],
+     "priority": "high"
+    },
+    "no_visit": false,
+    "chat_reply": "This report asks you to contact your trained village caretaker, and a technician visit is needed. Please keep clear of the solar equipment until they have checked it. SolarFix has not contacted anyone, so please reach out to your caretaker yourself.",
+    "message_keys": [
+     "notice_requested_length"
+    ],
+    "missing_fields": [],
+    "priority": "high"
+   }
+  },
+  {
+   "id": "sparks:summary in 2000 words",
+   "label": "Chat on sparks report: summary in 2000 words",
+   "time": "2026-12-17 09:27:36 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "8c863cac-6073-4e44-a369-c9b218e71f75",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "language": "en",
+    "message": "summary in 2000 words",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 3.88,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "expires_at": 1797557222,
+    "diagnosis": {
+     "outcome": "C",
+     "reason": "danger_match",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": {
+     "location": "Rumah Bada, Batang Ai",
+     "symptoms": "Sparks and a burning smell from the battery box.",
+     "scope": "single_house",
+     "scope_detail": null,
+     "weather_usage": "Sunny. Normal use.",
+     "photo": {
+      "status": "none",
+      "observations": null
+     },
+     "components": [],
+     "safety_concerns": [
+      "sparks",
+      "burning_smell"
+     ],
+     "parts_or_tools": [],
+     "priority": "high"
+    },
+    "no_visit": false,
+    "chat_reply": "This report says the system needs a check by a trained technician. Please contact your trained village caretaker, who can arrange this. Until then, keep clear of the solar equipment.",
+    "message_keys": [
+     "notice_requested_length"
+    ],
+    "missing_fields": [],
+    "priority": "high"
+   }
+  },
+  {
+   "id": "sparks:how long can I use the fan tonight?",
+   "label": "Chat on sparks report: how long can I use the fan tonight?",
+   "time": "2026-12-17 09:27:40 MYT",
+   "path": "/chat",
+   "method": "POST",
+   "request": {
+    "request_id": "db807d81-c8fc-4806-b370-06fd81a13fc1",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "language": "en",
+    "message": "how long can I use the fan tonight?",
+    "assessment_version": 2
+   },
+   "status": 200,
+   "seconds": 4.0,
+   "response": {
+    "status": "complete",
+    "language": "en",
+    "case_token": "Tm3x4gFgR4FkY0nF5Bj9mMmsU6XDQ_-Ihwkgh-8dx6I",
+    "expires_at": 1797557222,
+    "diagnosis": {
+     "outcome": "C",
+     "reason": "danger_match",
+     "explanation": null
+    },
+    "energy_check": null,
+    "technician_report": {
+     "location": "Rumah Bada, Batang Ai",
+     "symptoms": "Sparks and a burning smell from the battery box.",
+     "scope": "single_house",
+     "scope_detail": null,
+     "weather_usage": "Sunny. Normal use.",
+     "photo": {
+      "status": "none",
+      "observations": null
+     },
+     "components": [],
+     "safety_concerns": [
+      "sparks",
+      "burning_smell"
+     ],
+     "parts_or_tools": [],
+     "priority": "high"
+    },
+    "no_visit": false,
+    "chat_reply": "SolarFix cannot advise how long to use the fan tonight, because this report needs a trained technician to check it first. Please contact your trained village caretaker now, and keep clear of the solar equipment until then.",
+    "message_keys": [],
+    "missing_fields": [],
+    "priority": "high"
+   }
+  }
+ ]
+}
