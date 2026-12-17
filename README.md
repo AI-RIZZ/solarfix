@@ -1,5 +1,7 @@
 # SolarFix
 
+**Judges:** start with [README-for-judges.txt](README-for-judges.txt): where to find the live app, the checklist review, the report, the lab files and all evidence.
+
 ## What it does
 
 SolarFix helps people in SARES solar longhouses and villages in Sarawak when their solar power goes wrong. It's a phone-friendly website, live at https://d2goi3b8ejbbxq.cloudfront.net, in English and Malay (Iban texts are waiting for a native speaker's review).
