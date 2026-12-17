@@ -1,4 +1,5 @@
 import base64
+import re
 import secrets
 import binascii
 from decimal import DecimalException
@@ -351,7 +352,11 @@ class PreviewApp:
         notices = [CHAT_CONTENT[content]] if content else [
             NOTICE_KEYS[notice["code"]] for notice in wishes.notices if notice["code"] in NOTICE_KEYS]
         if not content:
-            message = wishes.message or CHAT_SUMMARY
+            # What is left of "2000 word summary on the report" is only "on the report": a summary is still what was asked.
+            leftover = wishes.message
+            if notices and len(leftover.split()) <= 3 and not re.search(r"[?\d]|\b(?:how|what|why|when|which|can|is|berapa|kenapa|boleh|apa)\b", leftover, re.I):
+                leftover = ""
+            message = leftover or CHAT_SUMMARY
         topic = chat_topic(message)
         try:
             return self._update_chat(token, request_id, language, topic, message, notices, answer=not content)

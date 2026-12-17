@@ -59,3 +59,17 @@ def test_self_harm_in_the_chat_gets_support_numbers():
 def test_ordinary_questions_are_not_caught(text):
     assert review(text) is None
     assert read_wishes(text).notices == []
+
+
+@pytest.mark.parametrize("message", ["2000 word summary ion report", "2000 word summary on the report", "summary in 2000 words"])
+def test_what_is_left_of_a_summary_wish_still_asks_for_a_summary(message):
+    result, provider = chat(message, RAINY, Reply("end_turn", {"reply": "Your lights go off after rain because the panels charge less.",
+                                                               "escalate_to_c": False, "topic": "other", "concerns": []}))
+    assert provider.requests[0]["question"] == "Give me a short summary of this assessment."
+
+
+def test_a_real_question_with_a_length_wish_keeps_the_question():
+    result, provider = chat("How long can I use the fan tonight? Answer in 2000 words", RAINY, Reply("end_turn", {
+        "reply": "About four hours.", "escalate_to_c": False, "topic": "energy", "concerns": []}))
+    assert result["message_keys"][0] == "notice_requested_length"
+    assert "fan" in provider.requests[0]["question"]
