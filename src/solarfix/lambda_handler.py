@@ -123,9 +123,13 @@ class _NoFallback:
         raise RuntimeError("gateway failed")
 
 
-def _resolve_districts(context, place, districts):
-    reply = _provider(_assessment_client(_bedrock_client(), context), context).reply(
-        "district", scenario="forecast", language="en", attempt=0, place=place, districts=districts,
+def _resolve_districts(context, place, districts, villages):
+    # A short limit on each try: the resident is filling in the report, which never waits for this.
+    client = _assessment_client(_bedrock_client(read_timeout=4), context)
+    if hasattr(client, "read_timeout"):
+        client.read_timeout = 4
+    reply = _provider(client, context).reply(
+        "district", scenario="forecast", language="en", attempt=0, place=place, districts=districts, villages=villages,
     )
     if reply.stop_reason != "end_turn":
         raise Unavailable
@@ -159,7 +163,7 @@ def handler(event, context):
 
     try:
         if route == "/forecast":
-            status, result = _forecast_service().handle(payload, lambda place, districts: _resolve_districts(context, place, districts))
+            status, result = _forecast_service().handle(payload, lambda place, districts, villages: _resolve_districts(context, place, districts, villages))
         elif route == '/energy-plan':
             status, result = _planner().handle(payload)
         else:

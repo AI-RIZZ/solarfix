@@ -17,7 +17,8 @@ SYSTEM = read_json("config/system_defaults.json")
 SARAWAK_TIME = timezone(timedelta(hours=8))
 CACHE_SECONDS = 3 * 60 * 60
 RESPONSE_LIMIT = 128 * 1024
-PLACE_NAME = re.compile(r"[^\W\d_]+(?:[ .,'’()\-]+[^\W\d_]+)*\)?")
+# Real SARES names carry brackets, dots, commas, "/" and "@", and now and then a short number: "Sg Gaat (14)".
+PLACE_NAME = re.compile(r"[^\W\d_]+(?:[ .,'’()/@&\-]+(?:[^\W\d_]+|\d{1,3}))*[ (),.]*")
 WET_SUFFIXES = (
     "", " di beberapa tempat", " di beberapa tempat di kawasan pedalaman",
     " di satu dua tempat", " di satu dua tempat di kawasan pantai",
@@ -99,17 +100,43 @@ def charge_limit(sun_hours) -> int:
     return _whole_wh(max(SYSTEM['min_tonight_limit_wh'], min(allowance, limit)))
 
 
+SHORT_FORMS = {"rumah": "rh", "sungai": "sg", "nanga": "ng", "bukit": "bkt", "kampung": "kpg", "kampong": "kpg",
+               "batang": "btg"}
+
+
+def place_key(text: str) -> str:
+    return " ".join(SHORT_FORMS.get(word, word) for word in phrase_text(text).split())
+
+
+DISTRICT_KEYS: dict[str, set[str]] = {}
+for _district_id, _district in DISTRICTS.items():
+    for _name in (_district["name"], *_district.get("aliases", ())):
+        DISTRICT_KEYS.setdefault(place_key(_name), set()).add(_district_id)
+
+SARES_VILLAGES = read_json("config/sares-villages.json")["villages"]
+VILLAGE_KEYS: dict[str, set[str]] = {}
+for _village in SARES_VILLAGES:
+    _village["district_id"] = next(iter(DISTRICT_KEYS[place_key(_village["district"])]))
+    for _name in (_village["name"], re.split(r"[(,]", _village["name"])[0]):
+        if place_key(_name):
+            VILLAGE_KEYS.setdefault(place_key(_name), set()).add(_village["district_id"])
+# Built once, for the AI district step: "village name=district ID" for every SARES village.
+VILLAGE_LIST = "; ".join(f"{village['name']}={village['district_id']}" for village in SARES_VILLAGES)
+
+
 def match_district(place):
-    if not place:
+    """The district for a place, by exact lookup only: a SARES village, or a district name."""
+    if not isinstance(place, str) or not place_key(place):
         return None
-    normalized = phrase_text(place)
-    matches = [(len(phrase_text(name)), district_id) for district_id, district in DISTRICTS.items()
-               for name in (district['name'], *district.get('aliases', ())) if phrase_text(name) in normalized]
-    if not matches:
-        return None
-    longest = max(length for length, _ in matches)
-    districts = {district_id for length, district_id in matches if length == longest}
-    return next(iter(districts)) if len(districts) == 1 else None
+    key = place_key(place)
+    villages = VILLAGE_KEYS.get(key, set())
+    if len(villages) == 1:
+        return next(iter(villages))
+    for piece in (key, place_key(place.rsplit(",", 1)[-1])):
+        districts = DISTRICT_KEYS.get(piece, set())
+        if len(districts) == 1:
+            return next(iter(districts))
+    return None
 
 
 def summarize_forecast(dates: list[str], met: dict, solar: dict) -> dict:
@@ -181,18 +208,14 @@ class ForecastService:
         place = " ".join(redact(place).split())
         if not PLACE_NAME.fullmatch(place) or contains_personal_marker(place):
             return 400, {"status": "invalid_place"}
-        lookup = phrase_text(place)
-        matches = [
-            district_id for district_id, district in DISTRICTS.items()
-            if any(phrase_text(name) == lookup for name in (district["name"], *district.get("aliases", ())))
-        ]
-        if len(matches) == 1:
-            return self._for_district(matches[0])
+        district_id = match_district(place)
+        if district_id:
+            return self._for_district(district_id)
         candidates = {district_id: district["name"] for district_id, district in DISTRICTS.items()}
         try:
-            if not matches:
-                matches = validate("DistrictMatchModel", resolve_districts(place, candidates))["district_ids"]
-        except (Unavailable, ValidationError, ValueError):
+            # Only when the exact lookup finds nothing: the AI picks from the districts, helped by the village list.
+            matches = validate("DistrictMatchModel", resolve_districts(place, candidates, VILLAGE_LIST))["district_ids"]
+        except (Unavailable, ValidationError, ValueError, TimeoutError, OSError):
             return 200, {"status": "no_match"}
         suggestions = [
             {"district_id": district_id, "name": candidates[district_id]}

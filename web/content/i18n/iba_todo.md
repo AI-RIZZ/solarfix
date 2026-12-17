@@ -472,3 +472,6 @@ Written without a native speaker, so they are not used in the app. A reviewer ca
 | `ef_saved` | Simpan ke ila |
 | `ef_ordinary` | Tu semina kira-kira. Pengena nuan engka bukai. |
 | `ef_details` | Peda kira |
+| `input_not_understood` | Invalid input. Please try again. | Input tidak sah. Sila cuba lagi. |
+| `forecast_weather_for` | Weather for: {district} district? | Cuaca untuk: daerah {district}? |
+| `forecast_not_sure` | Not sure | Tidak pasti |

@@ -480,7 +480,8 @@ export function renderResult(target: HTMLElement, result: Result | null, languag
   if (result.status !== 'safety' && result.past_sun?.days.length === 3 && !result.diagnosis) {
     target.append(pastSunSection(result.past_sun, language, text, lowSunThreshold));
   }
-  if (result.status === 'needs_input') {
+  // Nonsense input shows only its own "Invalid input. Please try again." line below.
+  if (result.status === 'needs_input' && !result.message_keys.includes('input_not_understood')) {
     const missing = result.missing_fields.map(key => text(key)).filter((label, index) => label !== result.missing_fields[index]).join(', ');
     target.append(element('p', 'status-message', `${text('needs_input')} ${missing}`));
   }

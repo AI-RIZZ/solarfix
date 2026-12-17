@@ -88,9 +88,9 @@ def test_model_suggestions_require_confirmation_and_private_input_is_rejected():
     service = ForecastService(fetch, lambda: TODAY)
     queries = []
 
-    def resolve(place, candidates):
+    def resolve(place, candidates, villages):
         queries.append(place)
-        assert candidates["Ds514"] == "Lubok Antu"
+        assert candidates["Ds514"] == "Lubok Antu" and "Rh Pengabang" in villages
         return {"district_ids": ["Ds514", "Ds001", "Ds514"]}
 
     assert service.handle({"place": "Kampung Contoh"}, resolve) == (200, {

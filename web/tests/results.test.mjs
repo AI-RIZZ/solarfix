@@ -207,3 +207,12 @@ test('a working system shows the photo findings but no technician report', () =>
   assert.doesNotMatch(show('A'), /report_components|technician_view|prepared_report/);
   assert.match(show('C'), /report_components/);
 });
+
+test('nonsense input shows only "Invalid input. Please try again." under Assessment', () => {
+  globalThis.document = fakeDocument;
+  const section = new Element();
+  const result = { ...emptyResult('en', 'needs_input', ['input_not_understood']), missing_fields: ['symptoms'] };
+  const text = key => key === 'input_not_understood' ? 'Invalid input. Please try again.' : key;
+  renderResult(section, result, 'en', text, null);
+  assert.equal(contents(section).trim(), 'Invalid input. Please try again.');
+});

@@ -270,7 +270,7 @@
         "chat_reply": { "type": ["string", "null"], "maxLength": 800 },
         "message_keys": {
           "type": "array",
-          "items": { "enum": ["safety_keep_away", "fire_call_999", "call_caretaker", "cause_uncertain", "energy_incomplete", "energy_unavailable", "temporarily_unavailable", "report_copy_still_works", "diagnosis_limit", "case_expired", "retry_question", "invalid_request", "text_too_long", "remove_identifying_details", "photo_omitted", "photo_review", "photo_unrelated_notice", "photo_not_used", "content_refused", "support_self_harm", "support_abuse", "notice_requested_length"] }
+          "items": { "enum": ["safety_keep_away", "fire_call_999", "call_caretaker", "cause_uncertain", "energy_incomplete", "energy_unavailable", "temporarily_unavailable", "report_copy_still_works", "diagnosis_limit", "case_expired", "retry_question", "invalid_request", "text_too_long", "remove_identifying_details", "photo_omitted", "photo_review", "photo_unrelated_notice", "photo_not_used", "content_refused", "support_self_harm", "support_abuse", "notice_requested_length", "input_not_understood"] }
         },
         "questions": { "type": "array", "maxItems": 2, "items": {
           "type": "object", "required": ["id", "text"], "additionalProperties": false,

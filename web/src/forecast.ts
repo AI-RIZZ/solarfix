@@ -17,6 +17,7 @@ type ForecastResponse = Forecast | { status: 'confirm'; districts: District[] }
   | { status: 'invalid_place' | 'no_match' | 'unavailable' };
 type ForecastSnapshot = { key?: string; response: ForecastResponse; at: number };
 const HOUR = 60 * 60 * 1000;
+const placeKey = (place: string) => place.trim().toLowerCase().replace(/\s+/g, ' ');
 
 export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
   loadDistrictNames: () => Promise<DistrictNames>, onAdvice: (advice: ForecastAdvice | null) => void) {
@@ -31,7 +32,8 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
   let suppressed = false;
   let villageVersion = 0;
   let checkedVillage = '';
-  let checkedDistrict: string | null = null;
+  // The lookup key that belongs to the village typed in the report: a district ID or the place itself.
+  let villageKey: string | null = null;
   let villagePending: Promise<void> | undefined;
   let reportedWet = false;
   const snapshotKey = 'solarfix.forecast-summary';
@@ -57,14 +59,28 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
     if (!response) return;
 
     if (response.status === 'confirm') {
-      results.append(element('p', 'table-caption', text('forecast_confirm')));
+      const [first] = response.districts;
+      results.append(element('p', 'table-caption', response.districts.length === 1
+        ? text('forecast_weather_for').replace('{district}', first.name) : text('forecast_confirm')));
       const options = element('div', 'forecast-options');
       for (const district of response.districts) {
         const button = element('button', 'demo-button', district.name);
         button.type = 'button';
-        button.addEventListener('click', () => void lookup({ district_id: district.district_id }));
+        button.addEventListener('click', () => {
+          // The resident confirmed it: this district's signed weather goes with the report.
+          if (checkedVillage) villageKey = district.district_id;
+          void lookup({ district_id: district.district_id });
+        });
         options.append(button);
       }
+      const unsure = element('button', 'demo-button', text('forecast_not_sure'));
+      unsure.type = 'button';
+      unsure.addEventListener('click', () => {
+        response = null;
+        details.open = false;
+        render();
+      });
+      options.append(unsure);
       results.append(options);
     } else if (response.status === 'unavailable') {
       results.append(element('p', 'table-caption', text('forecast_unavailable')));
@@ -118,7 +134,7 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
 
   async function lookup(payload: { place: string } | { district_id: string }): Promise<void> {
     if (!enabled || suppressed || !navigator.onLine) return;
-    const key = 'district_id' in payload ? payload.district_id : payload.place.trim().toLowerCase().replace(/\s+/g, ' ');
+    const key = 'district_id' in payload ? payload.district_id : placeKey(payload.place);
     if (active && activeKey === key) return;
     active?.abort();
     if (snapshot?.key === key && Date.now() - snapshot.at < HOUR) {
@@ -195,18 +211,26 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
   function fromVillage(village: string): Promise<void> | undefined {
     const place = village.trim();
     if (!enabled || suppressed || !place) return;
-    if (checkedVillage === place && (!checkedDistrict || activeKey === checkedDistrict && active ||
-        snapshot?.key === checkedDistrict && Date.now() - snapshot.at < HOUR)) return villagePending;
+    if (checkedVillage === place && (!villageKey || activeKey === villageKey && active ||
+        snapshot?.key === villageKey && Date.now() - snapshot.at < HOUR)) return villagePending;
     checkedVillage = place;
-    checkedDistrict = null;
+    villageKey = null;
     response = null;
     const version = ++villageVersion;
     districtNames ??= loadDistrictNames().catch(() => ({}));
     villagePending = districtNames.then(async names => {
       if (version !== villageVersion) return;
-      checkedDistrict = matchForecastDistrict(place, names);
-      if (checkedDistrict) await lookup({ district_id: checkedDistrict });
-      else { details.open = true; onAdvice(null); render(); }
+      const district = matchForecastDistrict(place, names);
+      if (district) {
+        villageKey = district;
+        await lookup({ district_id: district });
+        return;
+      }
+      // Once per change: the server checks the SARES village list, then asks the AI and returns districts to confirm.
+      // The report never waits for this call.
+      villageKey = placeKey(place);
+      details.open = true;
+      void lookup({ place });
     });
     return villagePending;
   }
@@ -227,7 +251,7 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
       } finally { clearTimeout(timer); }
       const current = response as ForecastResponse | null;
       return version === villageVersion && checkedVillage === village.trim() &&
-        checkedDistrict === snapshot?.key && current?.status === 'complete'
+        villageKey === snapshot?.key && current?.status === 'complete'
         ? current.weather_evidence : undefined;
     },
     setReportedWeather(wet: boolean): void {
@@ -238,7 +262,7 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
     clearVillage(): void {
       villageVersion++;
       checkedVillage = '';
-      checkedDistrict = null;
+      villageKey = null;
       villagePending = undefined;
       if (!active && !response && !input.value && !details.open) return;
       active?.abort();
@@ -255,7 +279,7 @@ export function mountForecast(panel: HTMLElement, enabled: boolean, text: Text,
       if (hidden) {
         villageVersion++;
         checkedVillage = '';
-        checkedDistrict = null;
+        villageKey = null;
         active?.abort();
         active = null;
         response = null;

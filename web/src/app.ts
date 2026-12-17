@@ -302,11 +302,11 @@ async function start(): Promise<void> {
     document.getElementById(`${key}-error`)?.remove();
   }
 
-  function showFieldErrors(missing: string[]): void {
+  function showFieldErrors(missing: string[], reason = 'required_field'): void {
     const keys = fieldNames.filter(key => missing.includes(key));
     for (const key of keys) {
       const field = fields[key];
-      const note = element('span', 'field-error', text('required_field'));
+      const note = element('span', 'field-error', text(reason));
       note.id = `${key}-error`;
       field.setAttribute('aria-invalid', 'true');
       field.setAttribute('aria-describedby', note.id);
@@ -841,8 +841,10 @@ async function start(): Promise<void> {
       if (urgent && payload.photos?.length && response.case_token) void enrichPhoto(payload, response.case_token, payload.photos, ticket);
       else if (payload.photos?.length && !failure && sameAsAttached(payload.photos)) clearPhoto();
       if (response.missing_fields.length) {
-        showFieldErrors(response.missing_fields);
-        assessmentStatus.textContent = text('needs_input');
+        // Nonsense in a field: only "Invalid input. Please try again." under Assessment, nothing else.
+        const reason = response.message_keys.includes('input_not_understood') ? 'input_not_understood' : 'required_field';
+        showFieldErrors(response.missing_fields, reason);
+        assessmentStatus.textContent = text(reason === 'required_field' ? 'needs_input' : reason);
       } else if (!urgent) {
         revealAssessment();
       }

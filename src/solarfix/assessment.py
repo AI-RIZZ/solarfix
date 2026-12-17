@@ -14,7 +14,7 @@ from solarfix.app import REPORT_TEXT, ImageDeadline, InvalidModelReply, ModelTim
 from solarfix.contracts import ASSESSMENT_DECISION_FIELDS, MAX_PHOTO_BYTES, SCHEMA, payload_photos, read_json, validate
 from solarfix.energy import appliance_name, calculate_energy, DEFAULTS, explicit_appliances, reported_appliances
 from solarfix.fixtures import CATALOGS, Reply, demo_report_id, match_demo
-from solarfix.safety import concerns_in, contains_personal_marker, phrase_text, redact, redact_verbatim, resident_text, safety_messages, scrub_output, unsafe_output_text
+from solarfix.safety import contains_personal_marker, phrase_text, redact, redact_verbatim, resident_text, safety_messages, scrub_output, unsafe_output_text
 from solarfix.store import DAY, Case, CaseConflict
 from solarfix.weather_evidence import read_weather, weather_line
 
@@ -38,6 +38,48 @@ ASSESSMENT_ERRORS = (Refused, Unavailable, ValidationError, ValueError, KeyError
 log = logging.getLogger(__name__)
 log.setLevel(logging.INFO)
 CONCERN_VALUES = SCHEMA['$defs']['Concern']['enum']
+# Everyday words a resident uses, on top of every word in SolarFix's own English, Malay and Iban texts.
+COMMON_WORDS = """i im me my mine we us our you your he she they them it its is are was were be been am do does did done
+has have had not no yes ok okay and or but so if then than when while because after before since until a an the this
+that these those there here what which who why how all any some every each very too also just only still again more
+less much many few one two three four five six seven eight nine ten first last next new old good bad big small long
+short now today tonight yesterday tomorrow week weeks month day days night nights hour hours minute minutes time
+times morning evening afternoon noon midnight am pm in on at to of for from with without by up down out over off
+into about go goes went gone going come comes came coming back get gets got make makes made use uses used using run
+runs ran keep keeps kept turn turns turned work works worked working stop stops stopped start starts started see saw
+seen hear heard smell smelt smelled happen happens happened think know said say like can cant cannot could would
+should will wont dont doesnt didnt isnt wasnt house home room kitchen family people neighbour neighbours light lights
+lamp lamps bulb power electricity solar panel panels battery batteries inverter wire wires cable cables switch plug
+socket meter rain rains rained raining sun sunny cloud cloudy hot weather storm wind
+saya aku kami kita awak anda dia mereka ini itu ada tiada tidak tak bukan ya dan atau tetapi tapi kalau bila sebab
+lepas sebelum masih lagi juga sahaja saja semua setiap satu dua tiga empat lima enam tujuh lapan sembilan sepuluh
+hari malam pagi petang tengah minggu bulan jam minit semalam kelmarin esok sekarang rumah bilik dapur keluarga
+lampu karan api elektrik bateri panel mati padam hidup nyala guna pakai buka tutup hujan panas cerah mendung ribut
+aku kami kitai nuan iya sida tu nya enda nadai bisi lalu udah ari lemai pagi tengah rumah panjai bilik ujan
+""".split()
+
+
+def _words(value):
+    if isinstance(value, str):
+        yield from phrase_text(value).split()
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _words(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _words(item)
+
+
+KNOWN_WORDS = {word for word in (*COMMON_WORDS, *_words(list(CATALOGS.values())), *_words(read_json('config/appliance_aliases.json')),
+                                 *_words(read_json('config/place_names.json')), *_words(read_json('config/sares-villages.json')))
+               if len(word) > 1 and not word.isdigit()}
+TIME_WORD = re.compile(r'\b\d{1,2}(?:[.:]\d{2})?\s*(?:am|pm|a m|p m)\b')
+
+
+def understood(text):
+    """False for text with no word SolarFix knows, such as "asdfgh", "???" or "123": the report is not sent on."""
+    words = phrase_text(text)
+    return bool(TIME_WORD.search(words)) or any(word in KNOWN_WORDS for word in words.split())
 
 
 def priority_for(facts, concerns):
@@ -320,17 +362,24 @@ class AssessmentPipeline:
         missing = [key for key in required if not facts.get(key)]
         if missing:
             return {**envelope(language, 'needs_input'), 'missing_fields': missing}
+        nonsense = [key for key in ('symptoms', 'weather_usage') if not understood(facts[key])]
+        if nonsense:
+            # Nothing a model could assess: no AI call, no case and no follow-up questions, only "please try again".
+            return {**envelope(language, 'needs_input', 'input_not_understood'), 'missing_fields': nonsense}
         if not self.store.allow_diagnosis(payload['device_nonce']):
             return envelope(language, 'rate_limited', 'diagnosis_limit')
         image = jpeg_images(payload) if self.app.photo_analysis and payload_photos(payload) else None
         from solarfix.forecast import match_district
 
         demo_id = demo_report_id(payload)
+        # Exact lookup only: the AI district step runs on the phone's /forecast call, never here.
         district = match_district(facts.get('location'))
+        weather = DEMO_WEATHER.get(demo_id) if demo_id else self.assessment_weather(payload, district)
+        if not district and weather and not demo_id:
+            # No exact match, so the weather came from the signed token of the district the resident confirmed.
+            district = match_district(weather['area_label'])
         case = Case('live' if self.app.live else match_demo(facts) or 'unclear', 'pending', 'uncertain', [], [],
-                    self.store.now() + DAY, facts=facts,
-                    weather=DEMO_WEATHER.get(demo_id) if demo_id else self.assessment_weather(payload, district),
-                    demo_id=demo_id, report_district=district)
+                    self.store.now() + DAY, facts=facts, weather=weather, demo_id=demo_id, report_district=district)
         if self.app.photo_analysis and payload_photos(payload) and image is None:
             self.photo_handling = ('undecodable', 0, 0)
             case.photo_notice = 'photo_not_used'

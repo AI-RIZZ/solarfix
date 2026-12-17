@@ -80,6 +80,7 @@ class GatewayClient:
         self.credentials = credentials
         self.remaining_seconds = remaining_seconds
         self.call_started = 0.0
+        self.read_timeout = READ_TIMEOUT
 
     def invoke_model(self, **request):
         return self.bedrock.invoke_model(**request)
@@ -130,7 +131,7 @@ class GatewayClient:
         signed = AWSRequest("POST", self.url, data=body, headers={"Content-Type": "application/json"})
         SigV4Auth(self.credentials.get_frozen_credentials(), "execute-api", self.region).add_auth(signed)
         outgoing = urllib.request.Request(self.url, data=body, headers=dict(signed.headers), method="POST")
-        with _open(outgoing, timeout=READ_TIMEOUT) as response:
+        with _open(outgoing, timeout=self.read_timeout) as response:
             result = decode_json(response.read(MAX_REPLY))
         if result.get("stopReason") in ("refusal", "content_filtered", "guardrail_intervened"):
             raise GatewayRefused(result["stopReason"])

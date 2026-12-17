@@ -27,7 +27,7 @@
   "Ds526": { "name": "Selangau", "coordinates": [2.5072, 112.3565] },
   "Ds527": { "name": "Mukah", "coordinates": [2.8819, 112.348] },
   "Ds528": { "name": "Kapit", "coordinates": [2.3451, 113.3675] },
-  "Ds529": { "name": "Bukit Mabong", "coordinates": [1.7256, 113.8208] },
+  "Ds529": { "name": "Bukit Mabong", "aliases": ["Bkt Mabong"], "coordinates": [1.7256, 113.8208] },
   "Ds530": { "name": "Tatau", "coordinates": [2.6253, 113.1463] },
   "Ds531": { "name": "Bintulu", "coordinates": [3.091, 113.0374] },
   "Ds532": { "name": "Sebauh", "coordinates": [2.9697, 113.389] },

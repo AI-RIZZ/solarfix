@@ -356,7 +356,7 @@ def test_forecast_lambda_never_initializes_case_storage_or_logs_place(monkeypatc
     client = RecordedConverse()
     service = ForecastService(fetch=lambda _: [], clock=lambda: datetime(2026, 12, 7, tzinfo=SARAWAK_TIME))
     monkeypatch.setattr(lambda_handler, "_forecast_service", lambda: service)
-    monkeypatch.setattr(lambda_handler, "_bedrock_client", lambda: client)
+    monkeypatch.setattr(lambda_handler, "_bedrock_client", lambda **_settings: client)
     monkeypatch.setattr(lambda_handler, "_aws_resources", lambda: pytest.fail("Forecast initialized case storage"))
     monkeypatch.setenv("SOLARFIX_PRIMARY_MODEL", PRIMARY)
     monkeypatch.setenv("SOLARFIX_REFUSAL_MODEL", REFUSAL)
@@ -369,7 +369,7 @@ def test_forecast_lambda_never_initializes_case_storage_or_logs_place(monkeypatc
     request, = client.requests
     context = json.loads(request["messages"][0]["content"][0]["text"])
     assert request["modelId"] == PRIMARY and "Match this schema: " in request["system"][0]["text"]
-    assert set(context) == {"language", "place", "districts"}
+    assert set(context) == {"language", "place", "districts", "villages"} and "Rh Pengabang" in context["villages"]
     assert "toolConfig" not in request and place not in caplog.text
 
 
