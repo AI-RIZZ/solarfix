@@ -6,7 +6,7 @@ const page = read('../dist/index.html');
 const cover = read('../cover.html');
 const header = read('../index.html');
 test('homepage sections follow narrative order, with one hero CTA and one tools list', () => {
-  assert.deepEqual([...cover.matchAll(/<section[^>]*\bid="([^"]+)"/g)].map(m=>m[1]), ['home','about','tools','faq']);
+  assert.deepEqual([...cover.matchAll(/<section[^>]*\bid="([^"]+)"/g)].map(m=>m[1]), ['home','about','tools','tutorial','faq']);
   const hero = cover.split('</section>')[0];
   assert.deepEqual([...hero.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m=>m[1]), ['#about']);
   const tools = cover.match(/<section[^>]+id="tools"[\s\S]*?<\/section>/)[0];

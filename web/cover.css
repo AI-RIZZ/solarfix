@@ -297,3 +297,4 @@ summary{cursor:pointer}
   .scene.flock-ready .hero-original { visibility:visible; }
   .scene.flock-ready .hero-clean, .scene.flock-ready .hero-flight { visibility:hidden; }
 }
+.tutorial-video{display:block;width:100%;max-width:360px;height:auto;aspect-ratio:9/16;justify-self:center;border-radius:22px;background:#0b3328;box-shadow:0 18px 40px rgba(11,51,40,.22)}
