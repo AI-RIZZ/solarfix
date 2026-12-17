@@ -21,7 +21,7 @@ Which Claude models SolarFix uses, and why. Checklist item C4.
 - **GPT-6 Luna as the gateway backup for text.** In the 17 December gateway tests it cost the same per token as Haiku 5.5, was the fastest on every input (1.5 to 3.5 s) and gave short, honest answers. It is tried only when Haiku 5.5 fails quickly (for the energy planner, within 2 seconds), never after a timeout, a refusal or a spent quota, and never for photos, because it left out the danger field once in each photo set. Grok 4.7 (empty answers, 8 to 48 s), gpt-oss-120b (stated a visit status it was never given) and Sonnet 5.5 on the gateway (about 20 times the price) were not chosen.
 - **Haiku 4.5 as the last photo backup.** If Sonnet 4.6 fails quickly on a photo, Haiku 4.5 on Bedrock tries once, if there is still time. Haiku reads photos less well, but a weaker reading is better than none.
 - **When no model answers.** A report still gives the resident a report to copy for the caretaker, built from their own words. The energy planner falls back to the app's own offline reader. The weather place lookup asks for another place name, and the Around me report is counted without its extra sentence.
-- **Sonnet only as a backup.** On Bedrock, Sonnet 4.6 handles the one retry after a refusal and reads photos. Haiku 4.5 and Sonnet 4.6 are the pair the sandbox offers on Bedrock.
+- **Sonnet only as a backup.** On Bedrock, Sonnet 4.6 handles the one retry after a refusal and reads photos the gateway does not. Haiku 4.5 and Sonnet 4.6 are the pair the sandbox offers on Bedrock.
 
 ## How it was tested
 
@@ -56,10 +56,10 @@ After the final deploy, the app's logs show which model answered every request, 
 | What | Requests | Answered by |
 |---|---|---|
 | Text: reports, chat and planner | 39 | Claude Haiku 5.5 through the CendekiAwan gateway (`event=gateway_reply model=haiku-5.5`) |
-| Photo reports | 7 | Claude Sonnet 4.6 on Amazon Bedrock: the gateway does not take photos (`event=gateway_fallback status=400 kind=photo`) |
+| Photo reports | 7 | Claude Sonnet 4.6 on Amazon Bedrock: at that time the gateway refused requests over 200 KB (`event=gateway_fallback status=400 kind=photo`). The limit was raised later on 17 December |
 | Text that fell back to Claude Haiku 4.5 | 0 | Not needed |
 
-So the live app runs exactly the choice below: Haiku 5.5 for every text answer, Sonnet 4.6 only for photos.
+So at that time the live app ran exactly the choice below: Haiku 5.5 for every text answer, Sonnet 4.6 only for photos. Since the gateway raised its 200 KB limit on 17 December, photos also go to Haiku 5.5 on the gateway first, with no code change: the 8 judge photos and 5 more passed 13 of 13 there, with no Bedrock fallback (12:34 to 12:39 MYT, [judge-photos](evidence/2026-12-17/judge-photos/README.md)).
 
 ## Lab 2 side-by-side test (17 December 2026, 07:21 MYT)
 

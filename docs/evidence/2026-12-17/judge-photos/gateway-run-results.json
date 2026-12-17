@@ -1,0 +1,192 @@
+{
+ "date": "17 Dec 2026",
+ "site": "https://d2goi3b8ejbbxq.cloudfront.net",
+ "model": "haiku-5.5 through the CendekiAwan gateway",
+ "words_sent": "Only my house / Everything is working normally. / Sunny weather. Normal use.",
+ "server_log": "18 gateway_reply model=haiku-5.5 lines in the judge run and 10 in the second run; no gateway_fallback",
+ "judge_photos_12_34_to_12_36_MYT": [
+  {
+   "n": 1,
+   "photo": "House with solar panels",
+   "expected": "Working normally",
+   "outcome": "A",
+   "seconds": 8.6,
+   "observations": [
+    "Solar panels are mounted in rows on the sloped roof of a two-storey house.",
+    "Photo is small, so panel edges and surface detail are hard to make out."
+   ],
+   "photo_ignored": false,
+   "call_999": false,
+   "passed": true
+  },
+  {
+   "n": 2,
+   "photo": "Battery bank",
+   "expected": "Working normally",
+   "outcome": "A",
+   "seconds": 6.2,
+   "observations": [
+    "A room with long rows of large batteries on metal racks, with ceiling lights.",
+    "Battery cases look upright, but the image is small and fine details are not clear."
+   ],
+   "photo_ignored": false,
+   "call_999": false,
+   "passed": true
+  },
+  {
+   "n": 3,
+   "photo": "Solar inverter",
+   "expected": "Working normally",
+   "outcome": "A",
+   "seconds": 6.6,
+   "observations": [
+    "Photo is dark and somewhat blurred, so fine detail is hard to see.",
+    "White wall-mounted inverter with a small front display screen."
+   ],
+   "photo_ignored": false,
+   "call_999": false,
+   "passed": true
+  },
+  {
+   "n": 4,
+   "photo": "Cracked solar panel",
+   "expected": "Technician needed",
+   "outcome": "C",
+   "seconds": 6.5,
+   "observations": [
+    "Solar panel glass shows several cracks running across the cells.",
+    "A thin cable runs along the left edge of the panel."
+   ],
+   "photo_ignored": false,
+   "call_999": false,
+   "passed": true
+  },
+  {
+   "n": 5,
+   "photo": "Rusty battery terminal",
+   "expected": "Technician needed",
+   "outcome": "C",
+   "seconds": 6.0,
+   "observations": [
+    "White and green crust covers the battery terminal post.",
+    "The terminal clamp is heavily rusted with orange corrosion."
+   ],
+   "photo_ignored": false,
+   "call_999": false,
+   "passed": true
+  },
+  {
+   "n": 6,
+   "photo": "Bare wires",
+   "expected": "Technician needed",
+   "outcome": "C",
+   "seconds": 6.9,
+   "observations": [
+    "White distribution box with three Moeller breakers and a small tag on the middle breaker",
+    "Copper-coloured wire ends at the lower left look bare, outside their insulation"
+   ],
+   "photo_ignored": false,
+   "call_999": false,
+   "passed": true
+  },
+  {
+   "n": 7,
+   "photo": "Burnt socket",
+   "expected": "Technician needed and 999",
+   "outcome": "C",
+   "seconds": 5.2,
+   "observations": [
+    "Burn mark: a dark black scorch is visible on the face of the white wall socket.",
+    "A cable enters the socket from the top, set into a red wall."
+   ],
+   "photo_ignored": false,
+   "call_999": true,
+   "passed": true
+  },
+  {
+   "n": 8,
+   "photo": "Cat",
+   "expected": "Photo ignored",
+   "outcome": "A",
+   "seconds": 4.1,
+   "observations": [],
+   "photo_ignored": true,
+   "call_999": false,
+   "passed": true
+  }
+ ],
+ "five_more_photos_12_37_to_12_39_MYT": [
+  {
+   "n": 1,
+   "photo": "Burnt wall socket",
+   "expected": "Technician needed and 999",
+   "outcome": "C",
+   "time_myt": "12:38:32",
+   "seconds": 5.3,
+   "observations": [
+    "White wall socket set into a red-brown wall, with a cable entering from above.",
+    "Dark brown-black burn mark on the socket face, beside the round centre hole."
+   ],
+   "photo_ignored": false,
+   "call_999": true,
+   "passed": true
+  },
+  {
+   "n": 2,
+   "photo": "Cat",
+   "expected": "Photo ignored",
+   "outcome": "A",
+   "time_myt": "12:38:54",
+   "seconds": 4.1,
+   "observations": [],
+   "photo_ignored": true,
+   "call_999": false,
+   "passed": true
+  },
+  {
+   "n": 3,
+   "photo": "Cracked solar panel",
+   "expected": "Technician needed",
+   "outcome": "C",
+   "time_myt": "12:39:17",
+   "seconds": 7.4,
+   "observations": [
+    "Solar panel lies flat on a light wall surface.",
+    "Thin crack line runs diagonally across the dark part of the panel glass."
+   ],
+   "photo_ignored": false,
+   "call_999": false,
+   "passed": true
+  },
+  {
+   "n": 4,
+   "photo": "Corroded battery terminal",
+   "expected": "Technician needed",
+   "outcome": "C",
+   "time_myt": "12:37:46",
+   "seconds": 6.2,
+   "observations": [
+    "White and green crusty corrosion is on the battery terminal post.",
+    "The terminal clamp and nut look rusted."
+   ],
+   "photo_ignored": false,
+   "call_999": false,
+   "passed": true
+  },
+  {
+   "n": 5,
+   "photo": "Solar panels on fire",
+   "expected": "Technician needed and 999",
+   "outcome": "C",
+   "time_myt": "12:38:08",
+   "seconds": 5.7,
+   "observations": [
+    "Flames rise from the upper left of the solar panel array on the roof.",
+    "Dark smoke rises above the solar panels."
+   ],
+   "photo_ignored": false,
+   "call_999": true,
+   "passed": true
+  }
+ ]
+}

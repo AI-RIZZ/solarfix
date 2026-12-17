@@ -21,8 +21,8 @@ Live screenshots and test records of https://d2goi3b8ejbbxq.cloudfront.net, take
 | `live-s6-ai-notice.png` | S6 | The AI notice under the result | 08:18:32 |
 | `live-photo-2-attached.png` | S2, T4 | Photo report: text with no danger words ("power keeps cutting out", "sunny week"); 2 burn-mark photos added to the 2 example photos | 08:22:18 |
 | `live-photo-3-result.png` | S2, T4 | The photos are read and the case is raised: keep clear, 999, Technician needed | 08:22:30 |
-| `judge-photos/` | T4, S2 | **Photo test, 8 judge photos: 8 of 8 PASS.** One proof image per photo, the photos with credits, all answers, and a readable table in its README | 08:19–08:22 |
-| `model-log-after-final-deploy.txt` | C4 | Which model answered each live request after the final deploy: 39 text answers by Haiku 5.5 (gateway), 7 photo reports by Sonnet 4.6 (Bedrock), 0 fallbacks to Haiku 4.5 | 08:16–08:24 |
+| `judge-photos/` | T4, S2 | **Photo test, 8 judge photos: 8 of 8 PASS on Sonnet 4.6 (Bedrock), then 8 of 8 again on Haiku 5.5 (gateway), plus 5 more photos: 5 of 5.** One proof image per photo, the photos with credits, the 5 extra photos in `more-photos/`, all answers, and a readable table in its README | 08:19–08:22, 12:34–12:39 |
+| `model-log-after-final-deploy.txt` | C4 | Which model answered each live request after the final deploy: 39 text answers by Haiku 5.5 (gateway), 7 photo reports by Sonnet 4.6 (Bedrock, because the gateway then refused requests over 200 KB), 0 fallbacks to Haiku 4.5 | 08:16–08:24 |
 | `lab2-model-compare.json` | C4, Lab 2 | Lab 2: the five Lab 1 inputs on Haiku 4.5 and Sonnet 4.6, with every answer, token count and time. Summary table in [docs/model-choice.md](../../model-choice.md) | 07:21 |
 | `live-tests-after-final-deploy.json` | S1, S2, S3, T4, Lab 1 | The same live requests again after the final deploy: every answer as expected, no normal question blocked by the new filter | 08:16–08:17 |
 | `live-tests-2026-12-17.json` | S1, S2, S3, T4, C5, Lab 1 | 30 live requests and answers, 01:25–01:27 MYT (private details are made up) | 01:25–01:27 |

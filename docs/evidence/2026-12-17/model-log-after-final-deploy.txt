@@ -5,7 +5,7 @@ Model log lines from CloudWatch, log group /aws/lambda/SolarFixPreview-api
   7  event=gateway_fallback status=400 kind=photo
 
 gateway_reply model=haiku-5.5          = the answer came from Claude Haiku 5.5 through the CendekiAwan gateway
-gateway_fallback status=400 kind=photo = the gateway does not take photos, so the report went to Amazon Bedrock (Claude Sonnet 4.6 for photos)
+gateway_fallback status=400 kind=photo = the gateway refused requests over 200 KB at the time (the limit was raised later on 17 December), so the report went to Amazon Bedrock (Claude Sonnet 4.6 for photos)
 
 08:16:52 MYT  event=gateway_reply model=haiku-5.5
 08:16:55 MYT  event=gateway_reply model=haiku-5.5

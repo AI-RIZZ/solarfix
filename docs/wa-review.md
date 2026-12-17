@@ -2,7 +2,7 @@
 
 Date: 17 December 2026, 12:10 MYT · Commit: aa96407 · Account: team sandbox (ID not shown) · Region: ap-southeast-5
 
-SolarFix helps families in off-grid SARES solar homes in Sarawak when their power goes wrong. Models: Claude Haiku 5.5 through the CendekiAwan gateway, GPT-6 Luna as the gateway backup; on Bedrock `global.anthropic.claude-haiku-4-5-20251001-v1:0`, and `global.anthropic.claude-sonnet-4-6` for photos and one retry after a refusal. Live app: https://d2goi3b8ejbbxq.cloudfront.net, stack `SolarFixPreview`, last deployed 10:26 MYT.
+SolarFix helps families in off-grid SARES solar homes in Sarawak when their power goes wrong. Models: Claude Haiku 5.5 through the CendekiAwan gateway, GPT-6 Luna as the gateway backup; on Bedrock `global.anthropic.claude-haiku-4-5-20251001-v1:0`, and `global.anthropic.claude-sonnet-4-6` for photos the gateway does not read (Haiku 5.5 reads them first) and one retry after a refusal. Live app: https://d2goi3b8ejbbxq.cloudfront.net, stack `SolarFixPreview`, last deployed 10:26 MYT.
 
 ## Summary
 - Must items: 12 of 12 Met · Passes: Yes
