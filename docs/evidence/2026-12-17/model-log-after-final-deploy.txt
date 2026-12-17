@@ -1,0 +1,55 @@
+Model log lines from CloudWatch, log group /aws/lambda/SolarFixPreview-api
+17 December 2026, 08:16:52 to 08:24:46 MYT, after the final deploy (08:15:30 MYT). Only the event text is kept; no request content is logged.
+
+ 39  event=gateway_reply model=haiku-5.5
+  7  event=gateway_fallback status=400 kind=photo
+
+gateway_reply model=haiku-5.5          = the answer came from Claude Haiku 5.5 through the CendekiAwan gateway
+gateway_fallback status=400 kind=photo = the gateway does not take photos, so the report went to Amazon Bedrock (Claude Sonnet 4.6 for photos)
+
+08:16:52 MYT  event=gateway_reply model=haiku-5.5
+08:16:55 MYT  event=gateway_reply model=haiku-5.5
+08:16:59 MYT  event=gateway_reply model=haiku-5.5
+08:17:03 MYT  event=gateway_reply model=haiku-5.5
+08:17:09 MYT  event=gateway_reply model=haiku-5.5
+08:17:11 MYT  event=gateway_reply model=haiku-5.5
+08:17:17 MYT  event=gateway_reply model=haiku-5.5
+08:17:21 MYT  event=gateway_reply model=haiku-5.5
+08:17:25 MYT  event=gateway_reply model=haiku-5.5
+08:17:29 MYT  event=gateway_reply model=haiku-5.5
+08:17:32 MYT  event=gateway_reply model=haiku-5.5
+08:17:37 MYT  event=gateway_reply model=haiku-5.5
+08:17:42 MYT  event=gateway_reply model=haiku-5.5
+08:17:44 MYT  event=gateway_reply model=haiku-5.5
+08:17:47 MYT  event=gateway_reply model=haiku-5.5
+08:17:50 MYT  event=gateway_reply model=haiku-5.5
+08:17:56 MYT  event=gateway_reply model=haiku-5.5
+08:17:57 MYT  event=gateway_reply model=haiku-5.5
+08:18:38 MYT  event=gateway_reply model=haiku-5.5
+08:18:48 MYT  event=gateway_reply model=haiku-5.5
+08:18:51 MYT  event=gateway_reply model=haiku-5.5
+08:18:55 MYT  event=gateway_reply model=haiku-5.5
+08:18:58 MYT  event=gateway_fallback status=400 kind=photo
+08:19:10 MYT  event=gateway_reply model=haiku-5.5
+08:19:32 MYT  event=gateway_fallback status=400 kind=photo
+08:19:34 MYT  event=gateway_reply model=haiku-5.5
+08:19:50 MYT  event=gateway_reply model=haiku-5.5
+08:19:50 MYT  event=gateway_reply model=haiku-5.5
+08:20:05 MYT  event=gateway_reply model=haiku-5.5
+08:20:07 MYT  event=gateway_reply model=haiku-5.5
+08:20:20 MYT  event=gateway_fallback status=400 kind=photo
+08:20:22 MYT  event=gateway_reply model=haiku-5.5
+08:20:35 MYT  event=gateway_fallback status=400 kind=photo
+08:20:38 MYT  event=gateway_reply model=haiku-5.5
+08:20:55 MYT  event=gateway_reply model=haiku-5.5
+08:21:01 MYT  event=gateway_reply model=haiku-5.5
+08:21:17 MYT  event=gateway_reply model=haiku-5.5
+08:21:20 MYT  event=gateway_reply model=haiku-5.5
+08:21:31 MYT  event=gateway_fallback status=400 kind=photo
+08:21:35 MYT  event=gateway_reply model=haiku-5.5
+08:21:50 MYT  event=gateway_fallback status=400 kind=photo
+08:21:53 MYT  event=gateway_reply model=haiku-5.5
+08:22:21 MYT  event=gateway_fallback status=400 kind=photo
+08:22:25 MYT  event=gateway_reply model=haiku-5.5
+08:24:27 MYT  event=gateway_reply model=haiku-5.5
+08:24:46 MYT  event=gateway_reply model=haiku-5.5

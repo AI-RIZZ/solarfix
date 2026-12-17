@@ -37,13 +37,25 @@ Understand: text (English, Malay) and up to 5 photos. Create: text only, as a sh
 
 ## Live response times, 17 December 2026
 
-Measured end to end on https://d2goi3b8ejbbxq.cloudfront.net, from the request to the full answer. The times include any fallback to Bedrock; which model answered each request was not recorded.
+Measured end to end on https://d2goi3b8ejbbxq.cloudfront.net, from the request to the full answer. The times include any fallback to Bedrock. The section below shows which model answered.
 
 | Job | Requests | Fastest | Median | Slowest |
 |---|---|---|---|---|
 | Chat answer | 17 | 1.5 s | 3.5 s | 5.1 s |
 | Energy planner answer | 3 | 0.1 s | 1.2 s | 1.8 s |
 | Full report (text, or text with 2 photos) | 3 | 3.7 s | 8.4 s | 8.9 s |
+
+## Which model answered (live logs, 17 December 2026)
+
+After the final deploy, the app's logs show which model answered every request, from 08:16 to 08:24 MYT ([docs/evidence/2026-12-17/model-log-after-final-deploy.txt](evidence/2026-12-17/model-log-after-final-deploy.txt)):
+
+| What | Requests | Answered by |
+|---|---|---|
+| Text: reports, chat and planner | 39 | Claude Haiku 5.5 through the CendekiAwan gateway (`event=gateway_reply model=haiku-5.5`) |
+| Photo reports | 7 | Claude Sonnet 4.6 on Amazon Bedrock: the gateway does not take photos (`event=gateway_fallback status=400 kind=photo`) |
+| Text that fell back to Claude Haiku 4.5 | 0 | Not needed |
+
+So the live app runs exactly the choice below: Haiku 5.5 for every text answer, Sonnet 4.6 only for photos.
 
 ## Lab 2 side-by-side test (17 December 2026, 07:21 MYT)
 

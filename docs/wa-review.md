@@ -54,7 +54,7 @@ Also needed to pass: none
 | C1 | Must | Met | Budget USD 20, alerts 50%, 75%, 100%; USD 11.76 spent | Keep practice to text reports | same |
 | C2 | Must | Met | `maxTokens` on every call: 1,024 reports, 900 planner | - | same |
 | C3 | Must | Met | No EC2, NAT, databases or load balancers; DynamoDB on demand | - | same |
-| C4 | Should | Met | `docs/model-choice.md`: Lab 2 table, Haiku 4.5 against Sonnet 4.6 | Re-test on Haiku 5.5 | same |
+| C4 | Should | Met | `docs/model-choice.md`: Lab 2 table; live logs show Haiku 5.5 answering | Re-test on Haiku 5.5 | same |
 | C5 | Should | Met | 4 log groups keep 7 days; logs hold route, status, time only | - | same |
 
 ## Documented
