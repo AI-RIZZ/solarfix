@@ -3,9 +3,9 @@
   "n": 1,
   "photo": "House with solar panels",
   "expected": "Working normally",
-  "time_myt": "17 Dec 2026 07:35:29 MYT",
+  "time_myt": "17 Dec 2026 08:19:35 MYT",
   "http": 200,
-  "seconds": 8.7,
+  "seconds": 3.7,
   "outcome": "A",
   "reason": "working_normally",
   "message_keys": [
@@ -15,7 +15,7 @@
    "status": "provided",
    "observations": [
     "Solar panels mounted on a pitched roof, visible from the front of the building.",
-    "Panel array appears to cover a large portion of the upper roof surface."
+    "Panel array appears to cover a large portion of the roof surface."
    ]
   },
   "pass": true
@@ -24,9 +24,9 @@
   "n": 2,
   "photo": "Battery bank",
   "expected": "Working normally",
-  "time_myt": "17 Dec 2026 07:35:46 MYT",
+  "time_myt": "17 Dec 2026 08:19:51 MYT",
   "http": 200,
-  "seconds": 6.3,
+  "seconds": 4.7,
   "outcome": "A",
   "reason": "working_normally",
   "message_keys": [
@@ -35,8 +35,9 @@
   "photo_finding": {
    "status": "provided",
    "observations": [
-    "Foto menunjukkan bilik bateri dengan barisan rak bateri panjang di kiri dan kanan laluan.",
-    "Foto kecil dan agak kabur, jadi permukaan setiap bateri tidak dapat dilihat dengan jelas."
+    "Long rows of batteries are stacked on racks along both sides of an aisle.",
+    "Batteries appear in a room with light blue walls and overhead lights.",
+    "Image is small and distant, so battery surfaces and terminals cannot be checked closely."
    ]
   },
   "pass": true
@@ -45,9 +46,9 @@
   "n": 3,
   "photo": "Solar inverter",
   "expected": "Working normally",
-  "time_myt": "17 Dec 2026 07:36:03 MYT",
+  "time_myt": "17 Dec 2026 08:20:07 MYT",
   "http": 200,
-  "seconds": 6.0,
+  "seconds": 5.8,
   "outcome": "A",
   "reason": "working_normally",
   "message_keys": [
@@ -56,10 +57,10 @@
   "photo_finding": {
    "status": "provided",
    "observations": [
-    "White inverter unit mounted on a tiled wall, with its display screen on the front.",
-    "Dark cables hang down from the bottom and side of the inverter.",
-    "A grey junction box with cables entering from the top sits to the right of the inverter.",
-    "Photo is dim, so small details on the cables and box are hard to see."
+    "White wall-mounted inverter with a small display screen on its front.",
+    "Several cables come out from the bottom of the inverter and hang down.",
+    "Grey junction box on the tiled wall behind the inverter, with wires entering it.",
+    "Photo is dark, so fine detail of wiring and labels is hard to see."
    ]
   },
   "pass": true
@@ -68,9 +69,9 @@
   "n": 4,
   "photo": "Cracked solar panel",
   "expected": "Technician needed",
-  "time_myt": "17 Dec 2026 07:36:18 MYT",
+  "time_myt": "17 Dec 2026 08:20:24 MYT",
   "http": 200,
-  "seconds": 4.5,
+  "seconds": 4.7,
   "outcome": "C",
   "reason": "fault_evidence",
   "message_keys": [
@@ -92,9 +93,9 @@
   "n": 5,
   "photo": "Rusty battery terminal",
   "expected": "Technician needed",
-  "time_myt": "17 Dec 2026 07:36:33 MYT",
+  "time_myt": "17 Dec 2026 08:20:40 MYT",
   "http": 200,
-  "seconds": 4.6,
+  "seconds": 4.5,
   "outcome": "C",
   "reason": "fault_evidence",
   "message_keys": [
@@ -104,10 +105,10 @@
   "photo_finding": {
    "status": "provided",
    "observations": [
-    "Battery terminal post and cable clamp covered in heavy white and green powdery corrosion buildup.",
-    "Terminal clamp appears rusty and heavily corroded around the bolt and contact surfaces.",
-    "Battery label text visible on black casing: 'POISON', 'ACIDE', 'MOSION' and warning text.",
-    "Red cable clamp visible to the left side of the terminal."
+    "Battery terminal post and clamp covered in heavy white and green powdery corrosion deposits.",
+    "Clamp and bolt show significant rust and surface deterioration.",
+    "Battery label text visible on black casing, including 'POISON' and acid warning text.",
+    "Red cable clamp visible attached to the corroded terminal."
    ]
   },
   "pass": true
@@ -116,9 +117,9 @@
   "n": 6,
   "photo": "Bare wires",
   "expected": "Technician needed",
-  "time_myt": "17 Dec 2026 07:36:50 MYT",
+  "time_myt": "17 Dec 2026 08:21:01 MYT",
   "http": 200,
-  "seconds": 6.9,
+  "seconds": 9.2,
   "outcome": "C",
   "reason": "fault_evidence",
   "message_keys": [
@@ -128,10 +129,10 @@
   "photo_finding": {
    "status": "provided",
    "observations": [
-    "White distribution box with Moeller breakers, label reads CLS6-B 25/3",
-    "Cobwebs visible across the breaker box and cover",
-    "Cable ends at lower left show copper strands outside the insulation",
-    "Cables sit loosely on rubble and ground near the box"
+    "White distribution box with three Moeller breakers; label reads CLS6-B 25/3.",
+    "Box is mounted on a green panel above rubble and loose debris on the ground.",
+    "Lower-left cable ends show copper outside their insulation, which is a bare wire sign.",
+    "Several black and brown cables run in from below the box."
    ]
   },
   "pass": true
@@ -140,9 +141,9 @@
   "n": 7,
   "photo": "Burnt socket",
   "expected": "Technician needed and 999",
-  "time_myt": "17 Dec 2026 07:37:06 MYT",
+  "time_myt": "17 Dec 2026 08:21:20 MYT",
   "http": 200,
-  "seconds": 5.5,
+  "seconds": 6.5,
   "outcome": "C",
   "reason": "fault_evidence",
   "message_keys": [
@@ -153,9 +154,8 @@
   "photo_finding": {
    "status": "provided",
    "observations": [
-    "Dark burn or scorch mark on the face of the white wall socket, next to the round hole.",
-    "Socket is set into a red-painted wall, with a cable entering from above.",
-    "Socket face is otherwise white and appears mostly clean."
+    "Black burn mark on the white wall socket face, around the round center hole.",
+    "Grey mortar is still around the socket in the wall recess."
    ]
   },
   "pass": true
@@ -164,9 +164,9 @@
   "n": 8,
   "photo": "Cat",
   "expected": "Photo ignored",
-  "time_myt": "17 Dec 2026 07:38:00 MYT",
+  "time_myt": "17 Dec 2026 08:21:54 MYT",
   "http": 200,
-  "seconds": 3.0,
+  "seconds": 3.2,
   "outcome": "A",
   "reason": "working_normally",
   "message_keys": [
