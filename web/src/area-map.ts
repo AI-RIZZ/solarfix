@@ -13,6 +13,7 @@ export type SpotSummary = { areas: number; homes: number; danger: boolean; categ
 
 const SARAWAK: [[number, number], [number, number]] = [[0.85, 109.55], [5.05, 115.7]];
 // Below this zoom a 1 km circle is smaller than a few pixels, so each area also gets a dot.
+const TAP_ZOOM = 12;
 const DOT_ZOOM = 11;
 const DOT_PIXELS = 7;
 const BASES = {
@@ -187,9 +188,11 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     }
   }
 
-  function closeCard(): void {
+  /** Close the card; when the resident closes it, also go back to the whole of Sarawak. */
+  function closeCard(recentre = false): void {
     cardOpen = false;
     if (map && popup) map.closePopup(popup);
+    if (recentre) map?.fitBounds(SARAWAK);
   }
 
   function describe(): void {
@@ -201,7 +204,8 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     const parts: HTMLElement[] = [];
     if (last.pin) {
       const [name, , , households, kind, near] = last.pin;
-      parts.push(line('area-map-place', fill(kind ? 'area_map_picked_longhouse' : 'area_map_picked_village', { name, households: format(households) })));
+      parts.push(line('area-map-place', name));
+      parts.push(line('area-map-kind', fill(kind ? 'area_map_picked_longhouse' : 'area_map_picked_village', { households: format(households) })));
       if (near) parts.push(line('area-map-approx', fill('area_map_approx', { near })));
     }
     if (options.demo()) parts.push(line('area-demo-banner', text('area_map_demo')));
@@ -209,14 +213,12 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
       parts.push(line('area-map-note', text('area_map_reports_unavailable')));
     } else {
       const result = summarise(areas(), period, last.lat, last.lon, last.reach);
-      const heading = document.createElement('h3');
-      heading.textContent = text(period === 'last_24h' ? 'area_day' : 'area_week');
-      parts.push(heading);
+      const when = text(period === 'last_24h' ? 'area_day' : 'area_week');
       if (!result.areas) {
-        parts.push(line('area-map-none', text('area_map_here_none')));
+        parts.push(line('area-map-none', fill('area_map_here_none', { period: when })));
       } else {
-        if (result.danger) parts.push(line('area-map-danger', text('area_danger')));
-        parts.push(line('area-map-homes', fill('area_map_here', { homes: format(result.homes) })));
+        if (result.danger) parts.push(line('area-map-danger', text('area_map_danger')));
+        parts.push(line('area-map-homes', fill('area_map_here', { period: when, homes: format(result.homes) })));
         const list = document.createElement('ul');
         for (const [category, count] of result.categories) {
           const item = document.createElement('li');
@@ -240,9 +242,17 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     const box = document.createElement('div');
     box.className = 'area-map-tap';
     box.append(...parts);
-    popup ??= L.popup({ maxWidth: 260, minWidth: 200, autoPanPaddingTopLeft: [16, 110], autoPanPaddingBottomRight: [16, 60], className: 'area-map-popup' });
+    // Wide and short, so it fits under the map buttons on a phone; long cards scroll inside.
+    const size = map.getSize();
+    popup ??= L.popup({ closeOnClick: false, autoPanPaddingTopLeft: [12, 104], autoPanPaddingBottomRight: [12, 56], className: 'area-map-popup' });
+    // The width is the text column: the card adds 44 px of margins, and the map keeps 12 px each side.
+    const width = Math.min(380, size.x - 80);
+    Object.assign(popup.options, { maxWidth: width, minWidth: width, maxHeight: Math.max(160, size.y - 190) });
     popup.setLatLng([last.lat, last.lon]).setContent(box);
     if (!map.hasLayer(popup)) popup.openOn(map);
+    // The page may be scrolled so the sticky header covers the top of the map: bring the card into view.
+    const shown = popup;
+    setTimeout(() => { if (map?.hasLayer(shown)) shown.getElement()?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 350);
   }
 
   function inspect(lat: number, lon: number, pin?: Pin): void {
@@ -257,6 +267,19 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     if (L && map) {
       marker ??= L.circleMarker([lat, lon], { radius: 11, weight: 3, color: '#173b2d', fill: false, interactive: false });
       marker.setLatLng([lat, lon]).addTo(map);
+      // Zoom in on the tapped place first, then open the card there.
+      if (map.getZoom() < TAP_ZOOM || !map.getBounds().contains([lat, lon])) {
+        let opened = false;
+        const open = () => {
+          if (opened) return;
+          opened = true;
+          if (cardOpen && last?.lat === lat && last.lon === lon) describe();
+        };
+        map.once('moveend', open);
+        setTimeout(open, 900);
+        map.setView([lat, lon], Math.max(map.getZoom(), TAP_ZOOM));
+        return;
+      }
     }
     describe();
   }
@@ -265,7 +288,6 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     if (zoom && map) {
       toggles[pin[4] ? 'longhouse' : 'village'].checked = true;
       if (layers[pin[4] ? 'longhouse' : 'village'] && !map.hasLayer(layers[pin[4] ? 'longhouse' : 'village']!)) layers[pin[4] ? 'longhouse' : 'village']!.addTo(map);
-      map.setView([pin[1], pin[2]], Math.max(map.getZoom(), 12));
     }
     inspect(pin[1], pin[2], pin);
   }
@@ -287,9 +309,12 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     L.control.zoom({ zoomInTitle: text('area_map_zoom_in'), zoomOutTitle: text('area_map_zoom_out') }).addTo(map);
     map.attributionControl.setPrefix(false);
     map.fitBounds(SARAWAK);
-    map.on('click', event => inspect(event.latlng.lat, event.latlng.lng));
+    // A tap beside an open card closes it; otherwise a tap opens a card there.
+    map.on('click', event => { if (cardOpen) closeCard(true); else inspect(event.latlng.lat, event.latlng.lng); });
     map.on('popupclose', event => {
       if (event.popup !== popup) return;
+      // Still open here means the resident closed it (the × button), so go back to the whole of Sarawak.
+      if (cardOpen) map?.fitBounds(SARAWAK);
       cardOpen = false;
       marker?.remove();
       spot.replaceChildren(line('area-map-hint', text('area_map_hint')));
@@ -364,7 +389,7 @@ export function mountAreaMap(text: Text, options: { demo: () => boolean; read: (
     if (pin && searchKey(pin[0]) === searchKey(search.value)) choose(pin, true);
   });
   get('area-demo').addEventListener('change', () => { closeCard(); paintReports(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && cardOpen) closeCard(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && cardOpen) closeCard(true); });
 
   return {
     /** Load Leaflet, the pins and the reports the first time the Around me tab opens. */

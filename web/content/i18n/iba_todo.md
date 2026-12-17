@@ -92,12 +92,12 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `area_refreshed` | Updated just now. | Baru dikemas kini. |
 | `area_map_key` | Map key | Petunjuk peta |
 | `area_map_approx` | Location approximate: placed at {near}. | Lokasi anggaran: diletakkan di {near}. |
-| `area_map_category` | {count}: {category} | {count}: {category} |
+| `area_map_category` | {category}: {count} | {category}: {count} |
 | `area_map_credit` | SARES list: Sarawak Energy (May 2023). Map © OpenStreetMap contributors; satellite imagery © Esri. Village locations come from OpenStreetMap and GeoNames, and some are approximate. | Senarai SARES: Sarawak Energy (Mei 2023). Peta © penyumbang OpenStreetMap; imej satelit © Esri. Lokasi kampung daripada OpenStreetMap dan GeoNames, dan sesetengahnya anggaran. |
 | `area_map_demo` | Example reports, not real ones. | Contoh laporan, bukan laporan sebenar. |
 | `area_map_find` | Find | Cari |
-| `area_map_here` | {homes} homes reported problems within about 1 km of here. | {homes} rumah melaporkan masalah dalam lingkungan kira-kira 1 km dari sini. |
-| `area_map_here_none` | No area here had 3 or more homes report a problem in this period. | Tiada kawasan di sini dengan 3 atau lebih rumah melaporkan masalah dalam tempoh ini. |
+| `area_map_here` | {period}: {homes} homes reported problems within about 1 km. | {period}: {homes} rumah melaporkan masalah dalam lingkungan kira-kira 1 km. |
+| `area_map_here_none` | {period}: fewer than 3 homes reported a problem here. | {period}: kurang daripada 3 rumah melaporkan masalah di sini. |
 | `area_map_hint` | Tap the map or a pin to see what was reported there. | Ketik peta atau pin untuk melihat apa yang dilaporkan di situ. |
 | `area_map_intro` | SARES solar villages and longhouses, with recent problem reports. | Kampung dan rumah panjang solar SARES, dengan laporan masalah terkini. |
 | `area_map_legend_approx` | Dashed pin: location approximate, placed at the river mouth in its address. | Pin putus-putus: lokasi anggaran, diletakkan di muara sungai dalam alamatnya. |
@@ -106,8 +106,8 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `area_map_longhouses` | Longhouses | Rumah panjang |
 | `area_map_nearest` | Nearest SARES village on the map: {name}, {km} km away. | Kampung SARES terdekat pada peta: {name}, {km} km dari sini. |
 | `area_map_not_found` | That name is not on the map yet. Try a shorter spelling. | Nama itu belum ada pada peta. Cuba ejaan yang lebih pendek. |
-| `area_map_picked_longhouse` | {name}: SARES longhouse, {households} households | {name}: rumah panjang SARES, {households} isi rumah |
-| `area_map_picked_village` | {name}: SARES village, {households} households | {name}: kampung SARES, {households} isi rumah |
+| `area_map_picked_longhouse` | SARES longhouse · {households} households | Rumah panjang SARES · {households} isi rumah |
+| `area_map_picked_village` | SARES village · {households} households | Kampung SARES · {households} isi rumah |
 | `area_map_placed` | {placed} of {listed} SARES villages are on the map. The rest have no public location yet. | {placed} daripada {listed} kampung SARES ada pada peta. Selebihnya belum ada lokasi awam. |
 | `area_map_reports` | Reports | Laporan |
 | `area_map_reports_unavailable` | Reports could not load. The map still shows SARES villages. | Laporan tidak dapat dimuatkan. Peta masih menunjukkan kampung SARES. |
@@ -327,6 +327,7 @@ These keys currently use Bahasa Malaysia. A native Iban speaker can supply trans
 | `footer_copyright` | © 2026 Team AI-RIZZ · MIT Licence | © 2026 Team AI-RIZZ · Lesen MIT |
 | `notice_text` | SolarFix uses no cookies for ads or tracking. It keeps your language, a random device ID, any caretaker number and unsent reports on this phone so the app works. The Around me map loads from OpenStreetMap and Esri. | SolarFix tidak menggunakan kuki untuk iklan atau penjejakan. Ia menyimpan bahasa anda, ID peranti rawak, nombor penjaga dan laporan yang belum dihantar dalam telefon ini supaya aplikasi berfungsi. Peta Sekitar saya dimuatkan daripada OpenStreetMap dan Esri. |
 | `notice_policy` | Privacy policy | Dasar privasi |
+| `area_map_danger` | Danger signs reported nearby (not confirmed). Keep clear and tell your caretaker. | Tanda bahaya dilaporkan berdekatan (belum disahkan). Jauhkan diri dan beritahu penjaga anda. |
 
 ## River light
 

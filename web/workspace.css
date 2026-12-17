@@ -504,10 +504,10 @@ dialog#caretaker-dialog, dialog#area-share-dialog { padding:var(--panel-pad); }
 .area-map-place { font-weight: 700; }
 .area-map-hint, .area-map-approx, .area-map-nearest, .area-map-none { color: var(--muted); }
 .area-map-danger { padding: var(--space-2) var(--space-3); border-left: 4px solid #b3261e; background: #fdecea; color: #6d1b16; font-weight: 650; }
-.area-map-tap.is-loading .area-map-frame { opacity: .5; }
-.area-map-tap .table-caption { margin: 0; }
+.area-map-card.is-loading .area-map-frame { opacity: .5; }
+.area-map-card .table-caption { margin: 0; }
 @media (max-width: 560px) {
-  .area-map-frame { height: 62vh; min-height: 320px; }
+  .area-map-frame { height: 70vh; min-height: 380px; }
   .area-map-bar #area-save { flex: 1 1 100%; }
   .area-locate-actions { flex: 1 1 100%; }
   #around-panel .area-locate-actions #area-gps { flex: 1 1 100%; }
@@ -522,10 +522,14 @@ dialog#caretaker-dialog, dialog#area-share-dialog { padding:var(--panel-pad); }
 .storage-notice p{margin:0 0 12px;line-height:1.5}
 .storage-notice div{display:flex;gap:16px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .footer-legal a{text-decoration:underline}
-.area-map-popup .leaflet-popup-content { margin: 14px 18px 14px 14px; font: inherit; }
-.area-map-tap { display: grid; gap: var(--space-2); }
-.area-map-tap h3 { margin: var(--space-1) 0 0; font-size: 1rem; }
-.area-map-tap p, .area-map-tap ul { margin: 0; line-height: 1.45; }
-.area-map-tap ul { padding-left: 1.25rem; }
-.area-map-tap .area-map-hint, .area-map-tap .area-map-approx, .area-map-tap .area-map-nearest, .area-map-tap .area-map-none { color: var(--muted); }
+.area-map-popup { scroll-margin: calc(var(--bar) + 12px) 0 12px; }
+.area-map-popup .leaflet-popup-content { margin: 12px 30px 12px 14px; font: inherit; font-size: .875rem; }
+.area-map-tap { display: grid; gap: 6px; }
+.area-map-tap p, .area-map-tap ul { margin: 0; line-height: 1.4; }
+.area-map-tap .area-map-place { font-size: 1rem; line-height: 1.3; }
+.area-map-tap .area-map-kind, .area-map-tap .area-map-approx, .area-map-tap .area-map-nearest, .area-map-tap .area-map-none { color: var(--muted); }
+.area-map-tap .area-map-homes { font-weight: 650; }
+.area-map-tap ul { padding-left: 1.1rem; }
+.area-map-tap .area-map-danger { padding: 6px 10px; border-left-width: 3px; font-weight: 600; }
+.area-map-tap .area-demo-banner { padding: 4px 8px; letter-spacing: .04em; }
 .area-map-popup .leaflet-popup-close-button { width: 32px; height: 32px; font-size: 22px; line-height: 30px; }

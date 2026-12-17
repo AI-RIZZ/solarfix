@@ -65,10 +65,18 @@ test('a report is placed only by the full name of a SARES place, so near misses 
   assert.equal(exactPin(places.sares, '   '), undefined);
 });
 test('a tap opens a closable card on the map, and the box under the key keeps only the hint and a spoken copy', async () => {
-  const source = await readFile(new URL('../src/area-map.ts', import.meta.url), 'utf8');
-  assert.match(source, /L\.popup\(\{ maxWidth: 260/);
+  const source = (await readFile(new URL('../src/area-map.ts', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+  assert.match(source, /const width = Math\.min\(380, size\.x - 80\);\n    Object\.assign\(popup\.options, \{ maxWidth: width, minWidth: width/);
+  assert.match(source, /maxHeight: Math\.max\(160, size\.y - 190\)/);
+  const css = await readFile(new URL('../workspace.css', import.meta.url), 'utf8');
+  assert.match(css, /\.area-map-card\.is-loading \.area-map-frame/);
   assert.match(source, /spot\.replaceChildren\(hint, said\)/);
-  for (const closer of ["event.key === 'Escape'", "closeCard();\n      paintReports();", "closeCard(); paintReports();", "closeCard();\n      if (toggles"]) {
+  // A tap zooms in before the card opens; closing it by hand goes back to the whole of Sarawak.
+  assert.match(source, /map\.setView\(\[lat, lon\], Math\.max\(map\.getZoom\(\), TAP_ZOOM\)\)/);
+  assert.match(source, /if \(cardOpen\) closeCard\(true\); else inspect/);
+  assert.match(source, /event\.key === 'Escape' && cardOpen\) closeCard\(true\)/);
+  assert.match(source, /if \(cardOpen\) map\?\.fitBounds\(SARAWAK\)/);
+  for (const closer of ["closeCard();\n      paintReports();", "closeCard(); paintReports();", "closeCard();\n      if (toggles"]) {
     assert.ok(source.includes(closer), closer);
   }
 });
