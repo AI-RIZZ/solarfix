@@ -1,0 +1,23 @@
+# Read live with the AWS CLI, 17 Dec 2026 11:19:42 MYT, Region ap-southeast-5, stack SolarFixVarick
+
+$ aws bedrock list-guardrails   (the only guardrail in the account belongs to the AFTER stack; SolarFixVarick-api has no SOLARFIX_GUARDRAIL_ID setting)
+SolarFixPreview-guardrail	READY	DRAFT
+
+$ aws lambda get-function-configuration --function-name SolarFixVarick-api  (guardrail and model settings)
+    "SOLARFIX_REFUSAL_MODEL": "global.anthropic.claude-sonnet-4-6",
+    "SOLARFIX_PRIMARY_MODEL": "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+
+$ aws cloudwatch describe-alarms (this stack)
+(alarms found: 0)
+
+$ aws logs describe-log-groups (retention, days)
+/aws/lambda/SolarFixVarick-api	7
+/aws/lambda/SolarFixVarick-area	7
+
+$ aws apigateway get-stages (throttle: rate, burst)
+forecast	5.0	10
+preview	2.0	2
+
+$ aws iam get-role-policy (function permissions, actions only)
+[["logs:CreateLogStream","logs:PutLogEvents"],["dynamodb:GetItem","dynamodb:PutItem","dynamodb:UpdateItem"],"bedrock:InvokeModel","bedrock:InvokeModel"]
+attached: 

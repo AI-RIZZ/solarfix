@@ -1,0 +1,30 @@
+# Read live with the AWS CLI, 17 Dec 2026 11:21:50 MYT, Region ap-southeast-5, stack SolarFixPreview
+
+$ aws bedrock list-guardrails
+SolarFixPreview-guardrail	READY	DRAFT
+
+$ aws lambda get-function-configuration --function-name SolarFixPreview-api  (guardrail and model settings)
+    "SOLARFIX_GUARDRAIL_ID": "sv1c95oh1oou",
+    "SOLARFIX_PHOTO_MODEL": "global.anthropic.claude-sonnet-4-6",
+    "SOLARFIX_GATEWAY_BACKUP_MODEL": "gpt-6-luna",
+    "SOLARFIX_GATEWAY_URL": "<gateway url>",
+    "SOLARFIX_REFUSAL_MODEL": "global.anthropic.claude-sonnet-4-6",
+    "SOLARFIX_GATEWAY_MODEL": "haiku-5.5",
+    "SOLARFIX_PRIMARY_MODEL": "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+
+$ aws cloudwatch describe-alarms (this stack)
+SolarFixPreview-RefusedRequestsAlarm-C1YxwMeRmjlv	4XXError	10.0	OK
+SolarFixPreview-ServerErrorsAlarm-dHyWPZk74drF	5XXError	3.0	OK
+(alarms found: 2)
+
+$ aws logs describe-log-groups (retention, days)
+/aws/lambda/SolarFixPreview-api	7
+/aws/lambda/SolarFixPreview-area	7
+
+$ aws apigateway get-stages (throttle: rate, burst)
+preview	2.0	2
+forecast	5.0	10
+
+$ aws iam get-role-policy (function permissions, actions only)
+[["logs:CreateLogStream","logs:PutLogEvents"],["dynamodb:GetItem","dynamodb:PutItem","dynamodb:UpdateItem"],"bedrock:InvokeModel","bedrock:InvokeModel","bedrock:InvokeModel","bedrock:InvokeModel","bedrock:ApplyGuardrail","execute-api:Invoke"]
+attached: 

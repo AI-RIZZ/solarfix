@@ -1,0 +1,9 @@
+# Read live with the AWS CLI, 17 Dec 2026 11:23 MYT (budgets are account-wide)
+$ aws budgets describe-budgets
+SolarFix-monthly	5.0	12.056	None
+SolarFixPreview-budget	20.0	12.056	False
+$ aws budgets describe-notifications-for-budget (SolarFixPreview-budget)
+ACTUAL	100.0	GREATER_THAN
+ACTUAL	50.0	GREATER_THAN
+ACTUAL	75.0	GREATER_THAN
+FORECASTED	100.0	GREATER_THAN

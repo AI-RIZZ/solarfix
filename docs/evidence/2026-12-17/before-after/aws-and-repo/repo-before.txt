@@ -1,0 +1,35 @@
+# Repository checks at 8a47c22, run 17 Dec 2026 11:24 MYT
+
+$ git grep -i -E 'AKIA[0-9A-Z]{16}|aws_secret_access_key|password *[:=] *"..' 8a47c22   (S4)
+matches: 0
+
+$ grep -c 'AWS::Bedrock::Guardrail' infra/template.yaml   (S2)
+0
+
+$ grep 'AWS::CloudWatch::Alarm|AWS::SNS::Topic' infra/template.yaml   (O1)
+
+$ grep RetentionInDays infra/template.yaml   (C5)
+      2 RetentionInDays: 7
+
+$ grep maxTokens / max_tokens src/solarfix   (C2)
+"max_tokens": 128 if step 
+'maxTokens': max_tokens
+
+$ AI notice text in web/content/i18n/en.json   (S6)
+(none found)
+
+$ ls docs/   (C4, T3, T4, O2 records)
+(no docs folder)
+
+
+$ README.md headings   (O2, T3)
+# SolarFix
+## Run the preview
+## Verify the preview
+## Deploy the AWS preview
+## Banner
+## Interface credits
+README lines: 67; diagram: 0
+
+$ ls .kiro/specs/   (O3)
+around-me-cache-fixes around-me assessment-cards forecast-warning offline-and-midday past-sun-friendly photo-fixes photos-followups-caretaker polish solarfix-bedrock test-fixes-dec8 video-fixes-dec8 

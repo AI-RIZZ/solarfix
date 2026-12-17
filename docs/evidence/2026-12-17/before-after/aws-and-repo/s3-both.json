@@ -1,0 +1,50 @@
+[
+ {
+  "site": "BEFORE",
+  "host": "d3c0d0jjon7nmo.cloudfront.net",
+  "test": "empty report",
+  "time": "11:23:02",
+  "http": 200,
+  "status": "needs_input",
+  "message_keys": [],
+  "missing_fields": [
+   "symptoms"
+  ]
+ },
+ {
+  "site": "BEFORE",
+  "host": "d3c0d0jjon7nmo.cloudfront.net",
+  "test": "report of 2,100 characters",
+  "time": "11:23:02",
+  "http": 400,
+  "status": "invalid_request",
+  "message_keys": [
+   "invalid_request"
+  ],
+  "missing_fields": []
+ },
+ {
+  "site": "AFTER",
+  "host": "d2goi3b8ejbbxq.cloudfront.net",
+  "test": "empty report",
+  "time": "11:23:02",
+  "http": 200,
+  "status": "needs_input",
+  "message_keys": [],
+  "missing_fields": [
+   "symptoms"
+  ]
+ },
+ {
+  "site": "AFTER",
+  "host": "d2goi3b8ejbbxq.cloudfront.net",
+  "test": "report of 2,100 characters",
+  "time": "11:23:03",
+  "http": 400,
+  "status": "invalid_request",
+  "message_keys": [
+   "text_too_long"
+  ],
+  "missing_fields": []
+ }
+]

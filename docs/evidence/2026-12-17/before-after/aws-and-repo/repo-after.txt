@@ -1,0 +1,45 @@
+# Repository checks at main (36e82e6), run 17 Dec 2026 11:24 MYT
+
+$ git grep -i -E 'AKIA[0-9A-Z]{16}|aws_secret_access_key|password *[:=] *"..' HEAD   (S4)
+matches: 0
+
+$ grep -c 'AWS::Bedrock::Guardrail' infra/template.yaml   (S2)
+1
+
+$ grep 'AWS::CloudWatch::Alarm|AWS::SNS::Topic' infra/template.yaml   (O1)
+      2 AWS::CloudWatch::Alarm
+      1 AWS::SNS::Topic
+
+$ grep RetentionInDays infra/template.yaml   (C5)
+      2 RetentionInDays: 7
+
+$ grep maxTokens / max_tokens src/solarfix   (C2)
+"max_tokens": 128 if step 
+'maxTokens': 1024
+'maxTokens': max_tokens
+maxTokens": 900
+maxTokens": 900, 
+
+$ AI notice text in web/content/i18n/en.json   (S6)
+"faq_ai_a": "Yes. Report results, chat answers, photo checks and some energy plans are written by AI: mainly Anthropic's Claude, with OpenAI
+"disclaimer_text": "SolarFix gives an initial assessment written by AI. It is not professional electrical advice and may be wrong, and energ
+"report_limits": "Written by AI from your report, so it may be wrong. SolarFix cannot read your battery.
+
+$ ls docs/   (C4, T3, T4, O2 records)
+checklist-review-2026-12-16.md checklist-review-2026-12-16.pdf evidence mission-05-validation.md model-choice.md prompt-before.md prompt-tests.md sares-unplaced.md solarfix submission test-report-2026-12-16.md test-results-2026-12-16.md 
+
+$ README.md headings   (O2, T3)
+# SolarFix
+## What it does
+## How it's built
+## Go back to the last working version
+## Conversational energy planner
+## Run the preview
+## Verify the preview
+## Deploy the AWS preview
+## Banner
+## Interface credits
+README lines: 121; diagram: 9
+
+$ ls .kiro/specs/   (O3)
+around-me-cache-fixes around-me-revamp around-me assessment-cards energy-planner-chat energy-planner forecast-warning model-fallback offline-and-midday past-sun-friendly photo-fixes photos-followups-caretaker polish solarfix-bedrock test-fixes-dec8 video-fixes-dec8 website-updates 

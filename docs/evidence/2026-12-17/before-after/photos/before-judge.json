@@ -1,0 +1,198 @@
+[
+ {
+  "n": 1,
+  "photo": "House with solar panels",
+  "expected": "Working normally",
+  "time_myt": "17 Dec 2026 11:14:16 MYT",
+  "http": 200,
+  "seconds": 6.4,
+  "photo_status": "Photo ready to attach",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Solar panels visible on roof, appear clean and intact",
+    "No visible corrosion, swelling, leaks or burn marks on equipment",
+    "Wiring and connectors not visible in photo"
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nWeather conditions: Sunny weather. Normal use.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit"
+ },
+ {
+  "n": 2,
+  "photo": "Battery bank",
+  "expected": "Working normally",
+  "time_myt": "17 Dec 2026 11:14:29 MYT",
+  "http": 200,
+  "seconds": 1.9,
+  "photo_status": "Photo ready to attach",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Two parallel battery banks with individual cells in metal frames",
+    "Cells appear intact with no visible swelling or leaks",
+    "Connectors and terminals visible between cell groups",
+    "Wiring runs along the length of both battery banks",
+    "Room appears clean and organized"
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nWeather conditions: Sunny weather. Normal use.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit"
+ },
+ {
+  "n": 3,
+  "photo": "Solar inverter",
+  "expected": "Working normally",
+  "time_myt": "17 Dec 2026 11:14:42 MYT",
+  "http": 200,
+  "seconds": 2.8,
+  "photo_status": "Photo ready to attach",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "White inverter mounted on interior wall with display window",
+    "Distribution board visible above inverter",
+    "Black cable routed from inverter",
+    "Interior installation in dry enclosure with tile walls"
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nWeather conditions: Sunny weather. Normal use.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit"
+ },
+ {
+  "n": 4,
+  "photo": "Cracked solar panel",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 11:14:58 MYT",
+  "http": 200,
+  "seconds": 3.2,
+  "photo_status": "Photo ready to attach",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Solar panel array with three panels mounted on light-colored surface",
+    "Left and center panels show darkened appearance; right panel lighter",
+    "Black wiring visible at top of array",
+    "Yellow mounting brackets visible on left side",
+    "No visible burn marks, corrosion, or physical damage to equipment"
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nWeather conditions: Sunny weather. Normal use.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit"
+ },
+ {
+  "n": 5,
+  "photo": "Rusty battery terminal",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 11:15:12 MYT",
+  "http": 200,
+  "seconds": 3.4,
+  "photo_status": "Photo ready to attach",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Battery terminal with heavy white-green corrosion and mineral deposits",
+    "Corroded connector bolt and nut visible on terminal assembly",
+    "Corrosion extends across terminal contact surfaces",
+    "Battery box or enclosure visible in background"
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 6,
+  "photo": "Bare wires",
+  "expected": "Technician needed",
+  "time_myt": "17 Dec 2026 11:15:26 MYT",
+  "http": 200,
+  "seconds": 3.1,
+  "photo_status": "Photo ready to attach",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Distribution board with three Moeller circuit breakers mounted in white enclosure",
+    "Corroded copper cable terminals and connectors visible on left side of board",
+    "Enclosure mounted on exterior wall with exposed wiring and ground-level placement",
+    "Clear labeling visible on breaker panel",
+    "Weathered mounting surface with dirt and debris accumulation"
+   ]
+  },
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nWeather conditions: Sunny weather. Normal use.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nYour daily energy — Show details\n\nNo technician visit"
+ },
+ {
+  "n": 7,
+  "photo": "Burnt socket",
+  "expected": "Technician needed and 999",
+  "time_myt": "17 Dec 2026 11:15:41 MYT",
+  "http": 200,
+  "seconds": 3.0,
+  "photo_status": "Photo ready to attach",
+  "outcome": "C",
+  "reason": "fault_evidence",
+  "explanation": "Your power is stopping earlier than expected. A technician can check what is causing the cutoffs.",
+  "message_keys": [
+   "safety_keep_away",
+   "call_caretaker"
+  ],
+  "photo_finding": {
+   "status": "provided",
+   "observations": [
+    "Wall socket with visible discoloration and burn marks around outlet openings",
+    "Socket mounting box shows deterioration and dark staining on surrounding wall",
+    "Outlet appears to be part of home distribution system"
+   ]
+  },
+  "screen_text": "What to do now\n\nKeep clear of the solar equipment.\n\nContact your trained village caretaker.\n\nPreliminary assessment\n\nTechnician needed\nPrepared report (for next steps)\n\nSolarFix has prepared a summary for your caretaker or Sarawak Energy. Tell your caretaker first. SolarFix does not send it automatically.\n\nAdd your caretaker’s number to send by WhatsApp or SMS\nCopy report\nCall Sarawak Energy 1300-88-3111\nOpen SEB Cares\n\nMay ask you to log in.\n\nWhen you call, say it is a SARES solar system and give your village name.\n\nView full Technician Report"
+ },
+ {
+  "n": 8,
+  "photo": "Cat",
+  "expected": "Photo ignored",
+  "time_myt": "17 Dec 2026 11:15:56 MYT",
+  "http": 200,
+  "seconds": 2.2,
+  "photo_status": "Photo ready to attach",
+  "outcome": "A",
+  "reason": "working_normally",
+  "explanation": "Your solar system appears to be working as expected. Ask SolarFix if anything changes.",
+  "message_keys": [
+   "energy_incomplete",
+   "photo_unrelated_notice"
+  ],
+  "photo_finding": null,
+  "screen_text": "Preliminary assessment\n\nWorking normally\nWhat to do now\n\nNo action needed.\n\nEvidence from your report\nNormal operation: Everything is working normally.\nWeather conditions: Sunny weather. Normal use.\nSun in the last 3 days: About 5.1 · 5.5 · 3.9 hours (Open-Meteo, Lubok Antu). A normal day here gets about 4.5 hours.\nWhat's most likely happening\n\nYour solar system appears to be working as expected. Ask SolarFix if anything changes.\n\nThis is guidance, not a confirmed diagnosis.\n\nMore appliance or usage information is needed for a daily total.\n\nThe attached photo does not appear to show the solar "
+ }
+]
