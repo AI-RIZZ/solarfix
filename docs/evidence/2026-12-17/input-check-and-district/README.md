@@ -1,4 +1,4 @@
-# Weather district for any SARES longhouse (17 December 2026)
+# Nonsense-input check and weather district for any SARES longhouse (17 December 2026)
 
 Commit `fa111bd`. The report's "Longhouse or village" text decides which district's weather the assessment uses.
 

@@ -54,7 +54,7 @@ All evidence:  https://github.com/AI-RIZZ/solarfix/tree/main/docs/evidence/2026-
                              (why photos use Claude Sonnet 4.6), AWS settings
   second-stage-vs-finalised/ the same steps on both apps, with screenshots
   judge-photos/              the 8 judge photos: 8 of 8 right
-  district-lookup/           input check and weather district, live checks
+  input-check-and-district/           input check and weather district, live checks
 
 ---------------------------------------------------------------------
 6. KEY FACTS

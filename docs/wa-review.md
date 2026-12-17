@@ -34,7 +34,7 @@ Also needed to pass: none
 |---|---|---|---|---|---|
 | S1 | Must | Met | https only; http:// gives 403 ([12:57 screenshot](evidence/2026-12-17/final-check/screens/after-s1-http.png)) | - | same |
 | S2 | Must | Met | [Guardrail](../infra/template.yaml) READY; questions and answers checked ([guardrail.py](../src/solarfix/guardrail.py)); [refusals 12:58](evidence/2026-12-17/final-check/screens/after-s2-hateful.png) | Publish a version; fail closed | same |
-| S3 | Must | Met | [Empty refused](evidence/2026-12-17/final-check/screens/after-s3-empty.png); [2,100 characters refused](evidence/2026-12-17/second-stage-vs-finalised/aws-and-repo/s3-both.json); [nonsense gets "Invalid input"](evidence/2026-12-17/district-lookup/live/nonsense-symptoms.png) | - | improved |
+| S3 | Must | Met | [Empty refused](evidence/2026-12-17/final-check/screens/after-s3-empty.png); [2,100 characters refused](evidence/2026-12-17/second-stage-vs-finalised/aws-and-repo/s3-both.json); [nonsense gets "Invalid input"](evidence/2026-12-17/input-check-and-district/live/nonsense-symptoms.png) | - | improved |
 | S4 | Must | Met | `main` searched: no keys ([check](evidence/2026-12-17/second-stage-vs-finalised/aws-and-repo/repo-finalised.txt)) | - | same |
 | S5 | Should | Met | [Role](../infra/template.yaml): own logs, table, guardrail; two models; gateway only | - | same |
 | S6 | Should | Met | [AI notice](evidence/2026-12-17/final-check/screens/after-s6-notice.png) under answers; FAQ and legal pages | - | same |
@@ -46,7 +46,7 @@ Also needed to pass: none
 | T1 | Must | Met | Time limits; Haiku 5.5 → GPT-6 Luna → Haiku 4.5 ([gateway.py](../src/solarfix/gateway.py), [models](model-choice.md)) | - | same |
 | T2 | Must | Met | [Usage plans](../infra/template.yaml): 2 a second, 1,000 a day; forecast 5/10 | - | same |
 | T3 | Must | Met | Revert, then run Deploy ([README steps](../README.md#go-back-to-the-last-working-version)) | - | same |
-| T4 | Should | Met | After 13:53 deploy: 18 steps, 8 judge photos, bare wires 10/10 ([results](evidence/2026-12-17/final-check/after-deploy/README.md)); after 15:18 deploy: nonsense input, district lookup, rainy report ([results](evidence/2026-12-17/district-lookup/README.md)) | Add photo language test | same |
+| T4 | Should | Met | After 13:53 deploy: 18 steps, 8 judge photos, bare wires 10/10 ([results](evidence/2026-12-17/final-check/after-deploy/README.md)); after 15:18 deploy: nonsense input, district lookup, rainy report ([results](evidence/2026-12-17/input-check-and-district/README.md)) | Add photo language test | same |
 
 ## Cost-controlled
 | ID | Level | Status | Evidence | Fix | Since last |
@@ -74,7 +74,7 @@ Also needed to pass: none
 ## History
 | Date | Commit | Must Met | Should Met |
 |---|---|---|---|
-| 17 Dec, 15:20 (deployed 15:18 after a 5-minute outage from a missing packaged file, fixed in 794d815; live: nonsense gets only "Invalid input", Kapit found for a misspelt longhouse with the resident confirming, rainy report still B; [results](evidence/2026-12-17/district-lookup/README.md)) | 794d815 | 12/12 | 7/7 |
+| 17 Dec, 15:20 (deployed 15:18 after a 5-minute outage from a missing packaged file, fixed in 794d815; live: nonsense gets only "Invalid input", Kapit found for a misspelt longhouse with the resident confirming, rainy report still B; [results](evidence/2026-12-17/input-check-and-district/README.md)) | 794d815 | 12/12 | 7/7 |
 | 17 Dec, 15:00 (nonsense input gets "Invalid input. Please try again." with no AI call; weather district by exact SARES village lookup, AI only for names not found; 1,457 Python tests, smoke 10/10, red-team 12/12; checked read-only by Claude Code) | fa111bd | 12/12 | 7/7 |
 | 17 Dec, 13:50 (final check: all tests re-run; photos moved back to Sonnet 4.6 after Haiku 5.5 missed bare wires; checked read-only against this prompt by Claude Code) | 7935426 | 12/12 | 7/7 |
 | 17 Dec, 12:10 (after 10:26 deploy: guardrail answer check, GPT-6 Luna backup; checked read-only against this prompt by Claude Code) | aa96407 | 12/12 | 7/7 |

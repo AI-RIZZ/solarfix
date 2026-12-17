@@ -11,7 +11,7 @@ Which Claude models SolarFix uses, and why. Checklist item C4.
 | The same jobs when the gateway is slow, refuses or is used up | Claude Haiku 4.5 | Amazon Bedrock (`SOLARFIX_PRIMARY_MODEL`) |
 | One retry when a chat answer or a planner answer is refused | Claude Sonnet 4.6, asked directly, not through the gateway | Amazon Bedrock (`SOLARFIX_REFUSAL_MODEL`) |
 | Reading photos | Claude Sonnet 4.6, then Claude Haiku 4.5 after a quick failure | Amazon Bedrock directly, guardrail attached, never the gateway (`SOLARFIX_PHOTO_MODEL`, then `SOLARFIX_PRIMARY_MODEL`). Chosen on 17 December after a photo test: see [Photos](#photos-haiku-55-sonnet-55-or-sonnet-46-17-december) |
-| Finding the weather district | No model for most places: exact lookup in the 546 SARES villages and the district names. Only a name not found goes to Claude Haiku 5.5 (gateway), GPT-6 Luna as its backup, then Claude Haiku 4.5 (Bedrock) | The district step, with the village list in its prompt and 4 s a try. On 17 December it put the right district first for 24 of 28 places and in its 3 suggestions for 27; about USD 0.0016 a lookup. See [district lookup](evidence/2026-12-17/district-lookup/README.md) |
+| Finding the weather district | No model for most places: exact lookup in the 546 SARES villages and the district names. Only a name not found goes to Claude Haiku 5.5 (gateway), GPT-6 Luna as its backup, then Claude Haiku 4.5 (Bedrock) | The district step, with the village list in its prompt and 4 s a try. On 17 December it put the right district first for 24 of 28 places and in its 3 suggestions for 27; about USD 0.0016 a lookup. See [district lookup](evidence/2026-12-17/input-check-and-district/README.md) |
 
 ## Why
 
