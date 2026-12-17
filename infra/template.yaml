@@ -12,6 +12,11 @@ Parameters:
     Description: Frontier model for text assessments on the CendekiAwan AI gateway. Leave empty to use Bedrock only.
     AllowedValues: ['', haiku-5.5, sonnet-5.5]
     Default: ''
+  GatewayBackupModel:
+    Type: String
+    Description: Second gateway model for text, tried when the first fails quickly. Chosen from the 17 December model tests. Leave empty for none.
+    AllowedValues: ['', gpt-6-luna]
+    Default: gpt-6-luna
   PhotoAnalysis:
     Type: String
     AllowedValues: ['true', 'false']
@@ -164,6 +169,7 @@ Resources:
           SOLARFIX_AREA_KEY: !Sub '{{resolve:secretsmanager:${AroundMeKey}:SecretString:::}}'
           SOLARFIX_PRIMARY_MODEL: !Ref PrimaryModel
           SOLARFIX_GATEWAY_MODEL: !Ref GatewayModel
+          SOLARFIX_GATEWAY_BACKUP_MODEL: !Ref GatewayBackupModel
           SOLARFIX_GATEWAY_URL: !If [UseGateway, 'https://1g88vhzioi.execute-api.ap-southeast-5.amazonaws.com/prod/v1/converse', '']
           SOLARFIX_GUARDRAIL_ID: !GetAtt Guardrail.GuardrailId
 
@@ -450,6 +456,7 @@ Resources:
           SOLARFIX_PHOTO_MODEL: !Ref PhotoModel
           SOLARFIX_PHOTO_ANALYSIS: !Ref PhotoAnalysis
           SOLARFIX_GATEWAY_MODEL: !Ref GatewayModel
+          SOLARFIX_GATEWAY_BACKUP_MODEL: !Ref GatewayBackupModel
           SOLARFIX_GATEWAY_URL: !If [UseGateway, 'https://1g88vhzioi.execute-api.ap-southeast-5.amazonaws.com/prod/v1/converse', '']
           SOLARFIX_GUARDRAIL_ID: !GetAtt Guardrail.GuardrailId
           SOLARFIX_AREA_KEY: !Sub '{{resolve:secretsmanager:${AroundMeKey}:SecretString:::}}'

@@ -19,11 +19,36 @@ test('header entry and FAQ anchor refer to existing sections, without obsolete a
   for (const id of ['home','about','tools','faq','report-panel','planner-view','around-panel','safety']) {
     assert.equal([...page.matchAll(new RegExp(`\\bid="${id}"`, 'g'))].length,1,id);
   }
-  assert.equal([...cover.matchAll(/<details>/g)].length,2);
+  assert.equal([...cover.matchAll(/<details>/g)].length,8);
 });
 test('new homepage copy is available in English and Malay for existing Iban fallback', () => {
   for (const lang of ['en','ms']) {
     const dict = JSON.parse(read(`../content/i18n/${lang}.json`));
     for (const key of ['cover_scroll','nav_why','nav_faq','nav_start','about_challenge','faq_kicker','faq_title']) assert.ok(dict[key], `${lang}: ${key}`);
   }
+});
+
+test('the FAQ answers privacy and AI questions, with the AI notice first', () => {
+  const cover = read('../cover.html');
+  const keys = [...cover.matchAll(/<summary data-text="([a-z_]+)"/g)].map(m => m[1]);
+  assert.equal(keys[0], 'faq_ai_q');
+  for (const topic of ['ai', 'collect', 'data', 'photos', 'area', 'phone']) {
+    assert.ok(keys.includes(`faq_${topic}_q`), topic);
+    for (const lang of ['en', 'ms']) {
+      const dict = JSON.parse(read(`../content/i18n/${lang}.json`));
+      assert.ok(dict[`faq_${topic}_q`] && dict[`faq_${topic}_a`], `${lang}: ${topic}`);
+    }
+  }
+});
+test('footer links to the privacy policy, disclaimer and licence, and the storage notice links to the policy', () => {
+  for (const part of ['privacy', 'disclaimer', 'licence']) {
+    assert.match(header, new RegExp(`href="#legal\\?${part}"`));
+    assert.equal([...page.matchAll(new RegExp(`\\bid="legal-${part}"`, 'g'))].length, 1, part);
+  }
+  assert.match(page, /id="storage-notice"[\s\S]*?href="#legal\?privacy"[\s\S]*?id="storage-ok"/);
+  assert.match(page, /mailto:solarfix\.aws@gmail\.com/);
+  for (const file of ['solarfix-license.txt', 'leaflet-license.txt', 'area-qr-license.txt', 'lucide-license.txt', 'dm-license.txt', 'instrument-license.txt']) {
+    assert.match(page, new RegExp(`href="${file.replace('.', '\\.')}"`), file);
+  }
+  assert.match(read('../../LICENSE'), /^MIT License\n\nCopyright \(c\) 2026 Team AI-RIZZ/);
 });

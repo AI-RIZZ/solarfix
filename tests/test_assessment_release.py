@@ -336,7 +336,7 @@ def test_missing_decision_field_is_logged_and_fails(caplog):
     reply = recorded()
     del reply['content']['outcome']
     code, result = PreviewApp(RecordedProvider([reply])).handle('/diagnose', report())
-    assert code == 503 and result['message_keys'] == ['temporarily_unavailable']
+    assert code == 503 and result['message_keys'] == ['temporarily_unavailable', 'report_copy_still_works']
     assert any(record.message == 'event=assessment_failed reason=schema:outcome:required' for record in caplog.records)
 
 
@@ -367,7 +367,7 @@ def test_text_assessment_failure_logs_only_the_schema_field(caplog):
     provider = RecordedProvider([{'step': 'assessment', 'stop_reason': 'end_turn', 'content': facts}])
     app = PreviewApp(provider, live=True, photo_analysis=True)
     status, result = app.handle('/diagnose', report())
-    assert status == 503 and result['message_keys'] == ['temporarily_unavailable']
+    assert status == 503 and result['message_keys'] == ['temporarily_unavailable', 'report_copy_still_works']
     assert len(provider.calls) == 1 and 'image' not in provider.calls[0]
     assert [entry.message for entry in caplog.records if entry.name == 'solarfix.assessment'] == [
         'event=assessment_failed reason=schema:visible_damage:required',
@@ -402,7 +402,7 @@ def test_bedrock_image_timeout_retries_with_text_client(text_times_out, caplog):
     assert all(isinstance(value, int) for value in log.args[6:])
     assert log.args[6] >= 60 and log.args[7] >= 110
     if text_times_out:
-        assert status == 503 and result['message_keys'] == ['temporarily_unavailable']
+        assert status == 503 and result['message_keys'] == ['temporarily_unavailable', 'report_copy_still_works']
         assert any(record.message == 'event=assessment_failed reason=timeout' for record in caplog.records)
     else:
         assert status == 200 and 'photo_not_used' in result['message_keys']
@@ -434,8 +434,18 @@ def test_assessment_failure_after_photo_is_removed(with_photo, last_stop, calls,
     provider = RecordedProvider(replies)
     app = PreviewApp(provider, photo_analysis=True)
     code, result = app.handle('/diagnose', report(**({'photo': jpeg()} if with_photo else {})))
-    assert code == status and result['message_keys'] == [message]
+    expected = [message] + (['report_copy_still_works'] if status == 503 else [])
+    assert code == status and result['message_keys'] == expected
     assert len(provider.calls) == calls and sum('image' in call for call in provider.calls) == int(with_photo)
+
+
+def test_a_failed_assessment_still_gives_a_report_to_copy():
+    reply = recorded()
+    del reply['content']['outcome']
+    code, result = PreviewApp(RecordedProvider([reply])).handle('/diagnose', report())
+    assert code == 503 and result['diagnosis'] is None and result['case_token'] is None
+    report_copy = result['technician_report']
+    assert report_copy['priority'] == 'normal' and report_copy['symptoms']
 
 
 def test_photo_notice_survives_clarification():

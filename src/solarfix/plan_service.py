@@ -31,6 +31,8 @@ def client():
         "bedrock-runtime", config=Config(connect_timeout=3, read_timeout=16, retries={"total_max_attempts": 1}))
 
 
+REFUSALS = ("refusal", "content_filtered")
+RETRY_WITHIN = 8
 MAX_MESSAGE = REQUEST["properties"]["message"]["maxLength"]
 # Answers that stop the planner. They keep the conversation but never carry a plan.
 CONTENT_CODES = ("refused", "self_harm", "abuse")
@@ -40,7 +42,7 @@ class ContentBlocked(Exception):
     """The Bedrock Guardrail stopped the message."""
 
 
-def infer(message, ctx, state, pending_question=None, *, bedrock=None, model=MODEL, gateway=None):
+def infer(message, ctx, state, pending_question=None, *, bedrock=None, model=MODEL, gateway=None, refusal_model=None):
     payload = encode_json(dict(message=message, previous=ctx, household=state,
                                pending_question=pending_question)).decode()
     if gateway is not None:
@@ -48,13 +50,23 @@ def infer(message, ctx, state, pending_question=None, *, bedrock=None, model=MOD
             return _accept(_gateway_intent(gateway, payload, model), message, ctx)
         except Exception as exc:
             log.warning("event=planner_gateway_failed error=%s", type(exc).__name__)
-    response = (bedrock or client()).converse(
-        modelId=model, system=[{"text": SYSTEM}],
-        messages=[{"role": "user", "content": [{"text": payload}]}],
-        inferenceConfig={"maxTokens": 900, **({} if "-5-5" in model else {"temperature": 0})},  # 5.5 models reject temperature
-        toolConfig={"tools": [{"toolSpec": {"name": "interpret_plan", "description": "Describe a hypothetical household scenario",
-                                              "inputSchema": {"json": INTENT}}}],
-                    "toolChoice": {"tool": {"name": "interpret_plan"}}})
+    def ask(model):
+        return (bedrock or client()).converse(
+            modelId=model, system=[{"text": SYSTEM}],
+            messages=[{"role": "user", "content": [{"text": payload}]}],
+            inferenceConfig={"maxTokens": 900, **({} if "-5-5" in model else {"temperature": 0})},  # 5.5 models reject temperature
+            toolConfig={"tools": [{"toolSpec": {"name": "interpret_plan", "description": "Describe a hypothetical household scenario",
+                                                  "inputSchema": {"json": INTENT}}}],
+                        "toolChoice": {"tool": {"name": "interpret_plan"}}})
+    started = monotonic()
+    response = ask(model)
+    # The retry needs up to 14 s of the 27 s Lambda, so it runs only if the request is still young.
+    # A guardrail block is not retried: the same guardrail would stop it again.
+    if (response.get("stopReason") in REFUSALS and refusal_model and refusal_model != model
+            and monotonic() - started < RETRY_WITHIN):
+        # One retry after a refusal, on the stronger refusal model.
+        log.info("event=planner_refusal_retry model=%s", refusal_model)
+        response = ask(refusal_model)
     if response["stopReason"] == "guardrail_intervened":
         raise ContentBlocked
     blocks = response["output"]["message"]["content"]
@@ -337,11 +349,11 @@ def screen(text):
 
 
 class PlannerService:
-    def __init__(self, mode="fixture", *, bedrock=None, model=MODEL, gateway=None):
+    def __init__(self, mode="fixture", *, bedrock=None, model=MODEL, gateway=None, refusal_model=None):
         if mode not in ("fixture", "live"):
             raise ValueError("invalid planner mode")
         self.mode = mode
-        self.runtime = dict(bedrock=bedrock, model=model, gateway=gateway) if bedrock else {}
+        self.runtime = dict(bedrock=bedrock, model=model, gateway=gateway, refusal_model=refusal_model) if bedrock else {}
         self.lock = Lock()
         self.active = set()
         self.recent = OrderedDict()
@@ -424,7 +436,10 @@ class PlannerService:
                         intent = infer(message, ctx, state, prior_question, **self.runtime)
                     except ContentBlocked:
                         intent = dict(kind="refused", steps=[])
-                elif intent is None:
+                    except Exception as exc:
+                        # No model answered, so the app's own offline reader below tries instead.
+                        log.warning("event=planner_models_unavailable error=%s", type(exc).__name__)
+                if intent is None:
                     from solarfix.plan_fixture import interpret
                     try:
                         # Fixture mode is intentionally limited, but may combine a

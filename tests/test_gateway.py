@@ -159,3 +159,109 @@ def test_a_refused_request_logs_its_kind_size_and_reason_but_not_the_text(monkey
     assert "reason=Input_is_too_long_for_requested_model." in caplog.text
     text = json.dumps(REQUEST["messages"])
     assert not any(len(word) > 6 and word in caplog.text for word in text.split() if word.isalpha())
+
+
+def replies(*steps):
+    """Answers each gateway request with the next step: a reply, or an HTTP status to fail with."""
+    queue = list(steps)
+
+    def respond():
+        step = queue.pop(0)
+        if isinstance(step, int):
+            raise urllib.error.HTTPError(URL, step, "failed", {}, io.BytesIO())
+        return io.BytesIO(json.dumps(step).encode())
+    return respond
+
+
+def test_a_quick_text_failure_tries_the_backup_gateway_model(monkeypatch):
+    subject, bedrock, sent = client(monkeypatch, replies(500, REPLY))
+    subject.models = ["haiku-5.5", "gpt-6-luna"]
+    assert subject.converse(**REQUEST) == REPLY
+    assert [json.loads(request.data)["modelId"] for request, _ in sent] == ["haiku-5.5", "gpt-6-luna"]
+    assert not bedrock.calls
+
+
+def test_a_spent_quota_skips_the_backup_and_uses_bedrock(monkeypatch):
+    subject, bedrock, sent = client(monkeypatch, replies(429, REPLY))
+    subject.models = ["haiku-5.5", "gpt-6-luna"]
+    assert subject.converse(**REQUEST) == "bedrock" and len(sent) == 1
+
+
+def test_the_backup_is_skipped_when_time_is_short(monkeypatch):
+    times = iter([26, gateway.MIN_REMAINING - 1, gateway.MIN_REMAINING - 1])
+    subject, bedrock, sent = client(monkeypatch, replies(500, REPLY))
+    subject.models, subject.remaining_seconds = ["haiku-5.5", "gpt-6-luna"], lambda: next(times)
+    assert subject.converse(**REQUEST) == "bedrock" and len(sent) == 1
+
+
+def test_photos_never_use_the_backup_gateway_model(monkeypatch):
+    subject, bedrock, sent = client(monkeypatch, replies(500, REPLY), remaining=gateway.BEDROCK_PHOTO_SECONDS)
+    subject.models = ["haiku-5.5", "gpt-6-luna"]
+    assert subject.converse(**PHOTO) == "bedrock" and len(sent) == 1
+
+
+def test_a_failed_photo_model_falls_back_to_the_primary_model_on_bedrock_directly():
+    from solarfix.bedrock import BedrockProvider
+
+    class Direct(Bedrock):
+        def converse(self, **request):
+            self.calls.append(request["modelId"])
+            if request["modelId"] == "sonnet-4.6":
+                raise RuntimeError("busy")
+            return {"stopReason": "end_turn", "output": {"message": {"content": [
+                {"text": '{"observations": ["Burnt socket"], "components": ["Socket"]}'}]}}}
+
+    class Gateway:  # stands in for GatewayClient, which falls back to the photo model itself
+        def __init__(self, bedrock):
+            self.bedrock = bedrock
+
+        def converse(self, **request):
+            return self.bedrock.converse(**request)
+
+    direct = Direct()
+    provider = BedrockProvider(direct, "haiku-4.5", "sonnet-4.6", lambda: 26, image_client=Gateway(direct), photo_model="sonnet-4.6")
+    answer = provider.reply("photo_check", scenario="x", language="en", attempt=1, image=[b"jpeg"])
+    assert direct.calls == ["sonnet-4.6", "haiku-4.5"] and answer.content["observations"] == ["Burnt socket"]
+
+
+def test_the_planner_backup_runs_only_after_a_quick_failure(monkeypatch):
+    monkeypatch.setenv("SOLARFIX_GATEWAY_URL", URL)
+    monkeypatch.setenv("SOLARFIX_GATEWAY_MODEL", "haiku-5.5")
+    monkeypatch.setenv("SOLARFIX_GATEWAY_BACKUP_MODEL", "gpt-6-luna")
+    monkeypatch.delenv("SOLARFIX_GUARDRAIL_ID", raising=False)
+    monkeypatch.setattr(lambda_handler, "_aws_session", lambda: type("S", (), {
+        "region_name": "ap-southeast-5", "get_credentials": lambda _: None})())
+    planner = lambda_handler._assessment_client(Bedrock(), None)
+    assert planner.models == ["haiku-5.5", "gpt-6-luna"]
+    clock = iter([100.5, 112.0])
+    monkeypatch.setattr(gateway.time, "monotonic", lambda: next(clock))
+    planner.call_started = 100.0
+    assert planner.remaining_seconds() >= gateway.MIN_REMAINING  # 0.5 s in: the backup may run
+    assert planner.remaining_seconds() < gateway.MIN_REMAINING   # 12 s in: straight to Bedrock
+
+
+def test_the_template_sets_the_backup_model_from_the_tests():
+    from pathlib import Path
+
+    template = Path("infra/template.yaml").read_text(encoding="utf-8")
+    assert "AllowedValues: ['', gpt-6-luna]\n    Default: gpt-6-luna" in template
+    assert template.count("SOLARFIX_GATEWAY_BACKUP_MODEL: !Ref GatewayBackupModel") == 2
+
+
+def test_a_refusal_goes_to_bedrock_not_to_the_backup_model(monkeypatch):
+    refused = {**REPLY, "stopReason": "refusal"}
+    subject, bedrock, sent = client(monkeypatch, replies(refused, REPLY))
+    subject.models = ["haiku-5.5", "gpt-6-luna"]
+    assert subject.converse(**REQUEST) == "bedrock" and len(sent) == 1
+
+
+def test_the_chat_retry_after_a_refusal_goes_straight_to_the_refusal_model_on_bedrock(monkeypatch):
+    from solarfix.bedrock import BedrockProvider
+
+    subject, bedrock, sent = client(monkeypatch, reply(REPLY))
+    answer = {"stop_reason": "end_turn", "content": [{"type": "text", "text": '{"reply": "ok"}'}]}
+    bedrock.invoke_model = lambda **request: bedrock.calls.append(("invoke_model", request["modelId"])) or {
+        "body": io.BytesIO(json.dumps(answer).encode())}
+    provider = BedrockProvider(subject, "primary", "refusal", lambda: 26)
+    retry = provider.reply("chat", scenario="x", language="en", attempt=1, question="How much?")
+    assert retry.content == {"reply": "ok"} and not sent and bedrock.calls == [("invoke_model", "refusal")]
