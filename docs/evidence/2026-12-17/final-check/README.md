@@ -43,4 +43,4 @@ Text (reports, chat, planner) stays on Claude Haiku 5.5 through the gateway: eve
 
 ## 5. After the deploy with the photo change
 
-See [after-deploy/](after-deploy/README.md).
+Deployed 13:53 (Actions run #78). Live: 8 of 8 judge photos, bare wires 10 of 10, 18 of 18 steps; photos no longer touch the gateway. See [after-deploy/](after-deploy/README.md).

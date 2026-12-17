@@ -73,7 +73,7 @@ So at that time the live app ran exactly the choice below: Haiku 5.5 for every t
 | Claude Sonnet 5.5, gateway | 10 of 10 | about 8.7 s | USD 0.0046 |
 | **Claude Sonnet 4.6, Bedrock** | **10 of 10** (14 of 14 with the live runs before) | **about 4.4 s** | about USD 0.0046 |
 
-Every run, file and script: [final check](evidence/2026-12-17/final-check/README.md).
+Every run, file and script: [final check](evidence/2026-12-17/final-check/README.md). **After the deploy (13:53), live:** 8 of 8 judge photos and bare wires 10 of 10, all read by Sonnet 4.6 ([after-deploy](evidence/2026-12-17/final-check/after-deploy/README.md)).
 
 **Why Sonnet 4.6, against our priorities (Quality 40, Speed 35, Cost 25):**
 - **Quality:** telling a family that bare wires are fine is the worst mistake SolarFix can make. Haiku 5.5 made it 4 times in 14; Sonnet 4.6 never did. "Smallest that is good enough" fails here: Haiku 5.5 is not good enough on photos.
